@@ -1,70 +1,39 @@
-<a id="opt-out-of-intent-redirection-handling---1ページ要約one-page-summary"></a>
-
-<a id="opt-out-of-intent-redirection-handling---1ページ要約"></a>
-
-# Intentリダイレクト保護の適用除外 - 1ページ要約
+# Intentリダイレクト保護の適用除外 調査レポート：要約
 
 ## 結論
 
-Android 16 は Intent redirection attack に対する launch security protection を既定で提供する。`Opt out of Intent redirection handling` は、その protection が正当な互換性 flow を妨げる場合に、対象 Intent object から protection を外すための例外 API を説明する subsection である。
+Intentの起動保護から除外するremoveLaunchSecurityProtection()があり、使用は必要最小限に限る。 条件変更・補強。creator token/opt-outはr36にもあり、r4ではserver catch-all key収集などが拡張される。Activity起動時のcreator権限/URI grant確認を再読した。
 
-AOSP では `Intent#removeLaunchSecurityProtection()` が `EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN` を消し、creator token info を削除することを確認した。これは security protection を弱める操作なので、通常の推奨対応は opt-out ではなく nested Intent の allowlist validation である。
-
-- 主分類: `OS_UPDATE_ALL_APPS`
+- 主分類: OS_UPDATE_ALL_APPS
 - 信頼度: Medium
 
 ## 必要な対応
 
-- nested Intent forwarding 箇所を棚卸しする。
-- allowlist validation または `IntentSanitizer` 相当の sanitizer を使う。
-- URI grant flags / ClipData URI を必要最小限にする。
-- `removeLaunchSecurityProtection()` は first-party / allowlisted flow に限定する。
-- opt-out 使用箇所は threat model と code review を必須にする。
+- nested Intent を launch する前に、component / package / action / data / categories / flags / extras / ClipData / URI grants を allowlist validation する。
+- `IntentSanitizer` または同等の sanitizer を導入し、外部入力由来の Intent をそのまま launch しない。
+- URI grant flags と ClipData URI は、必要な allowlisted flow 以外では strip する。
 
 ## 対象条件
 
-<a id="適用条件applicability"></a>
+- Android16上で対象Intentへ明示呼出し。compile36以上で直接API参照。 確認したActivity経路にtarget36 gateなし。preventIntentRedirectやabort/throw flag、token有効性、creator/launcher UIDが条件。compile35以下向けreflection案内はcompileSDK条件。
 
-### 適用条件
-
-- 主分類: `OS_UPDATE_ALL_APPS`
-- OS アップデート / 全アプリ（OS update / all apps）: Yes / Conditional。Android 16 default Intent redirection hardening の一部として扱う。
-- targetSdkVersion 36 以上: No。targetSdkVersion 36 は opt-out API の runtime gate ではない。
-- compileSdkVersion 36 以上: `Intent#removeLaunchSecurityProtection()` を直接呼べる。
-- compileSdkVersion 35 以下: reflection fallback は公式文書上可能だが非推奨。
-- その他の必須条件（Other required conditions）: nested / sub-level Intent launch に Android 16 hardening がかかり、アプリが対象 Intent object に明示的に opt-out を行う場合。
-
-<a id="顧客影響customer-impact"></a>
-
-### 顧客影響
-
-影響を受けやすいのは、外部または SDK から受け取った Intent extras から nested Intent を取り出し、`startActivity()` などで launch するアプリである。互換性問題が出た場合でも、広く opt-out するのではなく、Intent の origin / component / package / action / data / flags / ClipData / URI grants を検証する必要がある。
+確認したActivity経路にtarget36 gateなし。preventIntentRedirectやabort/throw flag、token有効性、creator/launcher UIDが条件。compile35以下向けreflection案内はcompileSDK条件。
 
 ## 検証と未確認
 
 - Activity起動と同じ強制適用がservice・bind・broadcast経路にもあるとは確認できていない。Android 15製品上のAPI利用可否と、Intentの複製・転送を経た適用除外の挙動には追加確認が残る。
+- flagの製品既定値とService/Broadcastを含む全起動経路を確認したActivity経路だけでは保証できない。reflectionと外部SDK連携は未実行。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/all/security/improved-security-against-intent-redirection-attacks-opt-out.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/all/security/improved-security-against-intent-redirection-attacks-opt-out.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/all/security/improved-security-against-intent-redirection-attacks-opt-out.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/all/security/improved-security-against-intent-redirection-attacks-opt-out.md#要約の補足記録)を参照する。
+- 公式説明: [Opt out of Intent redirection handling](https://developer.android.com/about/versions/16/behavior-changes-all#opt-out)
+- 主レポート: [Intentリダイレクト保護の適用除外 調査レポート](../../../behavior-changes/all/security/improved-security-against-intent-redirection-attacks-opt-out.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="human-decision-placeholder"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- TBD by human
-
-最終 severity（Final Severity）:
-- TBD by human
-
-顧客説明優先度:
-- TBD by human
-
-opt-out 許可方針（Opt-out approval policy）:
-- TBD by human
-
-リリース判定（Release readiness decision）:
-- TBD by human
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。条件変更・補強。creator token/opt-outはr36にもあり、r4ではserver catch-all key収集などが拡張される。Activity起動時のcreator権限/URI grant確認を再読した。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

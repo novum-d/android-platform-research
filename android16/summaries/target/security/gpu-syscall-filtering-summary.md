@@ -1,90 +1,39 @@
-<a id="gpu-syscall-filtering---1ページ要約"></a>
-
-# GPUシステムコールの制限 - 1ページ要約
+# GPUシステムコールの制限：要約
 
 ## 結論
 
-Android 16 の GPU syscall filtering は、Mali GPU の非推奨、開発専用、profiling 用の IOCTL を製品版ビルドで制限する、プラットフォーム単位のセキュリティ強化である。公式に示されている対象は Mali GPU を使う Pixel 端末で、具体的には Pixel 6〜9 である。
+公式の対象はMali搭載Pixelの製品ビルドと、保護を採用するOEM端末であり、targetSdkVersion 36専用の一般API変更として扱わない。AOSPではIOCTL制限を構成するmacroを確認したが、公開ソースだけで個別Mali製品の実効policyや全例外を確定していない。
 
-通常の Vulkan / OpenGL 利用には影響しないと説明されている。影響が疑われるのは、アプリや native library が `/dev/mali0` に対して IOCTL を直接発行している場合である。
-
-カメラアプリ向けの変更概要、用語、影響予測、調査方法は [BC-014 GPU syscall filtering - PM向け概要](../../../app-reports/wireless-camera-companion/details/bc-014-gpu-syscall-filtering-pm-overview.md) を参照する。
-
-Mali は Arm が設計し、SoC または端末メーカーがチップへ組み込む GPU IP の名称である。通常のアプリは Mali を直接操作せず、`app -> Vulkan / OpenGL ES / EGL -> userspace driver -> /dev/mali0 kernel driver -> GPU` という正式に対応している経路を使う。今回の filtering は GPU へのアクセスや `ioctl` 全体を止めるものではなく、非推奨、開発専用、profiling 用などの IOCTL command を分類ごとに制限する。
-
-- 主分類: `OS_UPDATE_ALL_APPS`
+- 主分類: OS_UPDATE_ALL_APPS
 - 信頼度: Medium
 
 ## 必要な対応
 
-- Mali IOCTL を直接使用していないか、native code、同梱 SDK、middleware を確認する。
-- Pixel 6〜9 / Android 16 の製品版ビルドで SELinux 拒否ログを確認する。
-- 拒否ログの `ioctlcmd`、`scontext`、`tcontext`、`tclass`、パッケージ名を記録する。
-- 正式に対応しているグラフィックス API で代替できる場合は、Vulkan / OpenGL / EGL 経由へ移行する。
-- 制限対象の IOCTL が必要な場合は不具合を報告し、`android-partner-security@google.com` を担当に指定する。
-
-簡易確認:
-
-```bash
-rg -n -i '/dev/mali0|ioctl\s*\(|mali|gpu_device' <native-source-or-sdk-directory>
-rg -a -n -i '/dev/mali0|mali' <directory-containing-so-files>
-
-adb shell getprop ro.product.model
-adb shell getprop ro.build.version.release
-adb shell getprop ro.build.type
-adb logcat -c
-# release app で対象操作を実行
-adb logcat -d | rg 'avc: denied.*ioctl|/dev/mali0|gpu_device'
-```
-
-debuggable app では profiling / instrumentation 用 IOCTL が許可される可能性があるため、non-debuggable の製品版ビルドを必ず含める。拒否ログが出た場合は、Android 15 / 16、targetSdkVersion 35 / 36、debug / release、通常のグラフィックス API / native 機能による直接アクセスを比較する。そのうえで、クラッシュ、機能停止、安全な代替処理への切り替え、診断ログだけの失敗のどれに該当するかまで確認する。詳細手順は [主レポートの「確認方法」](../../../behavior-changes/target/security/gpu-syscall-filtering.md#確認方法)を参照する。
+- `/dev/mali0` を直接 open / ioctl している native code がないか確認する。
+- app / SDK / middleware / anti-cheat / benchmark library が non-public Mali IOCTL に依存していないか確認する。
+- Pixel 6-9 / Android 16 production build で logcat / dmesg の SELinux denial を確認する。
 
 ## 対象条件
 
-### 適用条件
+- Pixel6-9のMali搭載機、OEM/SoCのpolicy採用とビルド条件。 公式はPixel Mali製品buildとOEM採用条件。macroのallowed_target引数ではSDK別例外も組めるため、呼出し未確認のままtarget gate不存在を断定しない。
 
-- 主分類: `OS_UPDATE_ALL_APPS`
-- 実際に影響する条件:
-  - Android 16 以上
-  - Pixel 6〜9 などの Mali GPU 搭載端末
-  - 製品版ビルド
-  - アプリプロセスから `/dev/mali0` に IOCTL を直接発行する
-  - 非推奨、開発専用、profiling 用のいずれかの IOCTL に該当する
-- targetSdkVersion の条件なし:
-  - 公開されている AOSP 根拠では、targetSdkVersion 36 の gate は確認できなかった。
-  - targetSdkVersion 35 / 36 のどちらでも、該当する端末、policy、IOCTL の条件を満たせば影響する可能性がある。
-
-### 顧客影響
-
-通常のゲームやグラフィックスアプリが、正式に対応している Vulkan / OpenGL ES API だけを使っている場合、影響は想定されない。
-
-要注意:
-
-- `/dev/mali0` を直接開き、`ioctl` を呼び出す
-- 独自の GPU middleware、profiling、tracing、診断、ベンチマーク用ツールを含む
-- 製品版アプリで GPU profiling 用 IOCTL を使う
-- 不正対策やベンダー固有の GPU アクセスコードがある
-
-主な診断情報は、次の SELinux 拒否ログである。
-
-`avc: denied { ioctl } ... path="/dev/mali0" ... tcontext=u:object_r:gpu_device:s0 tclass=chr_file`
+公式はPixel Mali製品buildとOEM採用条件。macroのallowed_target引数ではSDK別例外も組めるため、呼出し未確認のままtarget gate不存在を断定しない。
 
 ## 検証と未確認
 
 - 具体的なMaliベンダーポリシー、ArmのIOCTL分類資料、実機の拒否結果による照合が原調査の追加確認事項である。拒否ログだけで、対象アプリの機能障害が発生したとは判断しない。
+- Mali IOCTL分類値/実製品vendor policy invocation、SELinux denial、性能/driver影響は引き続き未確認。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/security/gpu-syscall-filtering.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/security/gpu-syscall-filtering.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/security/gpu-syscall-filtering.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/security/gpu-syscall-filtering.md#要約の補足記録)を参照する。
+- 公式説明: [GPU syscall filtering](https://developer.android.com/about/versions/16/behavior-changes-16#gpu-syscall-filtering)
+- 主レポート: [GPUシステムコールの制限](../../../behavior-changes/target/security/gpu-syscall-filtering.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-- 最終優先度: 人間が判断する
-- 最終影響度: 人間が判断する
-- リリース判断への影響: 人間が判断する
-- 顧客通知の優先度: 人間が判断する
-- 管理者の判断 / 次の対応: 人間が判断する
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。policy macro追加。set_xperm_filterがrestrictedとinstrumentation IOCTLをappdomain向けに制限する。macro存在のみでMali製品policy適用を証明しない。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

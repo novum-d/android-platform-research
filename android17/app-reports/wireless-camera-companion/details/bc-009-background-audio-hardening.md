@@ -2,6 +2,9 @@
 
 # BC-009: バックグラウンド音声の制限強化
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。 主レポートは`android-16.0.0_r4` → `android-17.0.0_r2`で再検証した。以下に記載した当初のアプリ調査タグ・調査日は保持し、今回はその条件訂正を反映した。
 
 ## 結論と対応
 
@@ -84,14 +87,14 @@
 
 | 確認項目 | 回答 | 根拠 |
 | --- | --- | --- |
-| Android 17 に OS アップデートしただけで適用されるか | Yes / Conditional | all apps 側の共通制限は targetSdkVersion 37 を必須にしない。 |
+| Android 17 に OS アップデートしただけで適用されるか | Yes / Conditional | 共通focus/volume制限はtarget37を必須にしない。native再生は旧targetの通常免除を別に確認。 |
 | targetSdkVersion 37 以上が必要か | 追加制限では Yes | target 側レポートでは CINNAMON_BUN 以上で strict level に進む条件を確認。 |
 | 追加の実行時条件があるか | Yes | background audio interaction、AppOps、foreground service / foreground audio control capability、exact alarm / `USAGE_ALARM` 条件。 |
 | Compat Change ID が関係するか | No / 未確認 | `frameworks-base` では compat ChangeId ではなく audio flags / AppOps / hardening override が主要条件。 |
 
 必要な実行時条件:
 - Androidバージョン: Android 17。
-- targetSdkVersion: 共通制限は条件なし。target 37 追加制限は targetSdkVersion 37 以上。
+- targetSdkVersion: 共通focus/volume制限はtarget37必須ではない。native再生はUID内最高target<37の通常免除がある。target37のFULL/PARTIAL例外はAPI別。
 - 権限・API・コンポーネント条件: audio playback、audio focus request、volume / ringer mode API、foreground service、exact alarm permission、`USAGE_ALARM`。
 - アプリ・プロセス状態の条件: アプリが background にいて、audio AppOps / process capability により操作が許可されない状態。
 
@@ -110,7 +113,7 @@ Compat framework:
 
 Confidence の根拠:
 - AOSP Java framework 側の focus / volume / capability path は確認済み。
-- 実際の playback mute 最終判定は native AudioPolicy / audioserver 側にもまたがる。
+- nativeのTracks.cpp/getHardeningDecisionとmixer/direct/offload/MMAPの最終volume=0を再確認済み。製品flag・実音の観測は未確認。
 
 不足している根拠:
 - 対象アプリの background audio API usage。

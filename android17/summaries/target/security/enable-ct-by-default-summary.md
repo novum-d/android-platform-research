@@ -1,55 +1,38 @@
-# CT のデフォルト有効化 - 1ページ要約
+# CT のデフォルト有効化：要約
 
 ## 結論
 
-Android 17 では、targetSdkVersion 37 以上のアプリで certificate transparency (CT) がデフォルト有効になる、と公式文書は説明している。
+Android17/target37以上ではplatform TLSのCTが既定で有効になる。NSCでuser CAまたは@raw trust anchorを指定した構成は明示CT設定がなければ既定検証が無効になるため、private CA/PKIがCT非対応というだけで一律に接続失敗とは扱わない。
 
 - 主分類: TARGET_SDK_37_CONDITIONAL
 - 信頼度: High
 
 ## 必要な対応
 
-- 必須対応: HTTPS 接続先の証明書チェーンが CT 要件を満たすか棚卸しする。
-- 対応候補: Android 16 の opt-in または Android 17 / targetSdkVersion 37 環境で CT 有効時の接続テストを行う。
-- 不要: ネットワーク通信を行わないアプリ、または全接続先が CT 要件を満たすことを確認済みのアプリでは直接影響は限定的。
+- 公開CAのTLS chainとCT適合を確認する。
+- NSCのsystem/user/@raw anchor、明示CT enabled/disabled、domain継承、debug-overridesを個別に確認する。
 
 ## 対象条件
 
-### 適用条件
+- platform trust manager/NSCを使うTLS、target37以上、明示certificateTransparency設定とanchor source。
+- 同じbuilderでは明示CT設定→local user/@resource disableCT→parent→defaultの順。親や子domainの設定は継承規則に従う。
 
-- 主分類: TARGET_SDK_37_CONDITIONAL
-- OS アップデート / 全アプリ: いいえ。AOSP の Change ID は targetSdkVersion 37 以上でデフォルト有効。
-- targetSdkVersion 37 以上: はい。`@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)` で確認。
-- その他の必須条件: TLS / HTTPS 通信、certificate transparency policy、Network Security Config、証明書チェーン。
-- Compat Change ID: `407952621` / `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY`
-- Compat既定状態: targetSdkVersion 36 ではデフォルト無効、targetSdkVersion 37 以上でデフォルト有効
-
-### 顧客影響
-
-- 要確認
-
-### 影響対象
-
-- 対象アプリ: targetSdkVersion 37 へ更新し、platform TLS / HTTPS 通信を行うアプリ。
-- 対象機能: API 通信、ログイン、決済、コンテンツ取得、staging / internal endpoint への接続。
-- 対象条件: CT 要件を満たさない証明書チェーン、Network Security Config の CT 設定、証明書 pinning / private PKI との組み合わせ。
+Conscrypt NetworkSecurityConfig.DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY407952621/@EnabledAfter(BAKLAVA)。XmlConfigSource.parseCertificatesEntry、Builder.getCertificateTransparencyVerificationRequired。
 
 ## 検証と未確認
 
-- 2026-08-22の再検証では、実機観測を新規実施していない。
+- 実TLS handshake・CT log/DNS/時刻・独自network SDKの信頼managerは未検証。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/security/enable-ct-by-default.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/security/enable-ct-by-default.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/security/enable-ct-by-default.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/security/enable-ct-by-default.md#要約の補足記録)を参照する。
+- 公式説明: [Enable CT by default](https://developer.android.com/about/versions/17/behavior-changes-17#ct-default)
+- 主レポート: [CT のデフォルト有効化](../../../behavior-changes/target/security/enable-ct-by-default.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄human-decision"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 人間による判断が必要
-
-判断（Decision）:
-- 人間による判断が必要
+`android-16.0.0_r4` → `android-17.0.0_r2` を比較した。NSCがConscryptへ移管、certificateTransparencyDefaultEnabled flag撤去。user/@resource disableCT・明示設定優先はr2でも確認。TrustAnchor自体はdisableCTを持たず、CertificatesEntryRef/Builderでpolicyを決める。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

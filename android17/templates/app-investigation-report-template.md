@@ -58,7 +58,7 @@
 - android-16.0.0_r4
 
 比較先:
-- android-17.0.0_r1
+- android-17.0.0_r2
 
 <a id="調査日investigation-date"></a>
 
@@ -170,7 +170,7 @@ Original statement:
 
 調査対象 Android バージョン:
 - 比較元: android-16.0.0_r4
-- 比較先: android-17.0.0_r1
+- 比較先: android-17.0.0_r2
 
 <a id="対象アプリとの関係relevance-to-target-app"></a>
 

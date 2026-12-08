@@ -1,64 +1,39 @@
-<a id="implicit-uri-grants-の制限---1ページ要約"></a>
-
-# 暗黙的なURIアクセス権付与の制限 - 1ページ要約
+# 暗黙的なURIアクセス権付与の制限：要約
 
 ## 結論
 
-Android 17 の all apps ページは、URI 付き `ACTION_SEND`、`ACTION_SEND_MULTIPLE`、`ACTION_IMAGE_CAPTURE` に対する implicit URI permission grants の将来制限を案内している。自動 grant 停止は Android 18 starting と説明されており、Android 17 では StrictMode / logcat で検出し、explicit grant flag へ移行する準備項目として扱う。
+Android 17の項目は、Android 18以降の暗黙URI grant廃止に向けた検出・移行準備である。r2ではtarget38以降を既定対象にするCompat gateを確認し、target37で即時に自動grantが停止するとは扱わない。
 
-AOSP では `StrictMode.VmPolicy.Builder.detectImplicitUriPermissionGrant()` が追加され、`Intent` の対象 action path が missing grant flag を検出して warning / StrictMode violation / stats を出す。
-
-- 主分類: TARGET_SDK_37_CONDITIONAL
+- 主分類: UNKNOWN_NEEDS_MORE_EVIDENCE
 - 信頼度: Medium
 
 ## 必要な対応
 
-- 必須対応: URI 付き `ACTION_SEND`、`ACTION_SEND_MULTIPLE`、`ACTION_IMAGE_CAPTURE` の call site を棚卸しする。
-- 対応候補: `ACTION_SEND` / `ACTION_SEND_MULTIPLE` には read grant、`ACTION_IMAGE_CAPTURE` には read / write grant を明示する。
-- 不要: URI を他アプリへ渡さないアプリ、または grant flags をすでに明示している flow では直接影響は限定的。
+- read/write grant flagを用途に合わせ明示する。
+- Android17のStrictModeで暗黙grant依存を検出し、将来移行用のテストを用意する。
 
 ## 対象条件
 
-### 適用条件
+- ACTION_SEND/ACTION_SEND_MULTIPLE/ACTION_IMAGE_CAPTURE等でURI grant flagが欠ける操作。
+- r2の制限実行条件はfeature flag AND RESTRICT_IMPLICIT_URI_GRANTSで、既定gateはtarget>37。
+- 制限分岐はAndroid17 r2にも存在する。target38条件をOS18専用のgateと解釈しない。将来条件のため、target37分類体系では暫定UNKNOWNとする。
 
-- 主分類: TARGET_SDK_37_CONDITIONAL
-- OS アップデート / 全アプリ（OS update / all apps）: Android 17 では自動 grant 停止ではなく、StrictMode / logcat による検出と移行支援が中心。
-- targetSdkVersion 37 以上: StrictMode `detectAll()` による自動検出は `@EnabledAfter(targetSdkVersion = BAKLAVA)` の compat change に依存する。
-- その他の必須条件（Other required conditions）: URI を含む `ACTION_SEND`、`ACTION_SEND_MULTIPLE`、`ACTION_IMAGE_CAPTURE` intent を使い、明示 grant flags が欠けていること。
-- Compat Change ID: `DETECT_IMPLICIT_URI_PERMISSION_GRANT`
-- Compat既定状態: `@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)`
-- 信頼度: Medium
-
-### 顧客影響
-
-- Android 17 では主にテスト時の StrictMode violation や logcat warning として見える。
-- Android 18 以降では、明示 grant がない share / capture flow で target app が URI を読めない、または書き込めない可能性がある。
-
-<a id="影響対象who-is-affected"></a>
-
-### 影響対象
-
-- 対象アプリ: content URI を他アプリへ共有するアプリ、camera app に output URI を渡すアプリ。
-- 対象機能: share sheet、画像 / document 共有、camera capture、添付ファイル送信。
-- 対象条件: URI 付き intent に `FLAG_GRANT_READ_URI_PERMISSION` / `FLAG_GRANT_WRITE_URI_PERMISSION` を明示していない場合。
+Intent.RESTRICT_IMPLICIT_URI_GRANTS=295238578L、@EnabledAfter(CINNAMON_BUN)。StrictMode検出とgrant停止を分離。
 
 ## 検証と未確認
 
-- 制限用flagのリリース時の既定値とAndroid 18側の最終ゲートは未確認。Android 17で自動URIアクセス権付与が直ちに停止する変更としては扱わない。
-- 2026-08-22の再検証では、実機観測を新規実施していない。
+- 将来Android18の最終出荷挙動は未検証。UNKNOWNは分類体系にfuture38準備の値がないための暫定値で、future gate自体が不明という意味ではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/all/security/restrict-implicit-uri-grants.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/all/security/restrict-implicit-uri-grants.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/all/security/restrict-implicit-uri-grants.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/all/security/restrict-implicit-uri-grants.md#要約の補足記録)を参照する。
+- 公式説明: [Restrict implicit URI grants](https://developer.android.com/about/versions/17/behavior-changes-all#restrict-implicit-uri-grants)
+- 主レポート: [暗黙的なURIアクセス権付与の制限](../../../behavior-changes/all/security/restrict-implicit-uri-grants.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 人間による判断が必要
-
-判断（Decision）:
-- 未判断
+`android-16.0.0_r4` → `android-17.0.0_r2` を比較した。r1のflagのみの制限経路から、r2はisImplicitUriGrantRestrictedForSend()/SendMultipleOrImageCapture()内にCompat AND条件を追加。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

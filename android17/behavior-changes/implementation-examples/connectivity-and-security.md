@@ -2,6 +2,10 @@
 
 # Android 17 接続とセキュリティ 対応例
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。
+
 ## 位置づけ
 
 このファイルは、Android 17のconnectivity / security変更をアプリ実装、設定、試験へ落とす
@@ -166,7 +170,7 @@ suspend fun readRfcomm(
 ```
 
 `read() == -1`でloopを継続するとbusy loopまたは切断検知漏れになる。
-Android 16でexception、Android 17 / target 37でEOFになる経路を同じdisconnect eventへ集約する。
+Android 16でexception、Android 17 / target 37でEOFになる経路を同じdisconnect eventへ集約する。 Android 17/target37でも既にCLOSED等の`IOException`は残るため、両方の終端を扱い、切断後はreadを続けない。
 
 <a id="例3-uri-grantをintentへ明示する"></a>
 
@@ -424,7 +428,7 @@ Binder、明示的に認証されたnetwork endpointへ設計変更する。
 ### 証明書の透明性（CT）
 
 production、staging、private PKI、pinning対象をinventory化し、
-Android 17 / target 37のplatform TLSでcertificate chainとCT log inclusionを確認する。
+Android 17/target37では、実効NSCのCT要求、user/@raw trust-anchorの既定無効化、明示CT設定の優先順を先に確認し、CTが必要な接続の証明書とlog inclusionを検証する。
 自前TLS stackやWebViewは別経路として扱う。
 security要件を全体解除する汎用例は置かず、endpoint / certificateの是正を優先する。
 
@@ -433,13 +437,15 @@ security要件を全体解除する汎用例は置かず、endpoint / certificat
 | ケース | Android 16 / target 36 | Android 17 / target 36 | Android 17 / target 37 |
 | --- | --- | --- | --- |
 | Bluetooth bond loss | user-driven recovery | autonomous repair | target 36と同じOS条件 |
-| RFCOMM peer close | exception中心 | legacy compatibility | EOF `-1` |
+| RFCOMM peer close | exception中心 | legacy compatibility | first EOF `-1`、既にCLOSEDの再readは`IOException` |
 | URI grant明示 | recipientが読める | recipientが読める | recipientが読める |
 | Keystore lifecycle | cleanup baseline | 200k上限条件 | non-system 50k / dedicated error |
 | Cross-profile loopback |到達し得る | block | block |
 | PendingIntent from visible UI | legacy mode | compatibility | `ALLOW_IF_VISIBLE` |
 | PendingIntent from background |既存条件 | compatibility | blockを正常処理 |
-| CT不適合chain | opt-in時failure | opt-in時failure | default条件でfailure |
+| 実効CT有効・不適合chain | opt-in時failure | opt-in時failure | default条件でfailure |
+| user/@raw anchor・CT未指定 | anchor条件を確認 | anchor条件を確認 | 既定CT無効 |
+| user/@raw anchor・CT明示有効 | 明示設定を確認 | 明示設定を確認 | CT要件を評価 |
 | Writable native `.so` | loadし得る | compatibility | `UnsatisfiedLinkError` |
 | CP2 legacy query |通り得る | compatibility | projection / SQL restriction |
 

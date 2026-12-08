@@ -1,64 +1,38 @@
-<a id="per-app-keystore-limits---1ページ要約"></a>
-
-# アプリごとのKeystore利用上限 - 1ページ要約
+# アプリごとのKeystore利用上限：要約
 
 ## 結論
 
-Android 17 では、Android Keystore が shared resource であることを踏まえ、app が所有できる key 数に per-app limit が導入される。non-system app targeting Android 17+ は 50,000 keys、all other apps は 200,000 keys、system apps は target API level に関係なく 200,000 keys と説明されている。
-
-AOSP framework では `KeyStoreException.ERROR_TOO_MANY_KEYS` と response code mapping が追加されている。ただし keystore2 service 側の 50,000 / 200,000 enforcement 本体はこの checkout では未確認。
+Android 17のKeystore鍵数上限を、keystore2の作成・import経路まで確認した。非systemでtargetSdkVersion 37以上はUID当たり50,000鍵、その他とsystem appは200,000鍵で新規作成が拒否される。返却される公開エラーはtarget37以上でERROR_TOO_MANY_KEYS、旧targetではERROR_INCORRECT_USAGEとなる。
 
 - 主分類: OS_UPDATE_ALL_APPS
-- 信頼度: Medium
+- 信頼度: High
 
 ## 必要な対応
 
-- 必須対応: Keystore key creation 箇所と app-owned key count を棚卸しし、limit 超過時の `KeyStoreException` handling を確認する。
-- 対応候補: targetSdkVersion 37 以上では `ERROR_TOO_MANY_KEYS` を handling し、key lifecycle / cleanup / reuse を見直す。
-- 不要: Android Keystore を使わない、または key count が十分少ないアプリでは直接影響は限定的。
+- 無制限の鍵生成を避け、再利用・rotation・削除と例外処理を確認する。
 
 ## 対象条件
 
-### 適用条件
+- Android17のKeystore Domain::APPで鍵を作成・importする。
+- 50,000鍵は非systemかつtargetSdkVersion>=37。system appはtargetに関係なく200,000鍵。
+- shared UIDはUID内の最低targetとsystem appの有無を使う。鍵数の読取り失敗はfail-open、PackageManager情報取得失敗はdefault側へ進む。
 
-- 主分類: OS_UPDATE_ALL_APPS
-- OS アップデート / 全アプリ（OS update / all apps）: 該当。Android 17 で per-app key ownership limit が導入され、all other apps は 200,000 key limit と説明されている。
-- targetSdkVersion 37 以上: non-system app では stricter 50,000 key limit と `ERROR_TOO_MANY_KEYS` numeric error code が関係する。
-- その他の必須条件（Other required conditions）: Android Keystore keys を作成し、app-owned key count が limit に達する / 超えること。system / non-system app 判定も関係する。
-- Compat Change ID: framework API 側では確認できず
-- Compat既定状態: 未確認
-- 信頼度: Medium
-
-### 顧客影響
-
-- 大量の Keystore key を作成するアプリで、新規 key creation が失敗する可能性がある。
-- secure storage、wallet、credential、encrypted document、enterprise security、per-record encryption などで影響が出る可能性がある。
-
-<a id="影響対象who-is-affected"></a>
-
-### 影響対象
-
-- 対象アプリ: Android Keystore keys を大量に作成するアプリ。
-- 対象機能: secure storage、wallet、credential、encrypted document、enterprise security、per-record encryption。
-- 対象条件: app-owned key count が 50,000 または 200,000 の limit に近い / 超える場合。
+KeystoreSecurityLevel.check_key_countsのAPP domain・UID単位。非systemかつtarget>=37は50,000、他は200,000。shared UIDは最低targetとany-systemを評価。取得失敗時の例外経路は条件を参照する。
 
 ## 検証と未確認
 
-- keystore2 service側の50,000 / 200,000鍵の個数制限、system app判定、targetSdkVersionゲートの実装本体は未確認。
-- 2026-08-22の再検証では、実機観測を新規実施していない。
+- 50,000/200,000鍵の実作成、例外・ストレージ・競合時の実機検証は未実施。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/all/security/per-app-keystore-limits.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/all/security/per-app-keystore-limits.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/all/security/per-app-keystore-limits.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/all/security/per-app-keystore-limits.md#要約の補足記録)を参照する。
+- 公式説明: [Per-app keystore limits](https://developer.android.com/about/versions/17/behavior-changes-all#per-app-keystore-limits)
+- 主レポート: [アプリごとのKeystore利用上限](../../../behavior-changes/all/security/per-app-keystore-limits.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄human-decision"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 人間による判断が必要
-
-判断（Decision）:
-- 未判断
+`android-16.0.0_r4` → `android-17.0.0_r2` を比較した。以前未確認だったkeystore2本体を追加し、数値上限・system判定・target条件・response codeから公開エラーへの対応を確認した。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

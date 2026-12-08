@@ -4,6 +4,154 @@
 
 ## 結論と対応
 
+Android16は外部由来のサブIntent転送攻撃への既定保護を提供する。 条件変更・補強。creator token/opt-outはr36にもあり、r4ではserver catch-all key収集などが拡張される。Activity起動時のcreator権限/URI grant確認を再読した。
+
+- 主分類: OS_UPDATE_ALL_APPS
+- 信頼度: Medium
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- 外部入力由来の `Intent` extras / ClipData から `Intent` を取り出して launch している箇所を棚卸しする。
+- nested Intent を launch する前に component / package / action / data scheme / host / categories / flags / ClipData / URI grants を allowlist validation する。
+- private / non-exported component を nested Intent 経由で起動する設計を見直す。
+
+### 主な未確認・制約
+
+- 当初調査ではservice・bind・broadcast経路の制約をActivityStarterと同等には確認できていない。Android 15製品ビルドの既定フラグとAPI公開状態も、タグに準備コードがあるだけでは確定できない。
+- flagの製品既定値とService/Broadcastを含む全起動経路を確認したActivity経路だけでは保証できない。reflectionと外部SDK連携は未実行。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16のall-apps変更、外部から受け取るnested Intentを転送する経路。 確認したActivity経路にtarget36 gateなし。preventIntentRedirectやabort/throw flag、token有効性、creator/launcher UIDが条件。compile35以下向けreflection案内はcompileSDK条件。
+
+### OS更新・targetSdkVersion・Compat条件
+
+確認したActivity経路にtarget36 gateなし。preventIntentRedirectやabort/throw flag、token有効性、creator/launcher UIDが条件。compile35以下向けreflection案内はcompileSDK条件。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- 外部入力由来の `Intent` extras / ClipData から `Intent` を取り出して launch している箇所を棚卸しする。
+- nested Intent を launch する前に component / package / action / data scheme / host / categories / flags / ClipData / URI grants を allowlist validation する。
+- private / non-exported component を nested Intent 経由で起動する設計を見直す。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android 15 r36にも外部由来のnested Intentへcreator tokenを付ける処理、Activity起動時にcreator権限を確認する処理、保護除外APIの準備実装がある。実効保護はpreventIntentRedirectやabort／throw等のフラグに依存し、全製品での既定値は未確認。
+- 比較先・旧target（35）の期待挙動: Android 16 r4／targetSdkVersion 35でも、外部由来Intentのtoken・creator UID・起動権限／URI grantをActivity起動経路で確認する。r4にはserver側のnested key再収集等の補強があり、保護とabort／throwの実効状態は各フラグに依存する。
+- 比較先・新target（36）の期待挙動: Android 16 r4／targetSdkVersion 36でも35と同じ確認経路を使い、確認範囲にtarget36固有の適用ゲートはない。Service／Broadcastを含む全転送経路や製品版フラグ状態までは確定しない。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 当初調査ではservice・bind・broadcast経路の制約をActivityStarterと同等には確認できていない。Android 15製品ビルドの既定フラグとAPI公開状態も、タグに準備コードがあるだけでは確定できない。
+- flagの製品既定値とService/Broadcastを含む全起動経路を確認したActivity経路だけでは保証できない。reflectionと外部SDK連携は未実行。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [Improved security against Intent redirection attacks](https://developer.android.com/about/versions/16/behavior-changes-all#intent-redirect-attacks)
+- 検証対象の説明: Android16は外部由来のサブIntent転送攻撃への既定保護を提供する。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/frameworks/base` / `core/java/android/content/Intent.java` — `removeLaunchSecurityProtection|maybeMarkAsMissingCreatorTokenInternal|collectExtraIntentKeys\(|EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN`。nested foreign Intentのcreator token採取/検証と明示opt-out API。
+- `platform/frameworks/base` / `services/core/java/com/android/server/am/ActivityManagerService.java` — `if \(!preventIntentRedirect|collectExtraIntentKeys|IntentCreatorToken`。server側token付与・検証。
+- `platform/frameworks/base` / `services/core/java/com/android/server/wm/ActivityStarter.java` — `IntentCreatorToken.isValid|EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN|logAndThrowExceptionForIntentRedirect|preventIntentRedirectAbortOrThrowException`。Activity起動時のcreator UID権限/URI grant再確認とfail/abort flag。
+- `platform/frameworks/base` / `core/java/android/security/responsible_apis_flags.aconfig` — `name: "prevent_intent_redirect|name: "content_uri_permission_apis"`。個別flag定義。flag定義だけで製品既定有効を断定しない。
+
+### 差分解釈
+
+条件変更・補強。creator token/opt-outはr36にもあり、r4ではserver catch-all key収集などが拡張される。Activity起動時のcreator権限/URI grant確認を再読した。
+
+比較元で確認した挙動: Android 15 r36にも外部由来のnested Intentへcreator tokenを付ける処理、Activity起動時にcreator権限を確認する処理、保護除外APIの準備実装がある。実効保護はpreventIntentRedirectやabort／throw等のフラグに依存し、全製品での既定値は未確認。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「確認したActivity経路にtarget36 gateなし。preventIntentRedirectやabort/throw flag、token有効性、creator/launcher UIDが条件。compile35以下向けreflection案内はcompileSDK条件。」であり、分類 `OS_UPDATE_ALL_APPS` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+当初調査ではservice・bind・broadcast経路の制約をActivityStarterと同等には確認できていない。Android 15製品ビルドの既定フラグとAPI公開状態も、タグに準備コードがあるだけでは確定できない。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+Android16は外部由来のサブIntent転送攻撃への既定保護を提供する。 条件変更・補強。creator token/opt-outはr36にもあり、r4ではserver catch-all key収集などが拡張される。Activity起動時のcreator権限/URI grant確認を再読した。 信頼度はMedium。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [Intentリダイレクト攻撃からの保護強化 調査レポートの要約](../../../summaries/all/security/improved-security-against-intent-redirection-attacks-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/frameworks/base`
+
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: `frameworks-base`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- core/java/android/content/Intent.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/am/ActivityManagerService.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/wm/ActivityStarter.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- core/java/android/security/responsible_apis_flags.aconfig
+```
+
+## 所有者の判断
+
+最終優先度:
+- Critical / High / Medium / Low
+
+判断（Decision）:
+- Explain / Monitor / Ignore / Further investigation required
+
+顧客説明優先度:
+- TBD by human
+
+リリース判定（Release readiness decision）:
+- TBD by human
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `OS_UPDATE_ALL_APPS` → `OS_UPDATE_ALL_APPS`。信頼度: Medium → Medium。
+- 今回の差分解釈: 条件変更・補強。creator token/opt-outはr36にもあり、r4ではserver catch-all key収集などが拡張される。Activity起動時のcreator権限/URI grant確認を再読した。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 Android 16 では、外部アプリが制御できる top-level Intent の extras / ClipData に含まれる nested Intent を、脆弱なアプリが自分の context で launch する Intent redirection attack に対して、platform 側の hardening が既定で入る。
 
 主な実装は Activity launch path にあり、nested Intent の creator token を使って「誰がその nested Intent を作ったか」を追跡し、token がない / 不正な場合、または creator が launch 権限や URI grant 権限を満たさない場合に、log / stats / abort / SecurityException の対象になる。
@@ -13,7 +161,7 @@ Android 16 では、外部アプリが制御できる top-level Intent の extra
 - 主分類: `OS_UPDATE_ALL_APPS`
 - 信頼度: Medium
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - 外部入力由来の `Intent` extras / ClipData から `Intent` を取り出して launch している箇所を棚卸しする。
 
@@ -22,15 +170,15 @@ Android 16 では、外部アプリが制御できる top-level Intent の extra
 - private / non-exported component を nested Intent 経由で起動する設計を見直す。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 当初調査ではservice・bind・broadcast経路の制約をActivityStarterと同等には確認できていない。Android 15製品ビルドの既定フラグとAPI公開状態も、タグに準備コードがあるだけでは確定できない。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="分類スナップショットclassification-snapshot"></a>
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - `OS_UPDATE_ALL_APPS`
@@ -46,7 +194,7 @@ Android 16 では、外部アプリが制御できる top-level Intent の extra
 
 <a id="適用条件分類applicability-classification"></a>
 
-### 適用条件分類
+#### 適用条件分類
 
 適用される条件:
 - [x] OS update / all apps on Android 16 regardless of targetSdkVersion
@@ -80,9 +228,9 @@ Compat framework:
 
 <a id="変更内容what-changed"></a>
 
-### 変更内容
+#### 変更内容
 
-#### 変更点
+##### 変更点
 
 - Android 16 の Activity launch path は nested Intent の creator token を検証し、missing / invalid token を `EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN` として扱う。
 - creator token が有効な nested Intent では、launch caller だけでなく nested Intent creator の UID / package も考慮して start permission / IntentFirewall / PermissionPolicy / URI grant を再検証する。
@@ -91,11 +239,11 @@ Compat framework:
 
 <a id="適用条件applicability"></a>
 
-#### 適用条件
+##### 適用条件
 
 <a id="os-アップデート時の挙動os-update-behavior"></a>
 
-##### OS アップデート時の挙動
+###### OS アップデート時の挙動
 
 - Android 16 にアップデートしただけで適用されるか: Yes / Conditional。
 - targetSdkVersion に依存しない根拠: AOSP の `ActivityStarter` / `ActivityManagerService` / `Intent` で targetSdkVersion 36 gate は見つからない。公式ページも all apps ページ。
@@ -103,7 +251,7 @@ Compat framework:
 
 <a id="targetsdkversion-36-以上での挙動targetsdkversion-36-behavior"></a>
 
-##### targetSdkVersion 36 以上での挙動
+###### targetSdkVersion 36 以上での挙動
 
 - targetSdkVersion 36 以上で適用されるか: targetSdkVersion 36 は必要条件ではない。
 - Android 16 以外で targetSdkVersion 36 にした場合の挙動: AOSP evidence だけでは Android 15 device 上の targetSdkVersion 36 が同じ enforcement を受けるとは結論できない。
@@ -111,7 +259,7 @@ Compat framework:
 
 <a id="その他の条件other-conditions"></a>
 
-##### その他の条件
+###### その他の条件
 
 - 端末・形態: 条件なし。
 - permission: URI grant / component permission / exported state / IntentFirewall / PermissionPolicy と相互作用する。
@@ -121,11 +269,11 @@ Compat framework:
 
 <a id="影響分析impact-analysis"></a>
 
-### 影響分析
+#### 影響分析
 
 <a id="影響を受けるアプリaffected-apps"></a>
 
-#### 影響を受けるアプリ
+##### 影響を受けるアプリ
 
 - deep link router / navigation router を持つアプリ
 - OAuth / SSO / authentication redirect handler を持つアプリ
@@ -141,7 +289,7 @@ Compat framework:
 
 <a id="影響を受けない--低影響のアプリnon-affected-apps"></a>
 
-#### 影響を受けない / 低影響のアプリ
+##### 影響を受けない / 低影響のアプリ
 
 - nested / forwarded Intent を launch しないアプリ
 - 外部入力に由来しない自前生成の explicit Intent だけを launch するアプリ
@@ -152,33 +300,33 @@ Compat framework:
 
 <a id="顧客影響customer-impact"></a>
 
-### 顧客影響
+#### 顧客影響
 
-#### Android 16 へ OS アップデートしただけの影響
+##### Android 16 へ OS アップデートしただけの影響
 
 Android 16 端末上では、targetSdkVersion 35 のままでも unsafe nested Intent forwarding が Activity launch 時に block / exception / abort / log の対象になる可能性がある。影響は Intent redirection pattern を持つ機能に限定される。
 
-#### targetSdkVersion 36 化した時の影響
+##### targetSdkVersion 36 化した時の影響
 
 この項目自体は targetSdkVersion 36 化で有効になる変更ではない。targetSdkVersion 36 への移行影響として説明しない。
 
-#### compileSdkVersion 36 化した時の影響
+##### compileSdkVersion 36 化した時の影響
 
 compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を直接参照できる。ただしこれは opt-out API の利用可否であり、runtime enforcement の適用条件ではない。
 
 <a id="opt-out-risk"></a>
 
-#### 一時回避のリスク
+##### 一時回避のリスク
 
 `removeLaunchSecurityProtection()` は nested Intent の launch security protection を外す。互換性回避のために必要な場合でも、first-party / allowlisted flow に限定し、security review と regression test を必須にすべきである。
 
 <a id="期待挙動マトリクスexpected-behavior-matrix"></a>
 
-### 期待挙動の比較
+#### 期待挙動の比較
 
 <a id="os--targetsdkversion-matrix"></a>
 
-#### OS・targetSdkVersionによる比較
+##### OS・targetSdkVersionによる比較
 
 | シナリオ | 期待挙動 | 根拠 / 備考 |
 | --- | --- | --- |
@@ -188,7 +336,7 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="detailed-matrix"></a>
 
-#### 詳細比較
+##### 詳細比較
 
 | シナリオ | 期待挙動 / 影響 |
 | --- | --- |
@@ -219,11 +367,11 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 | app migrates away from unsafe intent forwarding | 推奨 |
 | app opts out without validation | 非推奨。脆弱性 risk が残る |
 
-## 対応と検証
+### 対応と検証
 
 <a id="推奨対応候補recommended-action-candidates"></a>
 
-### 対応候補
+#### 対応候補
 
 - 外部入力由来の `Intent` extras / ClipData から `Intent` を取り出して launch している箇所を棚卸しする。
 - nested Intent を launch する前に component / package / action / data scheme / host / categories / flags / ClipData / URI grants を allowlist validation する。
@@ -235,7 +383,7 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="テスト観点test-matrix--qa"></a>
 
-### テスト観点
+#### テスト観点
 
 - Android 15 端末上の targetSdkVersion 35
 - Android 16 端末上の targetSdkVersion 35
@@ -269,22 +417,22 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="evidence-gaps--follow-up"></a>
 
-### 不足根拠と追加確認
+#### 不足根拠と追加確認
 
 - 公式 compat framework changes page では `29623414` を確認できなかった。AOSP source 上は `@ChangeId` / `@Overridable`。
 - Android 15 tag に flagged implementation が存在するため、Android 15 実機上の default flag state / SDK exposure / behavior は端末 build で別途確認が必要。
 - service / bind / broadcast path については request の対象に含まれているが、ActivityStarter と同じ enforcement path は未確認。実機・CTS・追加 AOSP 調査が必要。
 - `IntentSanitizer` は app-side mitigation guidance として有用だが、この platform hardening の enforcement 実装そのものではない。
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="公式ドキュメント確認original-documentation"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 <a id="原文statement"></a>
 
-#### 原文
+##### 原文
 
 公式文書は以下を説明している。
 
@@ -298,7 +446,7 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="解釈interpretation"></a>
 
-#### 解釈
+##### 解釈
 
 この Behavior Change は、app が外部由来の nested Intent をそのまま launch する unsafe forwarding pattern を platform 側で検知 / 抑止するもの。`targetSdkVersion` ではなく Android 16 OS の実装差分として扱う。
 
@@ -306,11 +454,11 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="aosp-調査aosp-investigation"></a>
 
-### AOSP 調査
+#### AOSP 調査
 
 <a id="関連ファイルrelated-files"></a>
 
-#### 関連ファイル
+##### 関連ファイル
 
 - `frameworks-base/core/java/android/content/Intent.java`
 - `frameworks-base/core/java/android/content/ClipData.java`
@@ -328,7 +476,7 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="確認したソース文脈source-context-reviewed"></a>
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 | ファイル / シンボル | Android 15 の基準挙動（baseline） | Android 16 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
@@ -349,7 +497,7 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="差分解釈diff-interpretation"></a>
 
-#### 差分解釈
+##### 差分解釈
 
 | 確認した差分 | 解釈 | Behavior Change との関係 | 信頼度 |
 | --- | --- | --- | --- |
@@ -370,7 +518,7 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - 公式文書はこの項目を Android 16 all apps / Security として掲載している。
 - `Intent#removeLaunchSecurityProtection()` は `@FlaggedApi("android.security.prevent_intent_redirect")` で public API surface に存在する。
@@ -384,7 +532,7 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 公式文書の「Android 16 introduces a new API」は SDK availability / documentation の観点で妥当だが、AOSP `android-15.0.0_r36` tag には flagged API symbol と関連実装の一部が存在する。
 - Android 16 diff は「完全新規実装」よりも「既存 flagged hardening の強化・公開・既定化」に近い。
@@ -393,7 +541,7 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - Android 15 tag に含まれる flagged implementation は、Android 16 公開前の feature flag / staged rollout / metrics collection 用の前段実装だった可能性がある。
 - 公式文書の「metrics」は、AOSP の `INTENT_REDIRECT_BLOCKED` / `INTENT_CREATOR_TOKEN_ADDED` / `EXTRA_INTENT_KEYS_COLLECTED_ON_SERVER` stats logging と関連する可能性がある。
@@ -401,7 +549,7 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 顧客向け分類は `OS_UPDATE_ALL_APPS`。Android 16 OS 上で nested Intent forwarding pattern がある場合、targetSdkVersion 35 のままでも影響し得る。
 - targetSdkVersion 36 は適用条件ではない。compileSdkVersion 36 は `removeLaunchSecurityProtection()` を直接呼べるかどうかの条件である。
@@ -410,7 +558,7 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="適用ゲート根拠applicability-gate-evidence"></a>
 
-#### 適用ゲート根拠
+##### 適用ゲート根拠
 
 - targetSdkVersionによる適用条件: 見つからない。
 - CompatChanges.isChangeEnabled / ChangeId: `ActivityStarter` の `ENABLE_PREVENT_INTENT_REDIRECT_TAKE_ACTION = 29623414`。
@@ -422,15 +570,15 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 - No gate found: targetSdkVersion gate は見つからない。
 - Gate conclusion: Android 16 OS 上で、nested Intent activity launch pattern を持つ全アプリに影響し得る。
 
-## 調査情報と参照
+### 調査情報と参照
 
 <a id="基本情報metadata"></a>
 
-### 基本情報
+#### 基本情報
 
 <a id="調査対象-android-バージョンandroid-versions"></a>
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-15.0.0_r36
@@ -449,7 +597,7 @@ compileSdkVersion 36 以上では `Intent#removeLaunchSecurityProtection()` を�
 
 <a id="behavior-change-文書behavior-change-source"></a>
 
-#### Behavior Change 文書
+##### Behavior Change 文書
 
 文書:
 - https://developer.android.com/about/versions/16/behavior-changes-all#intent-redirect-attacks
@@ -470,13 +618,13 @@ Subsections:
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 2026-07-06
 
 <a id="信頼度confidence"></a>
 
-#### 信頼度
+##### 信頼度
 
 - Medium
 
@@ -486,7 +634,7 @@ Subsections:
 - Android 15 tag にも `prevent_intent_redirect` flagged implementation と `removeLaunchSecurityProtection()` の痕跡が存在するため、Android 15 baseline は「前段実装あり」として扱う。Android 16 では公式 Behavior Change として公開され、AOSP diff では server-side collection、ClipData token verification、stats logging が強化されている。
 - `startService()` / `bindService()` / broadcast では `Intent.prepareToLeaveProcess()` 呼び出しは確認したが、Activity launch と同じ creator-token enforcement path は確認できなかった。このため activity launch 以外は evidence gap とする。
 
-## 所有者の判断
+### 所有者の判断
 
 <a id="人間の判断欄human-decision"></a>
 
@@ -503,19 +651,19 @@ Subsections:
 リリース判定（Release readiness decision）:
 - TBD by human
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date-1"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -524,10 +672,10 @@ Subsections:
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -541,7 +689,7 @@ Subsections:
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -550,7 +698,7 @@ Subsections:
 
 <a id="事実facts-1"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -558,38 +706,38 @@ Subsections:
 
 <a id="観察observations-1"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses-1"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions-1"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/all/security/improved-security-against-intent-redirection-attacks-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
 <a id="対象target"></a>
 
-### 対象
+#### 対象
 
 Android 16 Behavior Change
 
@@ -610,7 +758,7 @@ Behavior Change:
 
 <a id="早見マトリクスat-a-glance-matrix"></a>
 
-### 早見表
+#### 早見表
 
 | シナリオ | 影響 |
 | --- | --- |
@@ -623,7 +771,7 @@ Behavior Change:
 
 <a id="テストマトリクスtest-matrix"></a>
 
-### 検証の比較表
+#### 検証の比較表
 
 | 端末 OS（Device OS） | targetSdkVersion | 期待挙動 |
 | --- | --- | --- |
@@ -642,7 +790,7 @@ Behavior Change:
 
 <a id="顧客向け説明explanation-for-customers"></a>
 
-### 顧客向け説明
+#### 顧客向け説明
 
 この変更は targetSdkVersion 36 化だけで発生するものではなく、Android 16 OS 上で unsafe nested Intent forwarding を行う場合に影響します。外部アプリから受け取った Intent の extras に入っている Intent をそのまま `startActivity()` するような実装は、Android 16 で block / exception / abort の対象になる可能性があります。
 
@@ -650,7 +798,7 @@ Behavior Change:
 
 <a id="根拠evidence"></a>
 
-### 根拠
+#### 根拠
 
 - 公式文書: Android 16 all apps / Security / Improved security against Intent redirection attacks
 - AOSP files:
@@ -674,9 +822,11 @@ Behavior Change:
 - Gate conclusion:
   - Android 16 OS 上、nested Intent Activity launch pattern を持つ全アプリに影響し得る。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](improved-security-against-intent-redirection-attacks.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

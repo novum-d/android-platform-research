@@ -1,8 +1,163 @@
+
+
 # Ignore orientation, resizability, and aspect ratio restrictions 調査レポート
+
+## 結論と対応
+
+target36以上/sw600dp以上で向き、resize、aspect ratio制約を無視しpillarboxingを使わない。 条件追加・opt-out追加。baselineにもuniversal resizable準備実装があるが、r4ではapplication/activity propertyとDeviceConfig追加制御を含む。実効orientation/aspect/resizability policyを判定する。
+
+- 主分類: TARGET_SDK_36_CONDITIONAL
+- 信頼度: High
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- 固定方向を前提にせず、window boundsとsize classに応じてlayoutを切り替える。
+- fixed aspect ratio の canvas / media / preview 領域は、content aspect ratio と container aspect ratio を分離し、余白や crop policy を明示する。
+- `resizeableActivity=false` と aspect ratio manifest 指定に依存した互換表示をやめ、multi-window / split screen / desktop windowing を通常の表示状態として扱う。
+
+### 主な未確認・制約
+
+- 当初調査ではAndroid 15・targetSdkVersion 36の実機挙動をAndroid 16と同等とは確認していない。OEM設定・ユーザー設定と、API 37以降の適用除外無効化は別の確認範囲としている。
+- 宣言値/getter値の保持と実効window policyは別。画面崩れ・状態喪失はアプリ依存であり実機未実施。target37のopt-out廃止は17側の別証拠として扱う。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16/target36以上、大画面で該当制約へ依存するアプリ。 357141415は@EnabledAfter(VANILLA_ICE_CREAM)、sw600dp以上、universalResizableByDefault/display policy。game、user aspect設定、restricted-resizability propertyは例外。DeviceConfigによるtarget外overrideは標準targetゲートと区別。
+
+### OS更新・targetSdkVersion・Compat条件
+
+357141415は@EnabledAfter(VANILLA_ICE_CREAM)、sw600dp以上、universalResizableByDefault/display policy。game、user aspect設定、restricted-resizability propertyは例外。DeviceConfigによるtarget外overrideは標準targetゲートと区別。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- 固定方向を前提にせず、window boundsとsize classに応じてlayoutを切り替える。
+- fixed aspect ratio の canvas / media / preview 領域は、content aspect ratio と container aspect ratio を分離し、余白や crop policy を明示する。
+- `resizeableActivity=false` と aspect ratio manifest 指定に依存した互換表示をやめ、multi-window / split screen / desktop windowing を通常の表示状態として扱う。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android15 r36にも357141415のtarget>35ゲートとuniversal-resizable処理がある。target35の通常のcompat既定値ではこの経路は有効にならないが、大画面・フラグ・compatまたは製品設定が有効なら固定方向・比率・リサイズ制約を無視できる準備実装が存在する。
+- 比較先・旧target（35）の期待挙動: Android16 r4／targetSdkVersion 35では357141415は既定無効で、target36向けの標準経路はそれだけでは有効にならない。ただし製品設定や仮想ディスプレイownerによる別のoverrideはあり得るため、全端末で固定制約が必ず維持されるとはしない。
+- 比較先・新target（36）の期待挙動: Android16 r4／targetSdkVersion 36でsw600dp以上、universalResizableByDefaultとdisplay設定等が有効なら、固定方向・実効min／max比率・非リサイズ指定を無視する。game、利用者の比率設定、一時opt-out等の例外を適用し、小画面へ一般化しない。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 当初調査ではAndroid 15・targetSdkVersion 36の実機挙動をAndroid 16と同等とは確認していない。OEM設定・ユーザー設定と、API 37以降の適用除外無効化は別の確認範囲としている。
+- 宣言値/getter値の保持と実効window policyは別。画面崩れ・状態喪失はアプリ依存であり実機未実施。target37のopt-out廃止は17側の別証拠として扱う。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [Ignore orientation, resizability, and aspect ratio restrictions](https://developer.android.com/about/versions/16/behavior-changes-16#ignore-orientation)
+- 検証対象の説明: target36以上/sw600dp以上で向き、resize、aspect ratio制約を無視しpillarboxingを使わない。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/frameworks/base` / `core/java/android/content/pm/ActivityInfo.java` — `UNIVERSAL_RESIZABLE_BY_DEFAULT|@EnabledAfter\(targetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM`。357141415はtarget35より後=36以上で既定有効。
+- `platform/frameworks/base` / `services/core/java/com/android/server/wm/ActivityRecord.java` — `boolean isUniversalResizeable|boolean canBeUniversalResizeable|CATEGORY_GAME|compatEnabled|configEnabled|isRestrictedFixedOrientation`。game/large-screen/config/property/user設定を含む実効policy。
+- `platform/frameworks/base` / `services/core/java/com/android/server/wm/DisplayContent.java` — `boolean isLargeScreen|boolean getIgnoreOrientationRequest|LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP`。sw600dp閾値とdisplay orientation無視条件。
+- `platform/frameworks/base` / `services/core/java/com/android/server/wm/AppCompatResizeOverrides.java` — `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY|allowRestrictedResizability\(`。application/activity propertyで一時opt-out。
+- `platform/frameworks/base` / `services/core/java/com/android/server/wm/AppCompatAspectRatioPolicy.java` — `isUniversalResizeable\(`。実効min/max aspect ratioを0にする経路。宣言値gettersの値自体を書換える意味ではない。
+
+### 差分解釈
+
+条件追加・opt-out追加。baselineにもuniversal resizable準備実装があるが、r4ではapplication/activity propertyとDeviceConfig追加制御を含む。実効orientation/aspect/resizability policyを判定する。
+
+比較元で確認した挙動: Android15 r36にも357141415のtarget>35ゲートとuniversal-resizable処理がある。target35の通常のcompat既定値ではこの経路は有効にならないが、大画面・フラグ・compatまたは製品設定が有効なら固定方向・比率・リサイズ制約を無視できる準備実装が存在する。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「357141415は@EnabledAfter(VANILLA_ICE_CREAM)、sw600dp以上、universalResizableByDefault/display policy。game、user aspect設定、restricted-resizability propertyは例外。DeviceConfigによるtarget外overrideは標準targetゲートと区別。」であり、分類 `TARGET_SDK_36_CONDITIONAL` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+当初調査ではAndroid 15・targetSdkVersion 36の実機挙動をAndroid 16と同等とは確認していない。OEM設定・ユーザー設定と、API 37以降の適用除外無効化は別の確認範囲としている。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+target36以上/sw600dp以上で向き、resize、aspect ratio制約を無視しpillarboxingを使わない。 条件追加・opt-out追加。baselineにもuniversal resizable準備実装があるが、r4ではapplication/activity propertyとDeviceConfig追加制御を含む。実効orientation/aspect/resizability policyを判定する。 信頼度はHigh。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [Ignore orientation, resizability, and aspect ratio restrictions 調査レポートの要約](../../../summaries/target/device-form-factors/ignore-orientation-resizability-and-aspect-ratio-restrictions-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/frameworks/base`
+
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: `frameworks-base`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- core/java/android/content/pm/ActivityInfo.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/wm/ActivityRecord.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/wm/DisplayContent.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/wm/AppCompatResizeOverrides.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/wm/AppCompatAspectRatioPolicy.java
+```
+
+## 所有者の判断
+
+最終優先度:
+- 未判断
+
+最終 severity（Final Severity）:
+- 未判断
+
+リリース可否:
+- 未判断
+
+顧客説明の優先度:
+- 未判断
+
+所有者のメモ:
+- 最終優先度、severity、release readiness、顧客 communication priority は repository owner が判断する。
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `TARGET_SDK_36_CONDITIONAL` → `TARGET_SDK_36_CONDITIONAL`。信頼度: High → High。
+- 今回の差分解釈: 条件追加・opt-out追加。baselineにもuniversal resizable準備実装があるが、r4ではapplication/activity propertyとDeviceConfig追加制御を含む。実効orientation/aspect/resizability policyを判定する。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
 
 Companion guide: [Adaptive layouts Manifest / API 挙動ガイド](../../case-guides/adaptive-layouts-manifest-api-behavior-guide.md)
 
-## 結論と対応
+### 結論と対応
 
 Android 16では、targetSdkVersion 36以上のアプリが`sw >= 600dp`のdisplayで実行される場合、固定方向、サイズ変更不可、min/max aspect ratioなどの制約が既定で無視される。アプリはaspect ratioや優先する画面の向きに関係なくdisplay window全体を使い、従来のpillarboxing / compatibility modeを前提にできない。
 
@@ -13,7 +168,7 @@ Android 16では、targetSdkVersion 36以上のアプリが`sw >= 600dp`のdispl
 - 主分類: `TARGET_SDK_36_CONDITIONAL`
 - 信頼度: High
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - 固定方向を前提にせず、window boundsとsize classに応じてlayoutを切り替える。
 
@@ -22,15 +177,15 @@ Android 16では、targetSdkVersion 36以上のアプリが`sw >= 600dp`のdispl
 - `resizeableActivity=false` と aspect ratio manifest 指定に依存した互換表示をやめ、multi-window / split screen / desktop windowing を通常の表示状態として扱う。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 当初調査ではAndroid 15・targetSdkVersion 36の実機挙動をAndroid 16と同等とは確認していない。OEM設定・ユーザー設定と、API 37以降の適用除外無効化は別の確認範囲としている。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="分類スナップショットclassification-snapshot"></a>
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - `TARGET_SDK_36_CONDITIONAL`
@@ -47,7 +202,7 @@ Android 16では、targetSdkVersion 36以上のアプリが`sw >= 600dp`のdispl
 
 <a id="適用条件分類applicability-classification"></a>
 
-### 適用条件分類
+#### 適用条件分類
 
 適用される条件:
 - [ ] OS update / all apps on Android 16 regardless of targetSdkVersion
@@ -83,7 +238,7 @@ AND user aspect ratio setting 例外なし
 
 <a id="変更内容what-changed"></a>
 
-### 変更内容
+#### 変更内容
 
 - Android 16 tag では、明示 override がなく `universal_resizable_by_default` flag が有効な場合、`DisplayContent#getIgnoreOrientationRequest()` が large screen（`sw >= 600dp`）で true を返す経路が追加された。
 - `ActivityRecord#isUniversalResizeable()`はlarge screenかつdisplayが画面の向きの要求を無視する場合に、`UNIVERSAL_RESIZABLE_BY_DEFAULT` compat change、game exception、temporary opt-out、user aspect ratio settingを評価する。
@@ -94,11 +249,11 @@ AND user aspect ratio setting 例外なし
 
 <a id="適用条件applicability"></a>
 
-### 適用条件
+#### 適用条件
 
 <a id="os-アップデート時の挙動os-update-behavior"></a>
 
-#### OS アップデート時の挙動
+##### OS アップデート時の挙動
 
 - Android 16 に OS アップデートしただけで targetSdkVersion 35 以下の全アプリに適用されるか: No。
 - Android 16 / targetSdkVersion 35: `UNIVERSAL_RESIZABLE_BY_DEFAULT` は default enabled ではない。従来の orientation、resizability、aspect ratio、compatibility mode / pillarboxing の扱いが残る想定。
@@ -106,7 +261,7 @@ AND user aspect ratio setting 例外なし
 
 <a id="targetsdkversion-36-以上での挙動targetsdkversion-36-behavior"></a>
 
-#### targetSdkVersion 36 以上での挙動
+##### targetSdkVersion 36 以上での挙動
 
 - Android 16 / targetSdkVersion 36 / `sw >= 600dp` / game ではない / opt-out なし / user exception なし: orientation、resizability、aspect ratio constraints は無視される。
 - 公式文書の「full-screen and multi-window modes」は、制約無視が両方の表示状態をカバーするという意味である。`full-screen AND multi-window` を同時に満たす必要はない。
@@ -115,7 +270,7 @@ AND user aspect ratio setting 例外なし
 - `setRequestedOrientation()`を呼んでも固定方向の指定として効かず、large screen上ではwindow全体を使う方向へ解決される。
 - `getRequestedOrientation()`の戻り値と、システムが実際に採用した画面の向き・アプリに割り当てられたウィンドウ領域は分けて考える。AOSPでは要求した画面の向きを返す経路が残るが、最終的なlayoutの制約としては採用されない。
 
-#### Android 15 / targetSdkVersion 36
+##### Android 15 / targetSdkVersion 36
 
 - `android-15.0.0_r36` にも `UNIVERSAL_RESIZABLE_BY_DEFAULT`、opt-out property、`ActivityRecord#isUniversalResizeable()` の準備コードは存在する。
 - ただし、`android-16.0.0_r4`では`DisplayContent#getIgnoreOrientationRequest()`に「large screenでは既定で画面の向きの要求を無視する」分岐が追加されている。Android 15 tagには同等のdefault large screen分岐は確認できなかった。
@@ -123,7 +278,7 @@ AND user aspect ratio setting 例外なし
 
 <a id="temporary-opt-out"></a>
 
-#### 一時回避設定
+##### 一時回避設定
 
 - property: `android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY`
 - 指定場所: application または activity の `<property>`。
@@ -133,9 +288,9 @@ AND user aspect ratio setting 例外なし
 
 <a id="期待挙動マトリクスexpected-behavior-matrix"></a>
 
-### 期待挙動の比較
+#### 期待挙動の比較
 
-#### OS / targetSdkVersion
+##### OS / targetSdkVersion
 
 | Device OS | targetSdkVersion | 期待挙動 |
 | --- | --- | --- |
@@ -143,7 +298,7 @@ AND user aspect ratio setting 例外なし
 | Android 16 | 36 | `sw >= 600dp`、game ではない、opt-out なし、user exception なしなら orientation / resizability / aspect ratio constraints を無視 |
 | Android 15 | 36 | Android 15 tag に compat 準備コードはあるが、Android 16 の large screen default ignore 差分はない。公式 Behavior Change と同一扱いにせず、実機で比較確認 |
 
-#### Android 16 / targetSdkVersion 36 詳細
+##### Android 16 / targetSdkVersion 36 詳細
 
 | 条件 | 期待挙動 |
 | --- | --- |
@@ -159,7 +314,7 @@ AND user aspect ratio setting 例外なし
 
 <a id="影響対象affected-app-types"></a>
 
-### 影響対象
+#### 影響対象
 
 - portrait / landscape固定に依存するアプリ: large screenでは指定した画面の向きが最終的な制約にならず、横長/縦長windowにstretchされる。
 - `resizeableActivity=false` に依存するアプリ: large screen で non-resizable 前提が崩れ、multi-window / desktop windowing / split screen で再レイアウトが必要になる。
@@ -174,18 +329,18 @@ AND user aspect ratio setting 例外なし
 - temporary opt-out 済みアプリ: Android 16 target では一時回避可能。ただし API 37 以降を見据えた恒久対応が必要。
 - Compose UI アプリと View UI アプリ: window bounds の behavior なので UI toolkit に関係なく対象。Compose でも adaptive layout と state preservation を確認する。
 
-### 追補確認（2026-08-23）
+#### 追補確認（2026-08-23）
 
 - Android 16 Behavior Change と Support multi-window mode の公式文書を再確認し、desktop windowing が multi-window の一形態であることを適用条件へ明記した。
 - `sw >= 600dp` は現在のアプリウィンドウ幅ではなく表示先ディスプレイの `smallestScreenWidthDp` 判定であることを明記した。
 - `sw` は通常の画面回転では基本的に変わらないことと、Pixel Tablet の表示先ディスプレイが `sw800dp`、split screen の現在の window 幅が 500dp になる概念例を追記した。数値は platform gate と UI layout 判定の違いを示す説明用であり、実機 Observed にはしていない。
 - latest standard AOSP tag pair は `android-15.0.0_r36` / `android-16.0.0_r4` のままで、主分類、confidence、AOSP差分解釈、Human Decision は変更していない。
 
-## 対応と検証
+### 対応と検証
 
 <a id="テスト観点test-considerations"></a>
 
-### 検証観点
+#### 検証観点
 
 - Android 15 端末上の targetSdkVersion 35。
 - Android 16 端末上の targetSdkVersion 35。
@@ -207,7 +362,7 @@ AND user aspect ratio setting 例外なし
 
 <a id="推奨対応候補recommended-action-candidates"></a>
 
-### 対応候補
+#### 対応候補
 
 - 固定方向を前提にせず、window boundsとsize classに応じてlayoutを切り替える。
 - fixed aspect ratio の canvas / media / preview 領域は、content aspect ratio と container aspect ratio を分離し、余白や crop policy を明示する。
@@ -215,15 +370,15 @@ AND user aspect ratio setting 例外なし
 - `setRequestedOrientation()` による UI 制御を見直し、必要なら component 単位の layout adaptation と state restoration に置き換える。
 - 一時的に移行期間が必要な activity だけ `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY=true` を検討する。ただし API 37 以降を見据えて恒久対応を並行する。
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="公式ドキュメント確認original-documentation"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 <a id="原文statement"></a>
 
-#### 原文
+##### 原文
 
 検証対象 statement:
 
@@ -249,13 +404,13 @@ You can also test this behavior by using the app compatibility framework and ena
 
 <a id="最新本文との差分documentation-drift"></a>
 
-#### 最新本文との差分
+##### 最新本文との差分
 
 調査開始時に公式 URL の `#ignore-orientation` セクションを再確認した。ユーザー提示の Original statements / Applicability details と、確認時点の公式本文に実質差分はなかった。
 
 <a id="解釈interpretation"></a>
 
-#### 解釈
+##### 解釈
 
 公式文書は、Android 16 / targetSdkVersion 36 以上の large screen 向け Behavior Change として説明している。したがって、targetSdkVersion 35 以下の既存アプリが Android 16 へ OS アップデートしただけで同じ既定挙動になる、とは説明しない。
 
@@ -263,11 +418,11 @@ You can also test this behavior by using the app compatibility framework and ena
 
 <a id="aosp-調査aosp-investigation"></a>
 
-### AOSP 調査
+#### AOSP 調査
 
 <a id="関連ファイルrelated-files"></a>
 
-#### 関連ファイル
+##### 関連ファイル
 
 - `core/java/android/content/pm/ActivityInfo.java`
 - `core/java/android/view/WindowManager.java`
@@ -283,7 +438,7 @@ You can also test this behavior by using the app compatibility framework and ena
 
 <a id="確認したソース文脈source-context-reviewed"></a>
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 | ファイル / シンボル | Android 15の基準動作 | Android 16の調査対象動作 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
@@ -311,7 +466,7 @@ You can also test this behavior by using the app compatibility framework and ena
 
 <a id="差分解釈diff-interpretation"></a>
 
-#### 差分解釈
+##### 差分解釈
 
 | 確認した差分 | 解釈 | Behavior Change との関係 | 信頼度 |
 | --- | --- | --- | --- |
@@ -326,11 +481,11 @@ You can also test this behavior by using the app compatibility framework and ena
 
 <a id="facts--observations--hypotheses--conclusions"></a>
 
-### 事実・観察・仮説・調査上の結論
+#### 事実・観察・仮説・調査上の結論
 
 <a id="facts"></a>
 
-#### 事実
+##### 事実
 
 - 公式文書は Android 16 / API 36 target アプリの Behavior Change として、`sw >= 600dp` display で orientation、resizability、aspect ratio restrictions が適用されないと説明している。
 - 公式 compat page は `UNIVERSAL_RESIZABLE_BY_DEFAULT` / 357141415 を、Android 16 / API 36 以上を target するアプリで default enabled と説明している。
@@ -342,7 +497,7 @@ You can also test this behavior by using the app compatibility framework and ena
 
 <a id="observations"></a>
 
-#### 観察
+##### 観察
 
 - Android 15 tag にも compat change と一部準備コードはあるが、Android 16 tag では large screen default ignore 経路が追加されている。
 - `screenOrientation` / `setRequestedOrientation()`はAPI call自体が消えるのではなく、large screenであらゆるウィンドウサイズへ変更可能とする条件下では、最終的な画面の向きの制約として採用されなくなる。
@@ -351,7 +506,7 @@ You can also test this behavior by using the app compatibility framework and ena
 
 <a id="hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - OEM device config や user aspect ratio settings により、同じ Android 16 / targetSdkVersion 36 でも個別端末の表示が変わる可能性がある。
 - Android 15 / targetSdkVersion 36 は、compat change 準備コードの存在だけでは Android 16 large screen behavior と同一とは言えない。実機で target 36 アプリを install / run できる環境があれば追加確認が必要。
@@ -359,22 +514,22 @@ You can also test this behavior by using the app compatibility framework and ena
 
 <a id="conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 本件は `TARGET_SDK_36_CONDITIONAL`。ただし targetSdkVersion 36 だけでなく、Android 16 以上、large screen `sw >= 600dp`、game ではないこと、temporary opt-out なし、user aspect ratio exception なしという追加条件がある。
 - Android 16 へ OS アップデートしただけの targetSdkVersion 35 以下アプリに、本 Behavior Change を既定適用として説明しない。
 - 顧客対応では、targetSdkVersion 36 化時の large screen regression risk として、orientation lock、non-resizable、aspect ratio、pillarboxing 前提を棚卸しする。
 - temporary opt-out は移行期間の回避策であり、最終対応は adaptive layout 化と large screen / multi-window / desktop windowing テストである。
 
-## 調査情報と参照
+### 調査情報と参照
 
 <a id="基本情報metadata"></a>
 
-### 基本情報
+#### 基本情報
 
 <a id="調査対象-android-バージョンandroid-versions"></a>
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-15.0.0_r36
@@ -388,7 +543,7 @@ You can also test this behavior by using the app compatibility framework and ena
 
 <a id="behavior-change-文書behavior-change-source"></a>
 
-#### Behavior Change 文書
+##### Behavior Change 文書
 
 文書:
 - https://developer.android.com/about/versions/16/behavior-changes-16#ignore-orientation
@@ -404,13 +559,13 @@ Parent section:
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 2026-08-23
 
 <a id="信頼度confidence"></a>
 
-#### 信頼度
+##### 信頼度
 
 - High
 
@@ -418,7 +573,7 @@ Parent section:
 - 公式文書、公式 compat framework changes、AOSP ChangeId、targetSdkVersion gate、large screen gate、game exception、user setting exception、temporary opt-out、orientation / resizability / aspect ratio policy 経路が一致している。
 - Android 15 tag にも準備コードは存在するが、Android 16 tag で `DisplayContent#getIgnoreOrientationRequest()` に large screen default ignore 経路が追加されているため、Android 15 / targetSdkVersion 36 と Android 16 / targetSdkVersion 36 は分離して扱える。
 
-#### `sw` と現在のアプリウィンドウ幅の違い
+##### `sw` と現在のアプリウィンドウ幅の違い
 
 `sw` は `smallest width` の略で、ここでは表示先ディスプレイの短い側に相当する幅を density-independent pixel（dp）で表す。同じディスプレイを通常の portrait / landscape 回転にした場合は長辺と短辺が入れ替わるだけなので、`smallestScreenWidthDp` は基本的に変わらない。
 
@@ -446,7 +601,7 @@ Compat framework:
 - AOSP annotation: `@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)`。Android 15 は API 35 なので、実質 targetSdkVersion 36 以上で default enabled と読む。
 - Force-enable / force-disable: `@Overridable`。公式文書は app compatibility framework で `UNIVERSAL_RESIZABLE_BY_DEFAULT` を enabled にしてテスト可能と説明している。
 
-## 所有者の判断
+### 所有者の判断
 
 <a id="human-decision"></a>
 
@@ -466,19 +621,19 @@ Compat framework:
 所有者のメモ:
 - 最終優先度、severity、release readiness、顧客 communication priority は repository owner が判断する。
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date-1"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -487,10 +642,10 @@ Compat framework:
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -504,7 +659,7 @@ Compat framework:
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -513,7 +668,7 @@ Compat framework:
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -521,38 +676,38 @@ Compat framework:
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision-1"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/target/device-form-factors/ignore-orientation-resizability-and-aspect-ratio-restrictions-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
 <a id="対象target"></a>
 
-### 対象
+#### 対象
 
 Android 16 Behavior Change
 
@@ -566,7 +721,7 @@ Android 16 Behavior Change
 
 <a id="早見マトリクスat-a-glance-matrix"></a>
 
-### 早見表
+#### 早見表
 
 | シナリオ | 期待挙動 |
 | --- | --- |
@@ -583,7 +738,7 @@ Android 16 Behavior Change
 
 <a id="テストマトリクスtest-matrix"></a>
 
-### 検証の比較表
+#### 検証の比較表
 
 | 端末 OS | targetSdkVersion | 条件 | 期待挙動 |
 | --- | --- | --- | --- |
@@ -608,7 +763,7 @@ Android 16 Behavior Change
 
 <a id="顧客向け説明explanation-for-customers"></a>
 
-### 顧客向け説明
+#### 顧客向け説明
 
 Android 16 へ OS アップデートしただけで、targetSdkVersion 35 以下のアプリにこの変更が既定適用されるとは説明しません。
 targetSdkVersion 36 以上に上げると、Android 16 端末の large screen では固定 orientation、非 resizable、min/max aspect ratio、pillarboxing の前提が効かなくなります。
@@ -617,7 +772,7 @@ targetSdkVersion 36 以上に上げると、Android 16 端末の large screen �
 
 <a id="根拠evidence"></a>
 
-### 根拠
+#### 根拠
 
 - 公式文書: https://developer.android.com/about/versions/16/behavior-changes-16#ignore-orientation
 - Multi-window definition: https://developer.android.com/develop/adaptive-apps/guides/support-multi-window-mode
@@ -627,15 +782,17 @@ targetSdkVersion 36 以上に上げると、Android 16 端末の large screen �
 - 差分解釈: Android 16 tag で large screen default ignore 経路が追加。compat gate は targetSdkVersion 36、game / opt-out / user setting は例外。
 - Gate conclusion: Android 16 以上 + targetSdkVersion 36 以上 + `sw >= 600dp` + non-game + opt-out なし + user exception なし。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](ignore-orientation-resizability-and-aspect-ratio-restrictions.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
 
-### 追補確認（2026-08-23）
+#### 追補確認（2026-08-23）
 
 - full-screen / multi-window のOR条件、desktop windowing の位置づけ、display `sw` と現在のwindow幅の違いを主レポートと同期した。
 - `sw` は通常の画面回転では基本的に変わらないことと、Pixel Tablet の display `sw800dp` / split screen window幅 500dp の概念例を追加した。数値は説明用であり、実機 Observed ではない。
 - AOSP tag pair、主分類、confidence、Human Decision に変更なし。
+
+</details>

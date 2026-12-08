@@ -4,6 +4,161 @@
 
 ## 結論と対応
 
+Android 16の16KB端末では、4KB向けnative libraryを持つ一部アプリに互換モードが用意され、targetSdkVersion 36化だけが適用条件ではない。manifestでのモード制御は確認したが、公式が説明するmanifestだけでの起動警告抑止はr4の実制御経路から直接裏付けられず、実機検証を要する。
+
+- 主分類: OS_UPDATE_ALL_APPS
+- 信頼度: Medium
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- 必須対応: APK / AAB 内 native library の 16 KB alignment を確認する。
+- 対応候補: third-party native SDK を 16 KB 対応版へ更新する。
+- 対応候補: Android 16 SDK で compile し、必要に応じて `android:pageSizeCompat="enabled"` を一時 mitigation として使う。
+
+### 主な未確認・制約
+
+- 公式文書のmanifest指定による警告抑止と、16r4のPackageSetting/getPageSizeCompatWarningMessage経路の対応を確定できていない。互換実行機構と警告抑止例外の信頼度を分ける。
+- 公式とPageSizeMismatchDialogコメントはmanifest指定による警告抑止を説明するが、r4のScanPackageUtilsはmanifestとalignment flagsをORし、PackageSetting.getPageSizeCompatWarningMessageの明示抑止はsettings overrideのみ。PMS/AppWarningsにもmanifest専用抑止は見当たらず、コードの実条件と文書説明の整合は未確認。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16以降、16KBページ構成と4KB整列アプリの組合せ。 16KBページ構成・native alignment・appCompatOption16kb flag・package設定。確認経路にtarget36 gateはない。
+
+### OS更新・targetSdkVersion・Compat条件
+
+16KBページ構成・native alignment・appCompatOption16kb flag・package設定。確認経路にtarget36 gateはない。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- 必須対応: APK / AAB 内 native library の 16 KB alignment を確認する。
+- 対応候補: third-party native SDK を 16 KB 対応版へ更新する。
+- 対応候補: Android 16 SDK で compile し、必要に応じて `android:pageSizeCompat="enabled"` を一時 mitigation として使う。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android 15 r36にもpageSizeCompat属性、16KB端末での整列確認、Zygoteの16KB互換モード、起動警告の準備実装がある。属性と警告の製品版の利用可否・フラグ状態はタグ内のコードだけでは確定しない。
+- 比較先・旧target（35）の期待挙動: Android 16 r4／targetSdkVersion 35でも、16KB端末で非整列のnative libraryを持つ場合、パッケージ設定・フラグに応じて抽出や互換モードの対象になる。manifest指定でのモード制御は確認できるが、指定だけで警告が必ず消えるかは公式説明と実制御の整合が未確認。
+- 比較先・新target（36）の期待挙動: Android 16 r4／targetSdkVersion 36でも、35と同じページサイズ・整列・設定条件で決まる。target36化だけでは対象にならず、16KB端末、native libraryと設定状態を揃えて確認する。警告抑止の未確認事項も35と同じ。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 公式文書のmanifest指定による警告抑止と、16r4のPackageSetting/getPageSizeCompatWarningMessage経路の対応を確定できていない。互換実行機構と警告抑止例外の信頼度を分ける。
+- 公式とPageSizeMismatchDialogコメントはmanifest指定による警告抑止を説明するが、r4のScanPackageUtilsはmanifestとalignment flagsをORし、PackageSetting.getPageSizeCompatWarningMessageの明示抑止はsettings overrideのみ。PMS/AppWarningsにもmanifest専用抑止は見当たらず、コードの実条件と文書説明の整合は未確認。
+- 当初調査はbionicへの呼出し元までの確認で、platform/bionic内部の詳細は公式説明と呼出し箇所を根拠としている。端末ごとの16 KB採用状況とSettings画面は個別確認が必要と記録されている。
+- 端末/OEMの16KB採用とSettings操作は未観測。bionic内部の追加検証は未実施。manifestによる警告抑止はPackageManagerService境界も合わせて確認する。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [16 KB page size compatibility mode](https://developer.android.com/about/versions/16/behavior-changes-all#16-kb-compatibility-mode)
+- 検証対象の説明: 16KB端末で4KB向けアプリを動かす互換モードと起動時案内がある。pageSizeCompatでモードと案内を制御できる。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/frameworks/base` / `core/res/res/values/attrs_manifest.xml` — `name="pageSizeCompat"|enum name="enabled" value="32"|enum name="disabled" value="64"`。manifest enum enabled/disabledと16KB限定の説明。
+- `platform/frameworks/base` / `services/core/java/com/android/server/pm/ScanPackageUtils.java` — `is16KbDevice|mEnableAlignmentChecks|PAGE_SIZE_APP_COMPAT_FLAG|AlignmentResult`。install/update時のAPK/ELF alignment検査とmanifest優先。
+- `platform/frameworks/base` / `services/core/java/com/android/server/pm/PackageSetting.java` — `isPageSizeAppCompatEnabled\(|getPageSizeCompatWarningMessage\(|settingsOverrideEnabled|manifestOverrideDisabled`。manifest/settings overrideとunaligned ELFからruntime mode/warningを決定。
+- `platform/frameworks/base` / `services/core/java/com/android/server/am/ProcessList.java` — `is16KbDevice|ENABLE_PAGE_SIZE_APP_COMPAT`。16KBかつcompat対象アプリでZygote runtime flagを設定。
+- `platform/frameworks/base` / `core/jni/com_android_internal_os_Zygote.cpp` — `android_set_16kb_appcompat_mode`。Java runtime flagからbionicへ渡す境界。
+- `platform/frameworks/base` / `core/jni/com_android_internal_content_NativeLibraryHelper.cpp` — `pageSizeCompatDisabled|app_compat_16kb_enabled`。非整列.soの抽出とmanifest disable時のinstall失敗条件。
+- `platform/frameworks/base` / `services/core/java/com/android/server/pm/PackageManagerService.java` — `String getPageSizeCompatWarningMessage|packageState.getPageSizeCompatWarningMessage`。PMSはPackageSettingへ単純委譲し、manifest専用のwarning抑止判定はない。
+- `platform/frameworks/base` / `services/core/java/com/android/server/wm/AppWarnings.java` — `showPageSizeMismatchDialogIfNeeded|showPageSizeMismatchDialogUiThread|getPageSizeCompatWarningMessage|FLAG_HIDE_PAGE_SIZE_MISMATCH`。property/settings/非表示済み状態の抑止は確認できるが、manifest指定そのものを再判定しない。
+
+### 差分解釈
+
+条件変更・診断情報追加。baselineにも準備実装があり、r4ではupdate時再評価、alignment結果、manifest disable時の抽出禁止が拡張される。
+
+比較元で確認した挙動: Android 15 r36にもpageSizeCompat属性、16KB端末での整列確認、Zygoteの16KB互換モード、起動警告の準備実装がある。属性と警告の製品版の利用可否・フラグ状態はタグ内のコードだけでは確定しない。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「16KBページ構成・native alignment・appCompatOption16kb flag・package設定。確認経路にtarget36 gateはない。」であり、分類 `OS_UPDATE_ALL_APPS` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+公式文書のmanifest指定による警告抑止と、16r4のPackageSetting/getPageSizeCompatWarningMessage経路の対応を確定できていない。互換実行機構と警告抑止例外の信頼度を分ける。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+Android 16の16KB端末では、4KB向けnative libraryを持つ一部アプリに互換モードが用意され、targetSdkVersion 36化だけが適用条件ではない。manifestでのモード制御は確認したが、公式が説明するmanifestだけでの起動警告抑止はr4の実制御経路から直接裏付けられず、実機検証を要する。 信頼度はMedium。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [16 KBページサイズの互換モード 調査レポートの要約](../../../summaries/all/core-functionality/16-kb-page-size-compatibility-mode-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/frameworks/base`
+
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: `frameworks-base`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- core/res/res/values/attrs_manifest.xml
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/pm/ScanPackageUtils.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/pm/PackageSetting.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/am/ProcessList.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- core/jni/com_android_internal_os_Zygote.cpp
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- core/jni/com_android_internal_content_NativeLibraryHelper.cpp
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/pm/PackageManagerService.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/wm/AppWarnings.java
+```
+
+## 所有者の判断
+
+最終優先度:
+- Critical / High / Medium / Low
+
+判断（Decision）:
+- Explain / Monitor / Ignore / Further investigation required
+
+補足:
+- 最終優先度、顧客通知要否、release readiness は repository owner が判断する。
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `OS_UPDATE_ALL_APPS` → `OS_UPDATE_ALL_APPS`。信頼度: High → Medium。
+- 今回の差分解釈: 条件変更・診断情報追加。baselineにも準備実装があり、r4ではupdate時再評価、alignment結果、manifest disable時の抽出禁止が拡張される。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 Android 16 では、16 KB memory page size device 上で、4 KB page size 前提で作られた一部アプリを動かすための page-size compatibility mode が使われる。対象は主に native library / JNI / `.so` を含み、APK 内 uncompressed library または ELF LOAD segment が 16 KB alignment に対応していないアプリである。
 
 この変更は targetSdkVersion 36 化の影響ではない。targetSdkVersion 35 のままでも、Android 16 の 16 KB device 上で実行されると、compat mode、native library extraction、warning dialog の対象になり得る。
@@ -13,7 +168,7 @@ Android 16 では、16 KB memory page size device 上で、4 KB page size 前提
 - 主分類: `OS_UPDATE_ALL_APPS`
 - 信頼度: High
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - 必須対応: APK / AAB 内 native library の 16 KB alignment を確認する。
 
@@ -22,15 +177,15 @@ Android 16 では、16 KB memory page size device 上で、4 KB page size 前提
 - 対応候補: Android 16 SDK で compile し、必要に応じて `android:pageSizeCompat="enabled"` を一時 mitigation として使う。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 当初調査はbionicへの呼出し元までの確認で、platform/bionic内部の詳細は公式説明と呼出し箇所を根拠としている。端末ごとの16 KB採用状況とSettings画面は個別確認が必要と記録されている。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="分類スナップショットclassification-snapshot"></a>
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - `OS_UPDATE_ALL_APPS`
@@ -46,7 +201,7 @@ Android 16 では、16 KB memory page size device 上で、4 KB page size 前提
 
 <a id="適用条件分類applicability-classification"></a>
 
-### 適用条件分類
+#### 適用条件分類
 
 適用される条件:
 - [x] OS update / all apps on Android 16 regardless of targetSdkVersion
@@ -86,9 +241,9 @@ Aconfig / property:
 
 <a id="変更内容what-changed"></a>
 
-### 変更内容
+#### 変更内容
 
-#### 変更点
+##### 変更点
 
 - `R.attr.pageSizeCompat` が Android 16 current API surface で concrete resource ID 付きの public flagged API になった。
 - `<application android:pageSizeCompat="enabled|disabled">` を PackageParser が読み取り、`ApplicationInfo` / parsed package / `PackageSetting` に page-size compat flags として保存する。
@@ -99,11 +254,11 @@ Aconfig / property:
 
 <a id="適用条件applicability"></a>
 
-#### 適用条件
+##### 適用条件
 
 <a id="os-アップデート時の挙動os-update-behavior"></a>
 
-##### OS アップデート時の挙動
+###### OS アップデート時の挙動
 
 - Android 16 に OS アップデートしただけで適用されるか: Conditional Yes。
 - targetSdkVersion に依存しない根拠: `ScanPackageUtils`、`PackageSetting.isPageSizeAppCompatEnabled()`、`ProcessList`、zygote native の該当経路は targetSdkVersion 36 を gate にしていない。
@@ -111,7 +266,7 @@ Aconfig / property:
 
 <a id="targetsdkversion-36-以上での挙動targetsdkversion-36-behavior"></a>
 
-##### targetSdkVersion 36 以上での挙動
+###### targetSdkVersion 36 以上での挙動
 
 - targetSdkVersion 36 以上で適用されるか: No。targetSdkVersion 36 は必要条件ではない。
 - Android 16 以外で targetSdkVersion 36 にした場合の挙動: Android 15 platform 上では Android 16 の all apps behavior change としての扱いはない。16 KB support staging code がある場合でも、targetSdkVersion 36 そのものが gate ではない。
@@ -119,7 +274,7 @@ Aconfig / property:
 
 <a id="その他の条件other-conditions"></a>
 
-##### その他の条件
+###### その他の条件
 
 - Device condition: 16 KB page-size device。`Os.sysconf(_SC_PAGESIZE) == 16384` が複数箇所で使われる。
 - API / packaging condition: `.so` を含むこと、uncompressed native library が 16 KB aligned でないこと、ELF LOAD segment `p_align == 0x1000` であること。
@@ -128,9 +283,9 @@ Aconfig / property:
 
 <a id="期待挙動マトリクスexpected-behavior-matrix"></a>
 
-### 期待挙動の比較
+#### 期待挙動の比較
 
-#### OS / targetSdkVersion 別
+##### OS / targetSdkVersion 別
 
 | シナリオ | 期待挙動 |
 | --- | --- |
@@ -138,7 +293,7 @@ Aconfig / property:
 | Android 16 / targetSdkVersion 36 | targetSdkVersion 35 と同じ OS 側条件。targetSdkVersion 36 化だけで追加 gate はない。 |
 | Android 15 / targetSdkVersion 36 | Android 16 all apps behavior としては適用されない。AOSP tag に staging code はあるが、Android 16 と同じ公開挙動とは断定しない。 |
 
-#### 詳細シナリオ別
+##### 詳細シナリオ別
 
 | シナリオ | 期待挙動 |
 | --- | --- |
@@ -166,9 +321,9 @@ Aconfig / property:
 
 <a id="開発者影響developer-impact"></a>
 
-### 開発者影響
+#### 開発者影響
 
-#### 影響対象
+##### 影響対象
 
 - native code / JNI を含むアプリ。
 - NDK を使うアプリ。
@@ -185,7 +340,7 @@ Aconfig / property:
 - 16 KB alignment 対応済みアプリ。
 - Java / Kotlin only で native code を含まないアプリ。
 
-#### 顧客向け説明で混ぜてはいけない点
+##### 顧客向け説明で混ぜてはいけない点
 
 - Android 16 OS update impact: 16 KB page-size device かつ 4 KB-aligned native library 条件で発生し得る。
 - targetSdkVersion 36 impact: 本件では主要 gate ではない。
@@ -196,7 +351,7 @@ Aconfig / property:
 
 <a id="推奨対応候補"></a>
 
-#### 対応候補
+##### 対応候補
 
 - APK / AAB 内の native libraries を棚卸しし、16 KB alignment に対応しているか確認する。
 - third-party native SDK / game engine / ML runtime / database / crypto library を最新化する。
@@ -206,7 +361,7 @@ Aconfig / property:
 
 <a id="最終結論conclusion"></a>
 
-### 最終結論
+#### 最終結論
 
 `16 KB page size compatibility mode` は、Android 16 の all apps behavior change として扱う。targetSdkVersion 36 化ではなく、Android 16 以上の 16 KB page-size device で、native libraries が 16 KB alignment に対応していない場合に影響する。
 
@@ -214,7 +369,7 @@ Aconfig / property:
 
 <a id="human-decision-placeholder"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 最終優先度:
 - Critical / High / Medium / Low
@@ -225,11 +380,11 @@ Aconfig / property:
 補足:
 - 最終優先度、顧客通知要否、release readiness は repository owner が判断する。
 
-## 対応と検証
+### 対応と検証
 
 <a id="テスト観点testing-guidance"></a>
 
-### テスト観点
+#### テスト観点
 
 | 観点 | 確認内容 |
 | --- | --- |
@@ -254,21 +409,21 @@ Aconfig / property:
 | third-party native SDK update | update 前後の alignment / startup を比較。 |
 | performance / reliability / stability | compatibility mode と full 16 KB alignment build を比較。 |
 
-### Evidence Gaps / 注意点
+#### Evidence Gaps / 注意点
 
 - bionic / linker の `android_set_16kb_appcompat_mode` 実体は `frameworks-base` から呼び出しまで確認した。本調査では `platform/bionic` tag checkout までは取得していないため、bionic 内部の詳細は source.android.com と call site evidence に基づく。
 - Android 15 tag に staging code が存在するため、「Android 15 に一切存在しない機能が Android 16 で初めて追加された」とは書かない。公式文書の Android 16 statement と API surface / public behavior の差分を重視する。
 - OEM / device ごとの 16 KB page-size 採用状況と Settings UI 表示は実機確認が必要。
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="公式ドキュメント確認original-documentation"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 <a id="原文statement"></a>
 
-#### 原文
+##### 原文
 
 公式文書は以下を述べている。
 
@@ -281,13 +436,13 @@ Aconfig / property:
 
 source.android.com の backcompat option 文書は、16 KB kernel で動作する device で backcompat option が利用でき、PackageManager は 4 KB LOAD segment alignment の ELF や 4 KB zip aligned の uncompressed ELF を持つアプリを 16 KB backcompat mode で実行すると説明している。また `bionic.linker.16kb.app_compat.enabled` と `pm.16kb.app_compat.disabled` の 2 つの property、`android:pageSizeCompat`、App info page の per-app setting に触れている。
 
-#### 公式本文との差分確認
+##### 公式本文との差分確認
 
 調査開始時点で公式本文を再確認した。依頼に含まれる Original statements と公式本文は実質的に一致している。表現上は公式本文が "display a notification dialog" としており、ここでは user-facing warning / notification dialog として扱う。
 
 <a id="解釈interpretation"></a>
 
-#### 解釈
+##### 解釈
 
 この項目は、16 KB page-size device で 4 KB 前提の native library を含むアプリを救済する互換機能である。影響の中心は targetSdkVersion 36 ではなく、OS が Android 16 以上であること、device が 16 KB page size であること、アプリまたは依存 native library が 16 KB alignment に対応していないことにある。
 
@@ -295,11 +450,11 @@ source.android.com の backcompat option 文書は、16 KB kernel で動作す�
 
 <a id="aosp-調査aosp-investigation"></a>
 
-### AOSP 調査
+#### AOSP 調査
 
 <a id="関連ファイルrelated-files"></a>
 
-#### 関連ファイル
+##### 関連ファイル
 
 - `frameworks-base/core/res/res/values/attrs_manifest.xml`
 - `frameworks-base/core/api/current.txt`
@@ -327,7 +482,7 @@ source.android.com の backcompat option 文書は、16 KB kernel で動作す�
 
 <a id="確認したソース文脈source-context-reviewed"></a>
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 | ファイル / シンボル | Android 15 の基準挙動（baseline） | Android 16 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
@@ -354,7 +509,7 @@ source.android.com の backcompat option 文書は、16 KB kernel で動作す�
 
 <a id="差分解釈diff-interpretation"></a>
 
-#### 差分解釈
+##### 差分解釈
 
 | 確認した差分 | 解釈 | Behavior Change との関係 | 信頼度 |
 | --- | --- | --- | --- |
@@ -374,11 +529,11 @@ source.android.com の backcompat option 文書は、16 KB kernel で動作す�
 
 <a id="facts--observations--hypotheses--conclusions"></a>
 
-### 事実・観察・仮説・調査上の結論
+#### 事実・観察・仮説・調査上の結論
 
 <a id="facts"></a>
 
-#### 事実
+##### 事実
 
 - 公式 all apps ページは Android 16 の 16 KB page size compatibility mode を全アプリ向け Behavior Change として掲載している。
 - source.android.com は 16 KB kernel/device で backcompat option が利用でき、PackageManager が 4 KB LOAD segment alignment または 4 KB zip aligned uncompressed ELF を持つアプリを backcompat mode で動かすと説明している。
@@ -390,7 +545,7 @@ source.android.com の backcompat option 文書は、16 KB kernel で動作す�
 
 <a id="observations"></a>
 
-#### 観察
+##### 観察
 
 - Android 15 tag にも `pageSizeCompat` や PageSizeMismatchDialog の staging code は存在する。ただし Android 16 tag では public API ID、warning detail、alignment check request、settings / manifest override の扱いがより明確になっている。
 - `android:pageSizeCompat="enabled"` は「compat mode を明示的に使う」方向であり、source.android.com はこの property が設定されると launch warning が表示されないと説明する。
@@ -399,7 +554,7 @@ source.android.com の backcompat option 文書は、16 KB kernel で動作す�
 
 <a id="hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - OEM device では 16 KB page-size device の採用有無、Settings UI の表示、launcher / dialog 表示 timing に差が出る可能性がある。ただし AOSP の主要 gate は 16 KB page size と package alignment である。
 - `android-16.0.0_r4` は Android 16 base tag であり、今後の QPR / branch で 16 KB warning UX や settings UI がさらに変わる可能性がある。
@@ -407,22 +562,22 @@ source.android.com の backcompat option 文書は、16 KB kernel で動作す�
 
 <a id="conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 主分類は `OS_UPDATE_ALL_APPS`。ただし影響は 16 KB page-size device と native library alignment に強く条件付けられる。
 - targetSdkVersion 36 化だけで発生する変更ではない。Android 16 / targetSdkVersion 35 のままでも影響し得る。
 - `android:pageSizeCompat` を使うには Android 16 SDK で compile する必要があるが、これは targetSdkVersion 36 gate ではなく compile SDK / API surface availability の問題である。
 - compatibility mode は移行支援であり、長期的な対応は native dependencies を 16 KB aligned に rebuild / update することである。
 
-## 調査情報と参照
+### 調査情報と参照
 
 <a id="基本情報metadata"></a>
 
-### 基本情報
+#### 基本情報
 
 <a id="調査対象-android-バージョンandroid-versions"></a>
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-15.0.0_r36
@@ -440,7 +595,7 @@ source.android.com の backcompat option 文書は、16 KB kernel で動作す�
 
 <a id="behavior-change-文書behavior-change-source"></a>
 
-#### Behavior Change 文書
+##### Behavior Change 文書
 
 文書:
 - https://developer.android.com/about/versions/16/behavior-changes-all#16-kb-compatibility-mode
@@ -459,13 +614,13 @@ Related official source:
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 2026-07-05
 
 <a id="信頼度confidence"></a>
 
-#### 信頼度
+##### 信頼度
 
 - High
 
@@ -475,19 +630,19 @@ Related official source:
 - targetSdkVersion 36 gate が該当経路にないことを確認した。
 - Android 15 tag にも staging / feature-flagged 実装が存在するため、Android 15 baseline との差分は「まったく存在しない機能」ではなく、「Android 16 SDK/API ID と warning / settings / alignment detail が固まった公開挙動」として解釈する。
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date-1"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -496,10 +651,10 @@ Related official source:
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -513,7 +668,7 @@ Related official source:
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -522,7 +677,7 @@ Related official source:
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -530,38 +685,38 @@ Related official source:
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/all/core-functionality/16-kb-page-size-compatibility-mode-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
 <a id="対象target"></a>
 
-### 対象
+#### 対象
 
 Android 16 Behavior Change:
 - 16 KB page size compatibility mode
@@ -576,7 +731,7 @@ Android 16 Behavior Change:
 
 <a id="早見マトリクスat-a-glance-matrix"></a>
 
-### 早見表
+#### 早見表
 
 | シナリオ | 影響 |
 | --- | --- |
@@ -592,7 +747,7 @@ Android 16 Behavior Change:
 
 <a id="テストマトリクスtest-matrix"></a>
 
-### 検証の比較表
+#### 検証の比較表
 
 | 端末 OS / device | targetSdkVersion | 期待挙動 |
 | --- | --- | --- |
@@ -615,7 +770,7 @@ Android 16 Behavior Change:
 
 <a id="顧客向け説明explanation-for-customers"></a>
 
-### 顧客向け説明
+#### 顧客向け説明
 
 この変更は targetSdkVersion 36 に上げた時だけの変更ではありません。Android 16 以上の 16 KB page-size device で、アプリまたは依存 native library が 4 KB alignment 前提のままだと、OS が compatibility mode を使い、起動時に warning dialog を表示する可能性があります。
 
@@ -623,7 +778,7 @@ Android 16 Behavior Change:
 
 <a id="根拠evidence"></a>
 
-### 根拠
+#### 根拠
 
 - 公式文書: https://developer.android.com/about/versions/16/behavior-changes-all#16-kb-compatibility-mode
 - AOSP docs: https://source.android.com/docs/core/architecture/16kb-page-size/16kb-backcompat-option
@@ -651,9 +806,11 @@ Android 16 Behavior Change:
 - Gate conclusion:
   - Android 16 以上、16 KB page-size device、native library alignment 条件が主 gate。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](16-kb-page-size-compatibility-mode.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

@@ -2,6 +2,9 @@
 
 # BC-003: RFCOMMにおけるBluetoothSocket read()の挙動の一貫化
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。 主レポートは`android-16.0.0_r4` → `android-17.0.0_r2`で再検証した。以下に記載した当初のアプリ調査タグ・調査日は保持し、今回はその条件訂正を反映した。
 
 ## 結論と対応
 
@@ -38,6 +41,8 @@
 - `IOException` catch だけで終了していないか。
 
 対応候補:
+
+- 最初のEOFの`-1`と`IOException`をともに切断処理へ収束させ、以後readしない。既にlocal close済みのsocketへの再readは別ケースとして試験する。
 - `-1` handling を追加する。
 - remote disconnect、local close、Bluetooth off、range out をテストする。
 
@@ -81,7 +86,7 @@
 - targetSdkVersion: 37 以上。
 - 端末・形態: 条件なし。
 - 権限・API・コンポーネント条件: RFCOMM-based `BluetoothSocket`。
-- アプリ・プロセス状態の条件: read 中の local close / remote disconnect / connection drop。
+- アプリ・プロセス状態の条件: 開いたRFCOMM socketがEOFに達した場合（target37で`-1`）と、既にlocal close済みのsocketを再readした場合（`IOException`）を分ける。
 
 Compat framework:
 - Change ID: `383671392`
@@ -113,12 +118,12 @@ Confidence の根拠:
 
 | ファイル / シンボル | Android 16 の基準挙動（baseline） | Android 17 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
-| `BluetoothSocket.java` / read EOF path | EOF 時に `IOException` path | targetSdkVersion 37 以上では `-1` を返す | アプリの read loop が直接呼ぶ API の挙動差分。 |
+| `BluetoothSocket.java` / read EOF path | EOF 時に `IOException` path | targetSdkVersion 37 以上の最初のEOFは `-1`。既にCLOSEDの場合は `IOException` | アプリの read loop が直接呼ぶ API の挙動差分。 |
 
 必須記入項目:
 - 入口 / 呼出元: app read loop -> `BluetoothSocket` input stream -> RFCOMM socket。
 - 関連クラス・サービスの責務: Bluetooth socket read / EOF handling。
-- アプリAPI・システムイベントから変更箇所への経路: remote disconnect / local close -> `read()` return path。
+- アプリAPIからの経路: 開いたsocketでremote EOF → target37は`-1`。既にCLOSEDのsocketを再read → `IOException`。双方を同じ切断処理へ収束させる。
 - 関連しない経路を除外した理由: BLE GATT は RFCOMM `BluetoothSocket` ではないため除外。
 
 差分解釈:

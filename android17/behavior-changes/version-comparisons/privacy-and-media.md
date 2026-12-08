@@ -2,19 +2,25 @@
 
 # Android 16 → 17 プライバシーとメディア 挙動比較
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。
+
+- r2のECH既定モードはENABLED。非対応サーバーへのGREASEと、明示requiredモードを区別する。NSC実装はConscryptへ移管された。
+
 ## 先に結論
 
 Android 16でopt-inまたは限定適用だったprivacy protectionの一部が、
 Android 17ではtargetSdkVersion 37 appのdefault / mandatory behaviorになる。
 特にLocal Network Permission、standard SMS OTP、ECHはtarget 37移行試験が必要である。
-Background audioにはall-apps制限とtarget37追加制限の二層がある。
+Background audioはfocus・volumeとnative再生を分ける。旧targetにもfocus/volumeの制限は残るが、native再生のUID最高target<37免除と同じ条件ではない。
 
 ## 比較範囲
 
 - [比較一覧](README.md)
 - [Android 17対応例](../implementation-examples/privacy-and-media.md)
 - 比較元: Android 16 / `android-16.0.0_r4`
-- 対象: Android 17 / `android-17.0.0_r1`
+- 対象: Android 17 / `android-17.0.0_r2`
 - 観測結果: SMS、LAN、TLS、password UI、audioとも未実施
 
 ## 項目別比較
@@ -65,7 +71,7 @@ system pickerで完結する単一device selectionと、persistent / direct LAN 
 
 | 観点 | Android 16 | Android 17 / target 37 |
 | --- | --- | --- |
-| System behavior | ECHをdefault適用するtarget37 ruleなし | supported library / serverでopportunistic ECH。非成立時はECH GREASE |
+| System behavior | ECHをdefault適用するtarget37 ruleなし | ECH対応libraryのENABLED mode。server対応時ECH、交渉できない場合GREASE。library非対応時はNSCだけで有効化しない |
 | App signal | TLS ClientHelloのSNIがnetwork observerから見える前提 | SNIが暗号化され、enterprise inspection / filtering前提が変化 |
 | 対応 | endpoint / library / proxyを棚卸し | `<domainEncryption>`のglobal / per-domain policyと接続fallbackを検証 |
 
@@ -94,8 +100,9 @@ system pickerで完結する単一device selectionと、persistent / direct LAN 
 
 | 観点 | Android 16 | Android 17 / target36 | Android 17 / target37 |
 | --- | --- | --- | --- |
-| Playback / volume |既存lifecycle / AppOps policy | background interactionをpartial hardening。playback / volumeはsilent no-opになり得る | stricter block |
-| Audio focus | request可能な経路 |不正background requestは`AUDIOFOCUS_REQUEST_FAILED` | foreground service + WIU capability等を要求 |
+| 再生 native | hardening基盤は既に存在。旧flags/AppOps条件を確認 | UID内の最高target<37は通常NONE | FULLが基本。ALARMとexact権限、BLUETOOTH_CONNECTはPARTIAL、特権/systemはNONE |
+| 音量 Java | 既存flags/AppOps | PARTIALのAppOps制限 | FULLが基本。exact-alarm権限等でPARTIAL |
+| Audio focus | request可能な経路 |不正background requestは`AUDIOFOCUS_REQUEST_FAILED` | FULLが基本。WIU能力・AppOps・alarm/BT等をAPI別に確認 |
 | Alarm exception |既存policy |条件付き | exact alarm permission + `USAGE_ALARM`で例外になり得る |
 
 対応:
@@ -113,7 +120,7 @@ system pickerで完結する単一device selectionと、persistent / direct LAN 
 | Local network | opt-inのみ | target36はlegacy | runtime permission必須 |
 | ECH | target37 defaultなし | target36はlegacy | supported条件でdefault |
 | Physical password |共通setting | target36はlegacy | physical入力をdefault mask |
-| Background audio | baseline | partial all-apps restriction | strict追加条件 |
+| Background audio | 既存hardening基盤 | focus/volumeはPARTIAL、native再生は通常NONE | API別のFULL/PARTIAL/免除条件 |
 
 ## 比較試験
 

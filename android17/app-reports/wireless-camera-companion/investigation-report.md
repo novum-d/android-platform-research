@@ -2,6 +2,13 @@
 
 # カメラ連携アプリ Android 17 挙動変更の調査レポート
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。 主レポートは`android-16.0.0_r4` → `android-17.0.0_r2`で再検証した。以下に記載した当初のアプリ調査タグ・調査日は保持し、今回はその条件訂正を反映した。
+
+- メモリ制限の現行設定はsystem配置。終了理由のQPR別条件と手動サイズの単位差は主レポートを参照する。
+- r2のECH既定モードはENABLED。非対応サーバーへのGREASEと、明示requiredモードを区別する。NSC実装はConscryptへ移管された。
+
 <a id="エグゼクティブサマリーexecutive-summary"></a>
 
 ## 結論
@@ -228,7 +235,7 @@ OS アップデートだけで影響しうる項目は、Bluetooth bond loss 後
 | 挙動変更 | 影響条件 | 想定されるアプリ影響 | 推奨確認 |
 | --- | --- | --- | --- |
 | Autonomous re-pairing for Bluetooth bond losses | Android 17、Android の Bluetooth bond を使うカメラ、周辺機器側の bond loss、システムによる自動再ペアリング、Bluetooth module flag | ペアリング復旧時の broadcast のタイミングや UI の流れが変わる可能性がある。`BOND_NONE` で独自のペアリングを開始する実装は、システムによる自動修復と競合する可能性がある。Wi-Fi のみで接続するカメラは直接影響を受けにくい。 | bond の利用有無、`BOND_NONE / BOND_BONDING / BOND_BONDED`、自動修復の成功 / 失敗、`ACTION_KEY_MISSING`、Bluetooth 復旧後の Wi-Fi 接続への引き継ぎを実機で確認する。 |
-| App memory limits | Android 17 の対象 device、vendor config / RAM / process state / memory usage 条件 | 画像 / 動画転送、サムネイル生成、大量キャッシュで memory outlier がある場合、process exit として観測される可能性。 | 画像一覧、連続転送、動画転送、長時間接続で memory baseline を測る。`ApplicationExitInfo` の `REASON_OTHER` / `MemoryLimiter:AnonSwap` を確認する。 |
+| App memory limits | Android 17 の対象 device、system configuration / RAM / process state / memory usage 条件 | 画像 / 動画転送、サムネイル生成、大量キャッシュで memory outlier がある場合、process exit として観測される可能性。 | 画像一覧、連続転送、動画転送、長時間接続で memory baseline を測る。`ApplicationExitInfo` の `REASON_MEMORY_LIMITER`（17）、または `REASON_OTHER` + `MemoryLimiter:AnonSwap` を確認する。 |
 
 <a id="targetsdkversion-37-更新で影響しうる項目target-sdk-impact"></a>
 
@@ -240,7 +247,7 @@ OS アップデートだけで影響しうる項目は、Bluetooth bond loss 後
 | Safer Native DCL-C | targetSdkVersion 37 以上 | `System.load()` で writable native file を読み込む場合 | 画像・動画処理やネットワーク処理の native module 動的差し替えで `UnsatisfiedLinkError` が起きる可能性。 | native library の download / generate / extract / update / load 処理を棚卸しする。`System.load()` 前に対象 `.so` を read-only にし、その後に書き換えない。 |
 | Static final fields are now unmodifiable | targetSdkVersion 37 以上 | reflection / JNI による `static final` field write | 古いアプリ / SDK の runtime patching や初期化処理で例外・crash が起きる可能性。 | 古い reflection 実装、JNI field write、`Field.set*()` / `SetStatic*Field()` を棚卸しする。 |
 | RFCOMM `BluetoothSocket.read()` EOF | targetSdkVersion 37 以上 | RFCOMM-based `BluetoothSocket`、socket close / disconnect、read loop | `IOException` だけで read loop を終了している場合、切断処理が期待通り動かない可能性。 | `bytesRead == -1` を EOF / disconnect として処理しているか確認する。 |
-| Certificate transparency default enabled | targetSdkVersion 37 以上 | platform TLS / HTTPS、証明書チェーン、Network Security Config | CT 要件を満たさない endpoint で HTTPS 接続が失敗する可能性。 | production / staging / test / device-local HTTPS endpoint の証明書チェーンを確認する。 |
+| Certificate transparency default enabled | targetSdkVersion 37 以上 | 実効NSCでCTが有効なplatform TLS / HTTPS。user/@raw anchorは既定無効、明示設定を優先 | CT 要件を満たさない endpoint で HTTPS 接続が失敗する可能性。 | production / staging / test / device-local HTTPS endpoint の証明書チェーンを確認する。 |
 | ECH enabled | targetSdkVersion 37 以上 | TLS connection、ECH 対応 library / server、`<domainEncryption>` | SNI 前提の network inspection / filtering 環境で観測・制御の前提が変わる可能性。 | 通信先、library、CDN、enterprise network 条件を確認し、必要なら domain encryption policy を決める。 |
 | Activity Security | targetSdkVersion 37 以上 | PendingIntent / IntentSender 経由の background activity start、visible state、ユーザー操作の有無、通知 PendingIntent の種類 | 表示中 popup または通知をユーザーがタップし、Activity PendingIntent を直接実行して新しいアプリを起動する flow では影響は限定的。background service / receiver がユーザー操作なしで接続画面や推奨画面を直接開く設計、または通知タップ後に broadcast / service を挟む trampoline 型は制限される可能性。 | 通知、popup、外部アプリ連携、ペアリング復旧、接続復旧の起動経路を棚卸しする。 |
 | Large screen restrictions ignored | targetSdkVersion 37 以上 | `sw >= 600dp`、固定向き / non-resizable / aspect ratio 制約、game 以外 | tablet / foldable / desktop windowing でリモート操作 UI やライブビューが想定外サイズになる可能性。 | `sw >= 600dp`、multi-window、fold / unfold、rotation を検証する。 |
@@ -321,9 +328,9 @@ targetSdkVersion 37 に更新する場合は、ローカルネットワーク権
 
 古いアプリや組み込み SDK では、2種類の互換性リスクを分けて確認してください。1つ目は、`static final` field を reflection / JNI で書き換える実装です。2つ目は、画像・動画処理、ネットワーク処理、codec、AI / ML delegate などの native library を実行時に展開・更新して `System.load()` する実装です。Native DCL-C では、`System.load()` 前に読み込む native file を read-only にしておく必要があります。
 
-Bluetooth Classic / RFCOMM を使っている場合は、切断時の `InputStream.read()` が `-1` を返す挙動に対応してください。`IOException` だけで read loop を終了している実装は、Android 17 / targetSdkVersion 37 で切断処理が期待通り動かない可能性があります。
+Bluetooth Classic / RFCOMM を使っている場合は、切断時の `InputStream.read()` が `-1` を返す挙動に対応してください。`IOException` だけで read loop を終了している実装は、Android 17 / targetSdkVersion 37 で切断処理が期待通り動かない可能性があります。 既にlocal closeされたsocketの再readでは`IOException`が残るため、例外処理を削除しない。
 
-HTTPS 通信については、certificate transparency の default enabled と ECH の導入により、証明書チェーン、staging endpoint、private PKI、Network Security Config、企業ネットワークでの接続を確認してください。
+HTTPSは証明書チェーン・実効NSC・CT適用条件を確認する。private PKIではuser/@raw trust-anchorの既定CT無効化と明示CT設定を区別する。ECHは対応library/serverとENABLED/GREASE条件を別に確認する。
 
 <a id="one-page-summary-用メモone-page-summary-notes"></a>
 

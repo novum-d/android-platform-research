@@ -6,6 +6,145 @@
 
 ## 結論と対応
 
+target36でelegantTextHeight属性は無視され、制御対象UI fontは廃止される。 主要gate/false override抑止はr36にも同じで、r4での新規追加とは断定しない。API非推奨とcompact font metricsへ戻せなくなる条件を分ける。
+
+- 主分類: TARGET_SDK_36_CONDITIONAL
+- 信頼度: Medium
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- `android:elegantTextHeight="false"`、`setElegantTextHeight(false)`、`Paint#setElegantTextHeight(false)` の利用箇所を棚卸しする。
+- false 指定を layout 調整目的で使っている場合、固定高さ container、line spacing、padding、baseline alignment を見直す。
+- Arabic、Lao、Myanmar、Tamil、Gujarati、Kannada、Malayalam、Odia、Telugu、Thai で visual regression を実施する。
+
+### 主な未確認・制約
+
+- Android 15にも同じ主要ゲートがあるため、targetSdkVersion 36アプリの実行可否と既定適用は端末・SDK条件の追加確認が必要である。Composeのみの画面を含む実表示の差は、原調査のplatform根拠だけで確定しない。
+- Android15/target36製品実行・font/module/flagとCompose実表示は未検証。全字体が常時置換される保証ではない。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16上/target36以上、対象言語のTextView等で属性使用。 349519475は@EnabledSince(36)、deprecateElegantTextHeightApi flag有効かつfalse指定時にreturn。279646685はtarget35で既定metrics変更を制御する別gate。
+
+### OS更新・targetSdkVersion・Compat条件
+
+349519475は@EnabledSince(36)、deprecateElegantTextHeightApi flag有効かつfalse指定時にreturn。279646685はtarget35で既定metrics変更を制御する別gate。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- `android:elegantTextHeight="false"`、`setElegantTextHeight(false)`、`Paint#setElegantTextHeight(false)` の利用箇所を棚卸しする。
+- false 指定を layout 調整目的で使っている場合、固定高さ container、line spacing、padding、baseline alignment を見直す。
+- Arabic、Lao、Myanmar、Tamil、Gujarati、Kannada、Malayalam、Odia、Telugu、Thai で visual regression を実施する。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android15 r36にも279646685のtarget35既定metrics変更と349519475のtarget36強制ゲートがある。後者とdeprecateElegantTextHeightApiフラグが有効ならsetElegantTextHeight(false)を反映しない。主要実装はr4と同じで、Android15製品での実効フラグは未確認。
+- 比較先・旧target（35）の期待挙動: Android16 r4／targetSdkVersion 35では既定metrics側の変更は有効だが、349519475は既定無効で、通常はfalseによるoverrideを使用できる。端末のfont構成や別overrideによる実表示までは確定しない。
+- 比較先・新target（36）の期待挙動: Android16 r4／targetSdkVersion 36では349519475が既定有効で、対応フラグも有効ならfalse指定は無視される。文字の行高や切れを再検証する必要があるが、すべてのフォントやCompose表示に同一の差が出るとは未確認。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- Android 15にも同じ主要ゲートがあるため、targetSdkVersion 36アプリの実行可否と既定適用は端末・SDK条件の追加確認が必要である。Composeのみの画面を含む実表示の差は、原調査のplatform根拠だけで確定しない。
+- Android15/target36製品実行・font/module/flagとCompose実表示は未検証。全字体が常時置換される保証ではない。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [Elegant font APIs deprecated and disabled](https://developer.android.com/about/versions/16/behavior-changes-16#elegant-text-height)
+- 検証対象の説明: target36でelegantTextHeight属性は無視され、制御対象UI fontは廃止される。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/frameworks/base` / `graphics/java/android/graphics/Paint.java` — `DEPRECATE_UI_FONT_ENFORCE|setElegantTextHeight\(boolean|deprecateElegantTextHeightApi|resetElegantTextHeight`。349519475 target36 gateとfalse overrideを無視する処理。
+
+### 差分解釈
+
+主要gate/false override抑止はr36にも同じで、r4での新規追加とは断定しない。API非推奨とcompact font metricsへ戻せなくなる条件を分ける。
+
+比較元で確認した挙動: Android15 r36にも279646685のtarget35既定metrics変更と349519475のtarget36強制ゲートがある。後者とdeprecateElegantTextHeightApiフラグが有効ならsetElegantTextHeight(false)を反映しない。主要実装はr4と同じで、Android15製品での実効フラグは未確認。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「349519475は@EnabledSince(36)、deprecateElegantTextHeightApi flag有効かつfalse指定時にreturn。279646685はtarget35で既定metrics変更を制御する別gate。」であり、分類 `TARGET_SDK_36_CONDITIONAL` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+Android 15にも同じ主要ゲートがあるため、targetSdkVersion 36アプリの実行可否と既定適用は端末・SDK条件の追加確認が必要である。Composeのみの画面を含む実表示の差は、原調査のplatform根拠だけで確定しない。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+target36でelegantTextHeight属性は無視され、制御対象UI fontは廃止される。 主要gate/false override抑止はr36にも同じで、r4での新規追加とは断定しない。API非推奨とcompact font metricsへ戻せなくなる条件を分ける。 信頼度はMedium。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [Elegant font APIの非推奨化と無効化 - 調査レポートの要約](../../../summaries/target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/frameworks/base`
+
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: `frameworks-base`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- graphics/java/android/graphics/Paint.java
+```
+
+## 所有者の判断
+
+最終優先度:
+- 未判断
+
+判断（Decision）:
+- 未判断
+
+所有者のメモ:
+- 最終優先度、severity、release readiness、顧客 communication priority は repository owner が判断する。
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `TARGET_SDK_36_CONDITIONAL` → `TARGET_SDK_36_CONDITIONAL`。信頼度: Medium → Medium。
+- 今回の差分解釈: 主要gate/false override抑止はr36にも同じで、r4での新規追加とは断定しない。API非推奨とcompact font metricsへ戻せなくなる条件を分ける。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 Android 16 では、targetSdkVersion 36 以上のアプリで `elegantTextHeight=false` による compact font / compact metrics への opt-out が無効化される。
 Android 16 へ OS アップデートしただけで、targetSdkVersion 35 以下のアプリにこの override 無効化が適用される根拠は確認していない。
 影響があるのは、`elegantTextHeight=false` や `setElegantTextHeight(false)` に依存し、Arabic、Lao、Myanmar、Tamil、Gujarati、Kannada、Malayalam、Odia、Telugu、Thai などの行高・クリッピング・固定高さ表示を厳密に調整しているアプリである。
@@ -14,7 +153,7 @@ Android 16 へ OS アップデートしただけで、targetSdkVersion 35 以下
 - 主分類: `TARGET_SDK_36_CONDITIONAL`
 - 信頼度: Medium
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - `android:elegantTextHeight="false"`、`setElegantTextHeight(false)`、`Paint#setElegantTextHeight(false)` の利用箇所を棚卸しする。
 
@@ -23,15 +162,15 @@ Android 16 へ OS アップデートしただけで、targetSdkVersion 35 以下
 - Arabic、Lao、Myanmar、Tamil、Gujarati、Kannada、Malayalam、Odia、Telugu、Thai で visual regression を実施する。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - Android 15にも同じ主要ゲートがあるため、targetSdkVersion 36アプリの実行可否と既定適用は端末・SDK条件の追加確認が必要である。Composeのみの画面を含む実表示の差は、原調査のplatform根拠だけで確定しない。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="分類スナップショットclassification-snapshot"></a>
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - `TARGET_SDK_36_CONDITIONAL`
@@ -47,7 +186,7 @@ Android 16 へ OS アップデートしただけで、targetSdkVersion 35 以下
 
 <a id="適用条件分類applicability-classification"></a>
 
-### 適用条件分類
+#### 適用条件分類
 
 適用される条件:
 - [ ] OS update / all apps on Android 16 regardless of targetSdkVersion
@@ -87,7 +226,7 @@ Compat framework:
 
 <a id="変更内容what-changed"></a>
 
-### 変更内容
+#### 変更内容
 
 - targetSdkVersion 35 以上では、`Paint` の `DEPRECATE_UI_FONT` compat change により elegant text height の default が true 相当になる。
 - targetSdkVersion 36 以上では、`Paint` の `DEPRECATE_UI_FONT_ENFORCE` compat change により `setElegantTextHeight(false)` が warning を出して return し、native paint へ disabled state を設定しない。
@@ -97,11 +236,11 @@ Compat framework:
 
 <a id="適用条件applicability"></a>
 
-#### 適用条件
+##### 適用条件
 
 <a id="os-アップデート時の挙動os-update-behavior"></a>
 
-##### OS アップデート時の挙動
+###### OS アップデート時の挙動
 
 - Android 16 にアップデートしただけで適用されるか: 原則 No。
 - targetSdkVersion に依存しない根拠: なし。AOSP の false override 無効化は `@EnabledSince(targetSdkVersion = 36)` の compat change で制御される。
@@ -109,7 +248,7 @@ Compat framework:
 
 <a id="targetsdkversion-36-以上での挙動targetsdkversion-36-behavior"></a>
 
-##### targetSdkVersion 36 以上での挙動
+###### targetSdkVersion 36 以上での挙動
 
 - targetSdkVersion 36 以上で適用されるか: Yes。
 - Android 16 以外で targetSdkVersion 36 にした場合の挙動: 指定 Android 15 tag にも `DEPRECATE_UI_FONT_ENFORCE` / `@EnabledSince(targetSdkVersion = 36)` は存在するため、技術的には同じ gate が見える。ただし Android 15 端末で targetSdkVersion 36 アプリを実際に評価するには、SDK / package install / compat framework の実機条件を別途確認する必要がある。
@@ -117,7 +256,7 @@ Compat framework:
 
 <a id="その他の条件other-conditions"></a>
 
-##### その他の条件
+###### その他の条件
 
 - 端末・形態: 条件なし。
 - permission: 条件なし。
@@ -127,11 +266,11 @@ Compat framework:
 
 <a id="影響分析impact-analysis"></a>
 
-### 影響分析
+#### 影響分析
 
 <a id="影響を受けるアプリaffected-apps"></a>
 
-#### 影響を受けるアプリ
+##### 影響を受けるアプリ
 
 - `android:elegantTextHeight="false"` を指定している Android View / TextView ベースのアプリ。
 - `TextView#setElegantTextHeight(false)` または `Paint#setElegantTextHeight(false)` を呼んでいるアプリ。
@@ -140,13 +279,13 @@ Compat framework:
 
 <a id="影響を受けないまたは影響が小さいアプリnon-affected-apps"></a>
 
-#### 影響を受けない、または影響が小さいアプリ
+##### 影響を受けない、または影響が小さいアプリ
 
 - `elegantTextHeight` を未指定で、targetSdkVersion 35 以降の default true を受け入れているアプリ。
 - 対象言語を表示しない、または text container に十分な余白があるアプリ。
 - Android View / TextView を使わず、Compose の text layout のみで実装しているアプリ。ただし platform font metrics 依存がある箇所は確認対象に残る。
 
-#### アプリ種別別の影響
+##### アプリ種別別の影響
 
 | アプリ種別 | 影響 |
 | --- | --- |
@@ -158,11 +297,11 @@ Compat framework:
 
 <a id="顧客影響customer-impact"></a>
 
-### 顧客影響
+#### 顧客影響
 
 <a id="影響度impact-level"></a>
 
-#### 影響度
+##### 影響度
 
 - 要確認。
 
@@ -170,19 +309,19 @@ Compat framework:
 - 影響は API / attribute 使用と対象言語 UI 依存に限定される。
 - ただし該当する場合、固定高さのボタン、リスト行、入力欄、ラベル、複数行テキストで表示崩れや baseline 差が出る可能性がある。
 
-#### OS アップデートだけの影響
+##### OS アップデートだけの影響
 
 Android 16 へ OS アップデートしただけで、targetSdkVersion 35 以下のアプリに `elegantTextHeight=false` 無効化が適用されるとは判断しない。
 targetSdkVersion 35 のアプリでは、Android 15 で導入された default true はあるが、false override は維持される想定である。
 
-#### targetSdkVersion 36 化の影響
+##### targetSdkVersion 36 化の影響
 
 targetSdkVersion 36 以上に上げると、Android 16 端末上では `elegantTextHeight=false` による compact font / compact metrics への opt-out が無視される。
 その結果、対象言語の文字がより大きい vertical metrics で測定・描画され、固定高さ layout で高さ、baseline、折り返し、クリッピングの見え方が変わる可能性がある。
 
 <a id="期待挙動マトリクスexpected-behavior-matrix"></a>
 
-### 期待挙動の比較
+#### 期待挙動の比較
 
 | 端末 OS | targetSdkVersion | `elegantTextHeight` 未指定 | `elegantTextHeight=false` / API false | 判定 |
 | --- | --- | --- | --- | --- |
@@ -191,11 +330,11 @@ targetSdkVersion 36 以上に上げると、Android 16 端末上では `elegantT
 | Android 16 | 36 | true / always enabled | ignored / no-op | 本 Behavior Change の主対象 |
 | Android 15 | 36 | 技術的には `DEPRECATE_UI_FONT_ENFORCE` gate が Android 15 tag にも存在 | 技術的には no-op になる可能性 | 実機・SDK 条件つきで要確認。公式 Behavior Change としては Android 16 target の項目 |
 
-## 対応と検証
+### 対応と検証
 
 <a id="推奨対応候補recommended-action-candidates"></a>
 
-### 対応候補
+#### 対応候補
 
 - `android:elegantTextHeight="false"`、`setElegantTextHeight(false)`、`Paint#setElegantTextHeight(false)` の利用箇所を棚卸しする。
 - false 指定を layout 調整目的で使っている場合、固定高さ container、line spacing、padding、baseline alignment を見直す。
@@ -205,7 +344,7 @@ targetSdkVersion 36 以上に上げると、Android 16 端末上では `elegantT
 
 <a id="テスト観点test-considerations"></a>
 
-### 検証観点
+#### 検証観点
 
 | 端末 OS（Device OS） | targetSdkVersion | 条件 | 期待挙動 |
 | --- | --- | --- | --- |
@@ -221,15 +360,15 @@ targetSdkVersion 36 以上に上げると、Android 16 端末上では `elegantT
 - 対象言語ごとの単一行・複数行・EditText 空文字・固定高さボタン・RecyclerView 行。
 - Android 15 端末上の targetSdkVersion 36 は、実行可能な検証環境がある場合に Android 16 端末との差を確認する。
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="公式ドキュメント確認original-documentation"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 <a id="原文statement"></a>
 
-#### 原文
+##### 原文
 
 検証対象 statement:
 
@@ -257,7 +396,7 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="解釈interpretation"></a>
 
-#### 解釈
+##### 解釈
 
 公式文書は、Android 15 / targetSdkVersion 35 で `TextView` の `elegantTextHeight` default が true になったこと、Android 16 / targetSdkVersion 36 で false override が無視されることを分けて説明している。
 したがって、本件の互換性リスクは「Android 16 へ OS アップデートしただけ」ではなく、「targetSdkVersion 36 化により `false` 指定が効かなくなる」点である。
@@ -265,11 +404,11 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="aosp-調査aosp-investigation"></a>
 
-### AOSP 調査
+#### AOSP 調査
 
 <a id="関連ファイルrelated-files"></a>
 
-#### 関連ファイル
+##### 関連ファイル
 
 - `graphics/java/android/graphics/Paint.java`
 - `libs/hwui/jni/Paint.cpp`
@@ -284,7 +423,7 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="確認したソース文脈source-context-reviewed"></a>
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 | ファイル / シンボル | Android 15 の基準挙動（baseline） | Android 16 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
@@ -306,7 +445,7 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="差分解釈diff-interpretation"></a>
 
-#### 差分解釈
+##### 差分解釈
 
 | 確認した差分 | 解釈 | Behavior Change との関係 | 信頼度 |
 | --- | --- | --- | --- |
@@ -325,7 +464,7 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - 公式文書は、この項目を apps targeting Android 16 / API level 36 の Behavior Change として掲載している。
 - 公式文書は、Android 15 target では `elegantTextHeight` の default が true で、false に override できたと説明している。
@@ -339,7 +478,7 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 本件の primary gate は OS version literal ではなく compat framework の targetSdkVersion gate である。
 - 実質影響は `false` override がある場合に最も明確である。未指定アプリは targetSdkVersion 35 以上で既に default true のため、targetSdkVersion 36 化による差分は小さい。
@@ -348,14 +487,14 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - Android 15 端末上で targetSdkVersion 36 アプリを動かす場合も、同じ compat gate が有効になる可能性がある。ただし Android 15 安定端末における targetSdkVersion 36 アプリの実行可否・compat default は、実機 image と package manager / SDK 条件で確認する必要がある。
 - Compose-only UI は `TextView` attribute の直接影響は受けにくいが、platform text rendering の font metrics に依存する箇所では対象言語の visual regression が必要になる可能性がある。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 主分類は `TARGET_SDK_36_CONDITIONAL`。
 - Android 16 / targetSdkVersion 35 では、`elegantTextHeight=false` override は引き続き有効と判断する。
@@ -364,7 +503,7 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="適用ゲート根拠applicability-gate-evidence"></a>
 
-#### 適用ゲート根拠
+##### 適用ゲート根拠
 
 - targetSdkVersionによる適用条件: `DEPRECATE_UI_FONT` は targetSdkVersion 35 以上、`DEPRECATE_UI_FONT_ENFORCE` は targetSdkVersion 36 以上。
 - CompatChanges.isChangeEnabled / ChangeId: `CompatChanges.isChangeEnabled(DEPRECATE_UI_FONT)`、`CompatChanges.isChangeEnabled(DEPRECATE_UI_FONT_ENFORCE)`。
@@ -379,7 +518,7 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="traceability-checklist"></a>
 
-### 根拠の追跡確認
+#### 根拠の追跡確認
 
 - Investigated Android versions: `android-15.0.0_r36` -> `android-16.0.0_r4`
 - Related Behavior Change document: https://developer.android.com/about/versions/16/behavior-changes-16#elegant-text-height
@@ -390,15 +529,15 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 - 適用条件分類: `TARGET_SDK_36_CONDITIONAL`
 - Confidence level: Medium
 
-## 調査情報と参照
+### 調査情報と参照
 
 <a id="基本情報metadata"></a>
 
-### 基本情報
+#### 基本情報
 
 <a id="調査対象-android-バージョンandroid-versions"></a>
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-15.0.0_r36
@@ -411,7 +550,7 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="behavior-change-文書behavior-change-source"></a>
 
-#### Behavior Change 文書
+##### Behavior Change 文書
 
 文書:
 - https://developer.android.com/about/versions/16/behavior-changes-16#elegant-text-height
@@ -421,13 +560,13 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 2026-06-30
 
 <a id="信頼度confidence"></a>
 
-#### 信頼度
+##### 信頼度
 
 - Medium
 
@@ -435,7 +574,7 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 - 公式文書、AOSP の `@ChangeId` / `@EnabledSince`、`Paint#setElegantTextHeight(false)` の no-op 化、`TextView` の attribute 適用経路は一致している。
 - 一方で、指定 tag 間の `Paint` core gate には実質的な挙動差分がほぼなく、Android 15 tag 側にも targetSdkVersion 36 enforce 用の compat change が存在する。Android 15 端末上で targetSdkVersion 36 アプリを動かす実運用可能性は SDK / Play / device image 条件にも依存するため、Android 15 / targetSdkVersion 36 の期待挙動は「技術的には同じ gate が存在するが、公式 Behavior Change としての適用対象は Android 16」として扱う。
 
-## 所有者の判断
+### 所有者の判断
 
 <a id="人間の判断欄human-decision-placeholder"></a>
 
@@ -449,19 +588,19 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 所有者のメモ:
 - 最終優先度、severity、release readiness、顧客 communication priority は repository owner が判断する。
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date-1"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -470,10 +609,10 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -487,7 +626,7 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -496,7 +635,7 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="事実facts-1"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -504,38 +643,38 @@ you should adapt any layouts to ensure consistent and future proof text renderin
 
 <a id="観察observations-1"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses-1"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions-1"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
 <a id="対象target"></a>
 
-### 対象
+#### 対象
 
 Android 16 Behavior Change
 
@@ -549,7 +688,7 @@ Android 16 Behavior Change
 
 <a id="早見マトリクスat-a-glance-matrix"></a>
 
-### 早見表
+#### 早見表
 
 | シナリオ | 影響 |
 | --- | --- |
@@ -560,7 +699,7 @@ Android 16 Behavior Change
 
 <a id="テストマトリクスtest-matrix"></a>
 
-### 検証の比較表
+#### 検証の比較表
 
 | 端末 OS（Device OS） | targetSdkVersion | 期待挙動 |
 | --- | --- | --- |
@@ -576,7 +715,7 @@ Android 16 Behavior Change
 
 <a id="顧客向け説明explanation-for-customers"></a>
 
-### 顧客向け説明
+#### 顧客向け説明
 
 Android 16 へ OS アップデートしただけで、targetSdkVersion 35 以下のアプリに `elegantTextHeight=false` 無効化が適用されるとは判断しません。
 targetSdkVersion 36 以上に上げると、Android 16 端末上では `elegantTextHeight=false` や `setElegantTextHeight(false)` が効かなくなり、対象言語の文字は elegant text height 前提で描画・測定されます。
@@ -584,7 +723,7 @@ targetSdkVersion 36 以上に上げると、Android 16 端末上では `elegantT
 
 <a id="根拠evidence"></a>
 
-### 根拠
+#### 根拠
 
 - 公式文書: https://developer.android.com/about/versions/16/behavior-changes-16#elegant-text-height
 - AOSP files: `graphics/java/android/graphics/Paint.java`、`libs/hwui/jni/Paint.cpp`、`core/java/android/widget/TextView.java`、`core/java/android/text/style/TextAppearanceSpan.java`、`core/res/res/values/attrs.xml`、`core/api/current.txt`
@@ -592,9 +731,11 @@ targetSdkVersion 36 以上に上げると、Android 16 端末上では `elegantT
 - 差分解釈: targetSdkVersion 35 で default true、targetSdkVersion 36 で false override no-op。指定 tag 間の core gate 自体には実質差分なし。
 - Gate conclusion: 公式 Behavior Change としては Android 16 以上かつ targetSdkVersion 36 以上。実質影響は false override または対象言語の font metrics 依存がある場合。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](elegant-font-apis-deprecated-and-disabled.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

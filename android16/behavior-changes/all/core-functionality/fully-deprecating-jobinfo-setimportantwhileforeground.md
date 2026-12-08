@@ -4,6 +4,151 @@
 
 ## 結論と対応
 
+setImportantWhileForeground呼出しは無視され、isImportantWhileForegroundはfalseを返す。 実効処理削除。r36のignoreImportantWhileForeground flag依存API/controller経路を、r4の無条件no-op/falseと比較した。
+
+- 主分類: OS_UPDATE_ALL_APPS
+- 信頼度: High
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- `setImportantWhileForeground(` と `isImportantWhileForeground(` の利用箇所をコード検索する。
+- SDK / library dependency も含めて deprecated API の内部利用有無を確認する。
+- API 呼び出しが見つかった場合、その job が何を期待していたかを分類する。
+
+### 主な未確認・制約
+
+- 当初調査では、WorkManager内部の呼出し有無は依存バージョン別の追加確認、Android 15製品ビルドのフラグ状態は端末依存としている。保存済みジョブに旧フラグが残る場合の挙動も、実機確認候補として記録されている。
+- 保存済みjobの旧flagやWorkManager/外部SDKの内部呼出しは実機・依存バージョン別に未確認。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16上で当該APIを利用。target36専用とは書かれていない。 targetSdkVersion gateもAPIのflag分岐もなく、APIを利用するtarget35/36の双方で同じ。
+
+### OS更新・targetSdkVersion・Compat条件
+
+targetSdkVersion gateもAPIのflag分岐もなく、APIを利用するtarget35/36の双方で同じ。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- `setImportantWhileForeground(` と `isImportantWhileForeground(` の利用箇所をコード検索する。
+- SDK / library dependency も含めて deprecated API の内部利用有無を確認する。
+- API 呼び出しが見つかった場合、その job が何を期待していたかを分類する。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android 15 r36ではignoreImportantWhileForegroundが無効ならsetterがFLAG_IMPORTANT_WHILE_FOREGROUNDを変更し、必要に応じて優先度も変更する。getterとDoze・quota・thermalの特別扱いにも同フラグ条件の旧経路が残る。
+- 比較先・旧target（35）の期待挙動: Android 16 r4／targetSdkVersion 35ではsetterは警告してbuilderを返すだけで、getterは常にfalse。JobSchedulerの各controllerも旧important flagによる特別扱いを行わない。
+- 比較先・新target（36）の期待挙動: Android 16 r4／targetSdkVersion 36でも35と同じno-op／false。target36への変更ではなく、Android16の当該API実装を使うことによる差となる。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 当初調査では、WorkManager内部の呼出し有無は依存バージョン別の追加確認、Android 15製品ビルドのフラグ状態は端末依存としている。保存済みジョブに旧フラグが残る場合の挙動も、実機確認候補として記録されている。
+- 保存済みjobの旧flagやWorkManager/外部SDKの内部呼出しは実機・依存バージョン別に未確認。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [Fully deprecating JobInfo#setImportantWhileForeground](https://developer.android.com/about/versions/16/behavior-changes-all#jobinfo-setimportantwhileforeground)
+- 検証対象の説明: setImportantWhileForeground呼出しは無視され、isImportantWhileForegroundはfalseを返す。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/frameworks/base` / `apex/jobscheduler/framework/java/android/app/job/JobInfo.java` — `boolean isImportantWhileForeground|Builder setImportantWhileForeground`。r4は常にfalse、setterは警告してreturn this。
+- `platform/frameworks/base` / `apex/jobscheduler/service/java/com/android/server/job/controllers/DeviceIdleJobsController.java` — `FLAG_IMPORTANT_WHILE_FOREGROUND|allowInIdle`。baselineのimportantによるDoze緩和が削除。
+- `platform/frameworks/base` / `apex/jobscheduler/service/java/com/android/server/job/controllers/QuotaController.java` — `isJobImportant|FLAG_IMPORTANT_WHILE_FOREGROUND`。important job判定からlegacy flagが削除。
+- `platform/frameworks/base` / `apex/jobscheduler/service/java/com/android/server/job/restrictions/ThermalStatusRestriction.java` — `isImportantWhileForeground|BIAS_FOREGROUND_SERVICE`。thermal例外の旧API依存経路が削除。
+
+### 差分解釈
+
+実効処理削除。r36のignoreImportantWhileForeground flag依存API/controller経路を、r4の無条件no-op/falseと比較した。
+
+比較元で確認した挙動: Android 15 r36ではignoreImportantWhileForegroundが無効ならsetterがFLAG_IMPORTANT_WHILE_FOREGROUNDを変更し、必要に応じて優先度も変更する。getterとDoze・quota・thermalの特別扱いにも同フラグ条件の旧経路が残る。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「targetSdkVersion gateもAPIのflag分岐もなく、APIを利用するtarget35/36の双方で同じ。」であり、分類 `OS_UPDATE_ALL_APPS` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+当初調査では、WorkManager内部の呼出し有無は依存バージョン別の追加確認、Android 15製品ビルドのフラグ状態は端末依存としている。保存済みジョブに旧フラグが残る場合の挙動も、実機確認候補として記録されている。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+setImportantWhileForeground呼出しは無視され、isImportantWhileForegroundはfalseを返す。 実効処理削除。r36のignoreImportantWhileForeground flag依存API/controller経路を、r4の無条件no-op/falseと比較した。 信頼度はHigh。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [JobInfo#setImportantWhileForegroundの全面的な非推奨化 調査レポートの要約](../../../summaries/all/core-functionality/fully-deprecating-jobinfo-setimportantwhileforeground-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/frameworks/base`
+
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: `frameworks-base`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- apex/jobscheduler/framework/java/android/app/job/JobInfo.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- apex/jobscheduler/service/java/com/android/server/job/controllers/DeviceIdleJobsController.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- apex/jobscheduler/service/java/com/android/server/job/controllers/QuotaController.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- apex/jobscheduler/service/java/com/android/server/job/restrictions/ThermalStatusRestriction.java
+```
+
+## 所有者の判断
+
+最終優先度:
+- Critical / High / Medium / Low
+
+判断（Decision）:
+- Explain / Monitor / Ignore / Further investigation required
+
+補足:
+- 最終優先度、顧客通知要否、release readiness は repository owner が判断する。
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `OS_UPDATE_ALL_APPS` → `OS_UPDATE_ALL_APPS`。信頼度: High → High。
+- 今回の差分解釈: 実効処理削除。r36のignoreImportantWhileForeground flag依存API/controller経路を、r4の無条件no-op/falseと比較した。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 Android 16では、`JobInfo.Builder#setImportantWhileForeground(true)`は呼び出しても動作を変えなくなる。`FLAG_IMPORTANT_WHILE_FOREGROUND`は設定されず、warning logを出してbuilder自体を返すだけになる。`JobInfo#isImportantWhileForeground()`も常に`false`を返す。
 
 これは targetSdkVersion 36 化による変更ではなく、Android 16 all apps の OS behavior change として扱う。targetSdkVersion 35 のままでも、Android 16 上では同じ挙動が期待される。
@@ -14,15 +159,15 @@ Android 12以降、このAPIは既にdeprecatedだった。今回のポイント
 - 信頼度: High
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 当初調査では、WorkManager内部の呼出し有無は依存バージョン別の追加確認、Android 15製品ビルドのフラグ状態は端末依存としている。保存済みジョブに旧フラグが残る場合の挙動も、実機確認候補として記録されている。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="分類スナップショットclassification-snapshot"></a>
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - `OS_UPDATE_ALL_APPS`
@@ -40,7 +185,7 @@ Android 12以降、このAPIは既にdeprecatedだった。今回のポイント
 
 <a id="適用条件分類applicability-classification"></a>
 
-### 適用条件分類
+#### 適用条件分類
 
 適用される条件:
 - [x] OS update / all apps on Android 16 regardless of targetSdkVersion
@@ -75,9 +220,9 @@ Compat framework:
 
 <a id="変更内容what-changed"></a>
 
-### 変更内容
+#### 変更内容
 
-#### Android 12 からの deprecation と Android 16 の functional removal は別
+##### Android 12 からの deprecation と Android 16 の functional removal は別
 
 `setImportantWhileForeground(boolean)` は Android 12 から deprecated だった。Android 15 tag の API surface でも `setImportantWhileForeground(boolean)` と `isImportantWhileForeground()` は `@Deprecated` として公開されている。
 
@@ -89,7 +234,7 @@ Android 16の変更は、deprecated APIが残っていること自体ではな�
 
 <a id="android-15-baseline"></a>
 
-#### Android 15の基準動作
+##### Android 15の基準動作
 
 Android 15 tag では、`Flags.ignoreImportantWhileForeground()` が false の場合、従来挙動が残っていた。
 
@@ -102,7 +247,7 @@ Android 15 tag では、`Flags.ignoreImportantWhileForeground()` が false の�
 
 <a id="android-16-target"></a>
 
-#### Android 16の調査対象動作
+##### Android 16の調査対象動作
 
 Android 16 tagでは、上記の実際に挙動へ影響する処理経路が削除または無効化されている。
 
@@ -114,7 +259,7 @@ Android 16 tagでは、上記の実際に挙動へ影響する処理経路が削
 
 <a id="api-surface"></a>
 
-#### API定義
+##### API定義
 
 - Android 15 `core/api/current.txt`:
   - `isImportantWhileForeground()` は `@Deprecated @FlaggedApi("android.app.job.ignore_important_while_foreground")`。
@@ -127,11 +272,11 @@ Android 16 tagでは、上記の実際に挙動へ影響する処理経路が削
 
 <a id="期待挙動マトリクスexpected-behavior-matrix"></a>
 
-### 期待挙動の比較
+#### 期待挙動の比較
 
 <a id="os--targetsdkversion-matrix"></a>
 
-#### OS・targetSdkVersionによる比較
+##### OS・targetSdkVersionによる比較
 
 | OS / targetSdkVersion | 期待挙動 | 分類上の扱い |
 | --- | --- | --- |
@@ -142,7 +287,7 @@ Android 16 tagでは、上記の実際に挙動へ影響する処理経路が削
 
 <a id="detailed-scenario-matrix"></a>
 
-#### 詳細シナリオの比較
+##### 詳細シナリオの比較
 
 | シナリオ | Android 16 期待挙動 |
 | --- | --- |
@@ -166,7 +311,7 @@ Android 16 tagでは、上記の実際に挙動へ影響する処理経路が削
 
 <a id="影響対象affected-apps"></a>
 
-### 影響対象
+#### 影響対象
 
 - `JobScheduler` を直接使うアプリ。
 - `JobInfo.Builder#setImportantWhileForeground(true)` を呼ぶアプリ。
@@ -182,7 +327,7 @@ Android 16 tagでは、上記の実際に挙動へ影響する処理経路が削
 
 <a id="非影響低影響ケースexpected-non-impact--lower-impact-cases"></a>
 
-### 非影響・低影響ケース
+#### 非影響・低影響ケース
 
 - `setImportantWhileForeground()` を使っていないアプリ。
 - Android 12 以降の deprecation に従って既に移行済みのアプリ。
@@ -192,7 +337,7 @@ Android 16 tagでは、上記の実際に挙動へ影響する処理経路が削
 
 <a id="推奨アクション候補recommended-action-candidates"></a>
 
-### 推奨アクション候補
+#### 推奨アクション候補
 
 最終優先度や採用判断は repository owner / 開発チームが決める。
 
@@ -207,7 +352,7 @@ Android 16 tagでは、上記の実際に挙動へ影響する処理経路が削
 
 <a id="顧客向け説明customer-facing-explanation"></a>
 
-### 顧客向け説明
+#### 顧客向け説明
 
 Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼んでも job は important-while-foreground として扱われません。`JobInfo#isImportantWhileForeground()` も常に `false` を返します。
 
@@ -217,17 +362,17 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="残課題open-questions--missing-evidence"></a>
 
-### 残課題
+#### 残課題
 
 - WorkManager の現行 version が内部で `setImportantWhileForeground()` を呼ぶかどうかは、Jetpack 側 source / dependency version ごとに別途確認が必要。
 - Android 15 製品ビルドで `ignore_important_while_foreground` aconfig flag がどの状態だったかは device / module build に依存し得る。本調査では Android 15 tag の conditional implementation と Android 16 tag の unconditional implementation を evidence とした。
 - 既存 persisted job に古い `FLAG_IMPORTANT_WHILE_FOREGROUND` が残る場合の migration は、実機で `dumpsys jobscheduler` と execution behavior を確認するのが望ましい。ただし Android 16 controller 側の特別扱いは削除済み。
 
-## 対応と検証
+### 対応と検証
 
 <a id="テスト観点test-points"></a>
 
-### 検証観点
+#### 検証観点
 
 | 観点 | 確認内容 |
 | --- | --- |
@@ -243,15 +388,15 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 | WorkManager / SDK | deprecated API を内部利用していないか。 |
 | logs | warning log、job stop reason、user-visible delay、retry behavior を確認。 |
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="公式ドキュメント確認original-documentation"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 <a id="原文statements"></a>
 
-#### 原文
+##### 原文
 
 公式文書では次を説明している。
 
@@ -263,7 +408,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="ドキュメント差分確認documentation-delta"></a>
 
-#### ドキュメント差分確認
+##### ドキュメント差分確認
 
 - 依頼された Original statements と、2026-07-04 時点で確認した公式本文に実質的な差分はない。
 - 公式ページは `behavior-changes-all` であり、targetSdkVersion 36 専用ページではない。
@@ -271,11 +416,11 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="aosp-調査aosp-investigation"></a>
 
-### AOSP 調査
+#### AOSP 調査
 
 <a id="関連ファイルrelated-files"></a>
 
-#### 関連ファイル
+##### 関連ファイル
 
 - `frameworks-base/apex/jobscheduler/framework/java/android/app/job/JobInfo.java`
 - `frameworks-base/apex/jobscheduler/framework/aconfig/job.aconfig`
@@ -286,7 +431,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="checkout-hygiene"></a>
 
-#### チェックアウトの状態確認
+##### チェックアウトの状態確認
 
 - `frameworks-base` は status 確認時点で clean。
 - `android-15.0.0_r36` と `android-16.0.0_r4` tag が存在することを確認した。
@@ -294,7 +439,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="確認したソース文脈source-context-reviewed"></a>
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 | ファイル / シンボル | Android 15の基準動作 | Android 16 behavior | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
@@ -316,10 +461,10 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="差分解釈diff-interpretation"></a>
 
-#### 差分解釈
+##### 差分解釈
 
 
-##### `isImportantWhileForeground()` が flag 条件つき getter から unconditional `return false` に変更。
+###### `isImportantWhileForeground()` が flag 条件つき getter から unconditional `return false` に変更。
 
 - 確認した差分: `isImportantWhileForeground()` が flag 条件つき getter から unconditional `return false` に変更。
 - 種別: Changed default / removed behavior
@@ -328,7 +473,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 - 信頼度: High
 
 
-##### `setImportantWhileForeground()` が flag を set / clear する実装から warning log + `return this` に変更。
+###### `setImportantWhileForeground()` が flag を set / clear する実装から warning log + `return this` に変更。
 
 - 確認した差分: `setImportantWhileForeground()` が flag を set / clear する実装から warning log + `return this` に変更。
 - 種別: Removed behavior
@@ -337,7 +482,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 - 信頼度: High
 
 
-##### `DeviceIdleJobsController` から `allowInIdle` と flag tracking が削除。
+###### `DeviceIdleJobsController` から `allowInIdle` と flag tracking が削除。
 
 - 確認した差分: `DeviceIdleJobsController` から `allowInIdle` と flag tracking が削除。
 - 種別: Removed behavior
@@ -346,7 +491,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 - 信頼度: High
 
 
-##### `QuotaController` の important 判定から `FLAG_IMPORTANT_WHILE_FOREGROUND` が削除。
+###### `QuotaController` の important 判定から `FLAG_IMPORTANT_WHILE_FOREGROUND` が削除。
 
 - 確認した差分: `QuotaController` の important 判定から `FLAG_IMPORTANT_WHILE_FOREGROUND` が削除。
 - 種別: Removed behavior
@@ -355,7 +500,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 - 信頼度: High
 
 
-##### `ThermalStatusRestriction`から`isImportantWhileForeground()`分岐が削除。
+###### `ThermalStatusRestriction`から`isImportantWhileForeground()`分岐が削除。
 
 - 確認した差分: `ThermalStatusRestriction`から`isImportantWhileForeground()`分岐が削除。
 - 種別: Removed behavior
@@ -364,7 +509,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 - 信頼度: Medium
 
 
-##### API surface で `isImportantWhileForeground()` の `@FlaggedApi` が外れ、deprecated public API として残る。
+###### API surface で `isImportantWhileForeground()` の `@FlaggedApi` が外れ、deprecated public API として残る。
 
 - 確認した差分: API surface で `isImportantWhileForeground()` の `@FlaggedApi` が外れ、deprecated public API として残る。
 - 種別: API surface changed
@@ -373,7 +518,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 - 信頼度: High
 
 
-##### targetSdkVersion 36 gate が見つからない。
+###### targetSdkVersion 36 gate が見つからない。
 
 - 確認した差分: targetSdkVersion 36 gate が見つからない。
 - 種別: No target gate
@@ -384,7 +529,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="original-statements-verification"></a>
 
-### 公式記述の検証
+#### 公式記述の検証
 
 | Original statement | 判定 | 根拠 | 補足 |
 | --- | --- | --- | --- |
@@ -396,11 +541,11 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="facts--observations--hypotheses--conclusions"></a>
 
-### 事実・観察・仮説・調査上の結論
+#### 事実・観察・仮説・調査上の結論
 
 <a id="facts"></a>
 
-#### 事実
+##### 事実
 
 - 公式文書は all apps ページにこの項目を掲載している。
 - Android 16 `JobInfo.Builder#setImportantWhileForeground(boolean)` は `importantWhileForeground` の引数を使わず、warning log を出して `return this` する。
@@ -411,7 +556,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="observations"></a>
 
-#### 観察
+##### 観察
 
 - Android 15 tag にも `ignore_important_while_foreground` aconfig flag は存在し、flag enabled の場合は API no-op / false の準備があった。
 - Android 16 では API 実装が aconfig flag 条件から外れ、常に ignored / false になる。
@@ -420,7 +565,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - WorkManager は通常 direct `setImportantWhileForeground()` を developer API として露出しないため、影響は direct JobScheduler または古い SDK / library が内部でこの deprecated API を呼ぶケースに偏る可能性が高い。
 - Android 15 でも device の aconfig flag 状態によっては同様に no-op 化されていた可能性があるが、本調査では Android 16 all apps 変更として、Android 16 tag の unconditional behavior を確認した。
@@ -428,22 +573,22 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 本項目は `OS_UPDATE_ALL_APPS` と分類する。Android 16 上では targetSdkVersion 35 / 36 に関係なく、該当 API は ignored / false になる。
 - 顧客向けには「targetSdkVersion 36に上げた時の影響」ではなく、「Android 16 OS上でdeprecated JobInfo APIを呼び出してもスケジューリング動作が変わらなくなる影響」として説明する。
 - `setImportantWhileForeground(true)` による優先度上げ、doze 中の relaxation、quota / thermal restriction 例外を期待する設計は見直す必要がある。
 - 代替候補は用途に応じて `setExpedited(true)`、`setUserInitiated(true)`、foreground service、または通常 job + stop reason / pending reason logging で検討する。
 
-## 調査情報と参照
+### 調査情報と参照
 
 <a id="基本情報metadata"></a>
 
-### 基本情報
+#### 基本情報
 
 <a id="調査対象-android-バージョンandroid-versions"></a>
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-15.0.0_r36
@@ -461,7 +606,7 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 <a id="behavior-change-文書behavior-change-source"></a>
 
-#### Behavior Change 文書
+##### Behavior Change 文書
 
 文書:
 - https://developer.android.com/about/versions/16/behavior-changes-all#jobinfo-setimportantwhileforeground
@@ -477,13 +622,13 @@ Page:
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 2026-07-04
 
 <a id="信頼度confidence"></a>
 
-#### 信頼度
+##### 信頼度
 
 - High
 
@@ -493,7 +638,7 @@ Page:
 - `DeviceIdleJobsController`、`QuotaController`、`ThermalStatusRestriction` から important-while-foreground 参照が削除されたことを確認した。
 - targetSdkVersion 36 gate は該当経路に見つからない。
 
-## 所有者の判断
+### 所有者の判断
 
 <a id="human-decision-placeholder"></a>
 
@@ -507,19 +652,19 @@ Page:
 補足:
 - 最終優先度、顧客通知要否、release readiness は repository owner が判断する。
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date-1"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -528,10 +673,10 @@ Page:
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -545,7 +690,7 @@ Page:
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -554,7 +699,7 @@ Page:
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -562,38 +707,38 @@ Page:
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/all/core-functionality/fully-deprecating-jobinfo-setimportantwhileforeground-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
 <a id="対象target"></a>
 
-### 対象
+#### 対象
 
 Android 16 Behavior Change:
 - Fully deprecating JobInfo#setImportantWhileForeground
@@ -611,7 +756,7 @@ Android 16 Behavior Change:
 
 <a id="早見マトリクスat-a-glance-matrix"></a>
 
-### 早見表
+#### 早見表
 
 | シナリオ | 期待挙動 |
 | --- | --- |
@@ -632,7 +777,7 @@ Android 16 Behavior Change:
 
 <a id="テスト観点test-points-1"></a>
 
-### 検証観点
+#### 検証観点
 
 | 観点 | 確認内容 |
 | --- | --- |
@@ -649,7 +794,7 @@ Android 16 Behavior Change:
 
 <a id="根拠evidence"></a>
 
-### 根拠
+#### 根拠
 
 - 公式文書: https://developer.android.com/about/versions/16/behavior-changes-all#jobinfo-setimportantwhileforeground
 - AOSP source context:
@@ -672,7 +817,7 @@ Android 16 Behavior Change:
 
 <a id="顧客向け説明customer-explanation"></a>
 
-### 顧客向け説明
+#### 顧客向け説明
 
 Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼んでも job は重要扱いされません。`JobInfo#isImportantWhileForeground()` も常に `false` を返します。
 
@@ -680,9 +825,11 @@ Android 16 では、`JobInfo.Builder#setImportantWhileForeground(true)` を呼�
 
 該当 API に priority / quota / doze relaxation を依存させている場合は、用途に応じて expedited job、user-initiated data transfer job、foreground service、または通常 job へ整理し直す必要があります。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](fully-deprecating-jobinfo-setimportantwhileforeground.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

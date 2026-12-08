@@ -12,3 +12,6 @@ __pycache__/
 *.tmp
 tmp/research-prompts/
 tmp/aosp-checkouts/
+
+# Temporary source/document snapshots for technical revalidation.
+tmp/revalidation-*/

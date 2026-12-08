@@ -28,9 +28,6 @@ obex/api/system-current.txt
 packages/CrashRecovery/framework/api/current.txt
 packages/CrashRecovery/framework/api/module-lib-current.txt
 packages/CrashRecovery/framework/api/system-current.txt
-packages/NetworkSecurityConfig/api/current.txt
-packages/NetworkSecurityConfig/api/module-lib-current.txt
-packages/NetworkSecurityConfig/api/system-current.txt
 services/api/current.txt
 test-base/api/current.txt
 test-base/api/system-current.txt

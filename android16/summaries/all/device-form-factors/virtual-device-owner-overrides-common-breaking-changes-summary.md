@@ -1,78 +1,39 @@
-<a id="common-breaking-changes-one-page-summary"></a>
-
-# Common breaking changes 要約
+# Common breaking changes 調査レポート：要約
 
 ## 結論
 
-主分類:
-- `OS_UPDATE_ALL_APPS`
+縦長小画面を前提にしたレイアウトは車載・Chromebook等への投影で崩れる可能性がある。 基礎owner API/WM分岐はr36にも存在する。r4でAndroid16固有のall-apps案内と結びつけるが、API追加時期を単純diffから断定しない。
 
-ただし無条件の all apps impact ではない。Android 16 上で、trusted / privileged virtual device owner が管理する selected virtual device / trusted virtual display へ app が投影され、orientation / aspect ratio / resizability restrictions が無視される場合に影響し得る。
-
-targetSdkVersion 36 化は本件の必要条件ではない。Android 16 / targetSdkVersion 35 と Android 16 / targetSdkVersion 36 のどちらも、virtual device owner projection 条件を満たす場合は同様に large screen UI impact を受け得る。
-
-- 主分類: `OS_UPDATE_ALL_APPS`
+- 主分類: OS_UPDATE_ALL_APPS
 - 信頼度: Medium-High
 
 ## 必要な対応
 
-- orientation / aspect / resizability restrictions を UI correctness の主要な防御策として扱わない。
-- adaptive layouts、WindowMetrics、responsive resources、large screen QA を整備する。
-- projection 環境を再現できない場合でも、large landscape / freeform / external display 相当の bounds で先に検証する。
-- customer communication では OS update impact、targetSdkVersion impact、projection-only impact、local display non-impact を分離する。
+- `screenOrientation`、`resizeableActivity=false`、min/max aspect ratio を UI correctness の主な防御策として扱わない。
+- Window size class、`WindowMetrics`、resource qualifiers、responsive/adaptive layout で large screen / external display に対応する。
+- camera preview / media / map / game canvas は aspect ratio と letterbox / crop / fit strategy を明示的に設計する。
 
 ## 対象条件
 
-### 影響が出る条件
+- Android16のvirtual-device owner overrideによる表示変更。 vdmForceAppUniversalResizableApi flag、owner指定、VIRTUAL_DISPLAY_FLAG_TRUSTED、Display.TYPE_VIRTUALとappのorientation property例外。確認経路にtarget36 gateなし。
 
-| 条件 | 判定 |
-| --- | --- |
-| Android 16 OS update | Conditional impact。projection 条件が必要。 |
-| targetSdkVersion 36 | 必須ではない。 |
-| local physical phone display | 原則として本件の影響外。 |
-| virtual device owner projection | 主な影響条件。 |
-| trusted / privileged owner | 必要。ordinary app は任意に同じ override を使えない。 |
-| selected virtual display override enabled | 必要。 |
-| large screen / external display | breakage が顕在化しやすい。 |
-| small portrait phone UI assumption | high risk。 |
-| adaptive layout 対応済み | lower risk。 |
-
-### 影響対象
-
-- companion app streaming / virtual device projection で利用されるアプリ。
-- phone portrait 専用 UI のアプリ。
-- 固定方向 / 固定aspect ratio / `resizeableActivity=false`に依存するアプリ。
-- car display / Chromebook / PC / VR display で利用され得るアプリ。
-- camera、media、map、game、productivity、form、document editing など window size / orientation / input modality に敏感なアプリ。
-- custom `DisplayMetrics` / `WindowMetrics` assumptions を持つアプリ。
+vdmForceAppUniversalResizableApi flag、owner指定、VIRTUAL_DISPLAY_FLAG_TRUSTED、Display.TYPE_VIRTUALとappのorientation property例外。確認経路にtarget36 gateなし。
 
 ## 検証と未確認
 
 - 関連APIとフラグはAndroid 15タグにも存在するため、タグ差分だけで完全な新規導入と断定しない。投影先ごとの有効化状態と画面・入力の挙動は、OEMや製品実装を分けて確認する必要がある。
+- 製品flag/投影UI・Windows/VR/車載/Chromebookでの実表示は未観測。References節自体は追加runtime変更を意味しない。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
 
-- 関連APIとフラグはAndroid 15タグにも存在するため、タグ差分だけで完全な新規導入と断定しない。投影先ごとの有効化状態と画面・入力の挙動は、OEMや製品実装を分けて確認する必要がある。
-
-<a id="evidence-gaps"></a>
-
-### 不足している根拠
-
-- `android-15.0.0_r36` にも関連 API / aconfig flag が存在するため、AOSP diff だけで導入時点は断定しない。
-- Android 15 product build での feature enablement は device / product config / 実機確認が必要。
-- car / Chromebook / PC / VR の具体挙動は OEM / product implementation と framework evidence を分ける必要がある。
-
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/all/device-form-factors/virtual-device-owner-overrides-common-breaking-changes.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/all/device-form-factors/virtual-device-owner-overrides-common-breaking-changes.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/all/device-form-factors/virtual-device-owner-overrides-common-breaking-changes.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/all/device-form-factors/virtual-device-owner-overrides-common-breaking-changes.md#要約の補足記録)を参照する。
+- 公式説明: [Common breaking changes](https://developer.android.com/about/versions/16/behavior-changes-all#common-breaking)
+- 主レポート: [Common breaking changes 調査レポート](../../../behavior-changes/all/device-form-factors/virtual-device-owner-overrides-common-breaking-changes.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="human-decision-placeholder"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-- 最終優先度:
-- Final severity:
-- 顧客説明の優先度:
-- リリース可否:
-- Required app-side migration:
-- Required QA scope:
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。基礎owner API/WM分岐はr36にも存在する。r4でAndroid16固有のall-apps案内と結びつけるが、API追加時期を単純diffから断定しない。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

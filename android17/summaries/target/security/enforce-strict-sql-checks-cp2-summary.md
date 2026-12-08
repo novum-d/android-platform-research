@@ -1,50 +1,37 @@
-<a id="cp2-での-strict-sql-checks-の強制---1ページ要約"></a>
-
-# CP2での厳格なSQL検証の強制 - 1ページ要約
+# CP2での厳格なSQL検証の強制：要約
 
 ## 結論
 
-Android 17 では、targetSdkVersion 37 以上のアプリが `READ_CONTACTS` permission なしで CP2 `ContactsContract.Data` table を query する場合、strict SQL validation が強制される、と公式文書は説明している。
-
-ContactsProvider の Data query path で、`READ_CONTACTS` なし、flag enabled、ChangeId enabled の caller に対し `SQLiteQueryBuilder#setStrictColumns(true)` と `setStrictGrammar(true)` が設定されることを確認した。
+Android17/target37以上ではREAD_CONTACTS相当の権限がない呼出元の対象Data URI queryにstrict columns/grammar検証が適用される。Contact Picker Sessionから転送されるqueryは別のstrict適用経路を持つ。
 
 - 主分類: TARGET_SDK_37_CONDITIONAL
 - 信頼度: High
 
 ## 必要な対応
 
-- `READ_CONTACTS` なしの `ContactsContract.Data` query を棚卸しする。
-- projection / selection / sort order を provider が許容する column と grammar に絞る。
-- Contact Picker Session URI では custom `selection` / `selectionArgs` を使わない。
+- 権限なしのqueryのprojection/selection/sort orderを正規column/grammarへ限定する。
 
 ## 対象条件
 
-### 適用条件
+- 対象Data/ProfileData URIとlookup経路、呼出元権限、Compat。
+- ManageContactsPermissionHelperによるMANAGE_CONTACTS等のfallbackを含めて権限判定する。
 
-- 主分類: TARGET_SDK_37_CONDITIONAL
-- OS アップデート / 全アプリ: 非該当。ContactsProvider gate は targetSdkVersion 37 以上で有効。
-- targetSdkVersion 37 以上: 該当。`READ_CONTACTS` なしの Data query に strict columns / strict grammar が適用される。
-- その他の必須条件: `READ_CONTACTS` なしで `ContactsContract.Data` table を query し、strict columns / strict grammar と互換性のない query を使う。
-- Compat Change ID: `484953293` (`ENFORCE_STRICT_SQL_CHECKS`)
-- Compat既定状態: `@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)`
-- 信頼度: High
+ENFORCE_STRICT_SQL_CHECKS484953293/@EnabledAfter(BAKLAVA)。canEnforceStrictSqlChecksForQueries→setStrictColumns/Grammar。
 
 ## 検証と未確認
 
-- 2026-08-22の再検証では、実機観測を新規実施していない。
+- 実機provider query/exceptionは未実施。全URIをstrict適用と一般化しない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/security/enforce-strict-sql-checks-cp2.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/security/enforce-strict-sql-checks-cp2.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/security/enforce-strict-sql-checks-cp2.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/security/enforce-strict-sql-checks-cp2.md#要約の補足記録)を参照する。
+- 公式説明: [Enforce strict SQL checks in CP2](https://developer.android.com/about/versions/17/behavior-changes-17#enforce-strict-sql-checks)
+- 主レポート: [CP2での厳格なSQL検証の強制](../../../behavior-changes/target/security/enforce-strict-sql-checks-cp2.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄human-decision"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 人間による判断が必要
-
-判断（Decision）:
-- 未判断
+`android-16.0.0_r4` → `android-17.0.0_r2` を比較した。ChangeIds定義は維持。r2の権限確認はManageContactsPermissionHelper fallbackを使う。Session転送はOR条件なのでREAD_CONTACTS/target37だけで全strict経路を説明しない。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

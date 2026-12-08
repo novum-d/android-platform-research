@@ -1,59 +1,39 @@
-<a id="gpu-syscall-filtering-faq-summary"></a>
-
-<a id="gpuシステムコールの制限-faq-summary"></a>
-
-# GPUシステムコールの制限 - FAQ - 1ページ要約
+# GPUシステムコールの制限: FAQ：要約
 
 ## 結論
 
-GPU syscall filtering FAQ は、targetSdkVersion 36 で有効になる API behavior change ではなく、Pixel Mali production build と OEM opt-in device に関係する platform-level SELinux / IOCTL policy hardening として扱うのが妥当である。
+公式の対象はMali搭載Pixelの製品ビルドと、保護を採用するOEM端末であり、targetSdkVersion 36専用の一般API変更として扱わない。AOSPではIOCTL制限を構成するmacroを確認したが、公開ソースだけで個別Mali製品の実効policyや全例外を確定していない。
 
-現在の公式 `#faq` は、依頼文の診断系 FAQ とは異なり、OEM opt-in、AOSP release default、SoC / OEM の IOCTL list 更新責任、Pixel 6-9 適用、performance、userspace / kernel driver との同期を説明している。SELinux denial、supported graphics APIs、AGI / Streamline、bug filing path は親セクション / Testing 側の記述として確認した。
-
-- 主分類: `OS_UPDATE_ALL_APPS`
+- 主分類: OS_UPDATE_ALL_APPS
 - 信頼度: Medium
 
 ## 必要な対応
 
-- `/dev/mali0` を直接 open / ioctl している native code / SDK / middleware を確認する。
-
-- Pixel 6-9 / Android 16 production build で `avc: denied { ioctl }` を確認する。
-
-- denial の `ioctlcmd`, `scontext`, `tcontext`, `tclass`, package name を記録する。
-
-追加の対応は[主レポートの補足記録](../../../behavior-changes/target/security/gpu-syscall-filtering-faq.md#要約の補足記録)を参照する。
+- `/dev/mali0` を直接 open / ioctl している native code がないか確認する。
+- app / SDK / middleware / anti-cheat / benchmark library が non-public Mali IOCTL に依存していないか確認する。
+- Pixel 6-9 / Android 16 production build で logcat / audit log の SELinux denial を確認する。
 
 ## 対象条件
 
-<a id="applicability-classification"></a>
+- Pixel6-9のMali搭載機、他OEMはhardening採用をopt-in。 公式はPixel Mali製品buildとOEM採用条件。macroのallowed_target引数ではSDK別例外も組めるため、呼出し未確認のままtarget gate不存在を断定しない。
 
-### 適用条件分類
-
-- 主分類: `OS_UPDATE_ALL_APPS`
-- 信頼度: Medium
-
-理由:
-
-- 公式文書は targetSdkVersion gate ではなく Pixel Mali / production build / platform-level policy / OEM opt-in を述べている。
-- Android 16 `system/sepolicy` には `set_xperm_filter(...)` があり、IOCTL command category ごとの allow / neverallow を表現できる。
-- compat framework Change ID は確認できず、targetSdkVersion 36 gate も確認できなかった。
+公式はPixel Mali製品buildとOEM採用条件。macroのallowed_target引数ではSDK別例外も組めるため、呼出し未確認のままtarget gate不存在を断定しない。
 
 ## 検証と未確認
 
 - 具体的なMaliベンダーポリシーとArmのIOCTL分類資料、実機の拒否結果までは確認されていない。公式説明とSELinuxマクロからの推定を、個別端末での適用確認やアプリ障害の証明としない。
+- Mali IOCTL分類値/実製品vendor policy invocation、SELinux denial、性能/driver影響は引き続き未確認。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/security/gpu-syscall-filtering-faq.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/security/gpu-syscall-filtering-faq.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/security/gpu-syscall-filtering-faq.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/security/gpu-syscall-filtering-faq.md#要約の補足記録)を参照する。
+- 公式説明: [FAQ](https://developer.android.com/about/versions/16/behavior-changes-16#faq)
+- 主レポート: [GPUシステムコールの制限: FAQ](../../../behavior-changes/target/security/gpu-syscall-filtering-faq.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="human-decision-placeholder"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-- 所有者の判断: 未判断
-- 優先度: 未判断
-- 深刻度: 未判断
-- リリース可否: 未判断
-- 顧客説明の優先度: 未判断
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。policy macro追加。set_xperm_filterがrestrictedとinstrumentation IOCTLをappdomain向けに制限する。macro存在のみでMali製品policy適用を証明しない。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

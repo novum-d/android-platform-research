@@ -1,0 +1,428 @@
+{
+  "checked_on": "2026-12-08",
+  "reviewed_dependents": [
+    {
+      "path": "android16/app-reports/wireless-camera-companion/investigation-report.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "manifest指定による起動警告抑止はr4の実経路との整合が未確定。互換実行の制御と同じ確度で断定しない。"
+      ]
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-009-adaptive-layouts-large-screen.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-002-improved-bond-loss-handling.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-001-local-network-permission.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-003-new-intents-bond-loss-encryption.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-012-predictive-back.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-014-gpu-syscall-filtering.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-004-companion-device-discovery-timeout.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-005-intent-redirection-hardening.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-013-mediastore-version-lockdown.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-008-art-internal-changes.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-006-safer-intents.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-007-16kb-page-size-compatibility-mode.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "manifest指定による起動警告抑止はr4の実経路との整合が未確定。互換実行の制御と同じ確度で断定しない。"
+      ]
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-014-gpu-syscall-filtering-pm-overview.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-015-fixed-rate-work-scheduling-optimization.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-010-virtual-device-owner-overrides.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-011-edge-to-edge-opt-out.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/investigation-report.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "メモリ制限の現行設定はsystem配置。終了理由のQPR別条件と手動サイズの単位差は主レポートを参照する。",
+        "r2のECH既定モードはENABLED。非対応サーバーへのGREASEと、明示requiredモードを区別する。NSC実装はConscryptへ移管された。"
+      ]
+    },
+    {
+      "path": "android17/app-reports/payment-multi-app-architecture/investigation-report.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "メモリ制限の現行設定はsystem配置。終了理由のQPR別条件と手動サイズの単位差は主レポートを参照する。"
+      ]
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-005-ech-enabled.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "r2のECH既定モードはENABLED。非対応サーバーへのGREASEと、明示requiredモードを区別する。NSC実装はConscryptへ移管された。"
+      ]
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-008-app-memory-limits.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "メモリ制限の現行設定はsystem配置。終了理由のQPR別条件と手動サイズの単位差は主レポートを参照する。"
+      ]
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-007-large-screen-orientation-resizability-aspect-ratio.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-003-bluetoothsocket-rfcomm-read-eof.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-001-local-network-permission.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-010-safer-native-dcl-c.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-002-bluetooth-bond-loss-repairing.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-006-activity-security.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-004-certificate-transparency-default-enabled.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-011-static-final-fields-unmodifiable.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-009-background-audio-hardening.md",
+      "kind": "app",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/version-comparisons/ui-and-device-form-factors.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/version-comparisons/connectivity-and-security.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/version-comparisons/privacy-and-health.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/version-comparisons/core-functionality.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "manifest指定による起動警告抑止はr4の実経路との整合が未確定。互換実行の制御と同じ確度で断定しない。"
+      ]
+    },
+    {
+      "path": "android16/behavior-changes/implementation-examples/migration-or-opt-out-required-for-predictive-back-implementation-examples.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/implementation-examples/fixed-rate-work-scheduling-optimization-implementation-examples.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/implementation-examples/adaptive-layouts-implementation-examples.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/case-guides/ui-and-device-form-factors.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/case-guides/connectivity-and-security.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/case-guides/adaptive-layouts-manifest-api-behavior-guide.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/case-guides/privacy-and-health.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/case-guides/core-functionality.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "manifest指定による起動警告抑止はr4の実経路との整合が未確定。互換実行の制御と同じ確度で断定しない。"
+      ]
+    },
+    {
+      "path": "android16/behavior-changes/all/connectivity/improved-bond-loss-handling-android15-to-16-behavior-comparison.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/target/security/gpu-syscall-filtering-concepts-faq.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-runtime-behavior-comparison.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-dispatcher-animation-guide.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android16/behavior-changes/target/core-functionality/fixed-rate-work-scheduling-optimization-runtime-behavior-comparison.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/behavior-changes/version-comparisons/privacy-and-media.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "r2のECH既定モードはENABLED。非対応サーバーへのGREASEと、明示requiredモードを区別する。NSC実装はConscryptへ移管された。"
+      ]
+    },
+    {
+      "path": "android17/behavior-changes/version-comparisons/latest-documentation-gaps.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "メモリ制限の現行設定はsystem配置。終了理由のQPR別条件と手動サイズの単位差は主レポートを参照する。"
+      ]
+    },
+    {
+      "path": "android17/behavior-changes/version-comparisons/connectivity-and-security.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/behavior-changes/version-comparisons/ui-input-and-device-form-factors.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/behavior-changes/version-comparisons/core-functionality.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "メモリ制限の現行設定はsystem配置。終了理由のQPR別条件と手動サイズの単位差は主レポートを参照する。",
+        "target37のCompatに加え、プロセス種別・DeliQueueの全アプリflag等の条件があるため、旧targetが必ず旧queueになるとは扱わない。"
+      ]
+    },
+    {
+      "path": "android17/behavior-changes/implementation-examples/privacy-and-media.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "r2のECH既定モードはENABLED。非対応サーバーへのGREASEと、明示requiredモードを区別する。NSC実装はConscryptへ移管された。"
+      ]
+    },
+    {
+      "path": "android17/behavior-changes/implementation-examples/connectivity-and-security.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/behavior-changes/implementation-examples/ui-input-and-device-form-factors.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": []
+    },
+    {
+      "path": "android17/behavior-changes/implementation-examples/core-functionality.md",
+      "kind": "companion",
+      "review": "依存する主レポートの訂正との文書整合を確認。アプリ実装・コンパイル・実機未検証。",
+      "specific_notes": [
+        "メモリ制限の現行設定はsystem配置。終了理由のQPR別条件と手動サイズの単位差は主レポートを参照する。",
+        "target37のCompatに加え、プロセス種別・DeliQueueの全アプリflag等の条件があるため、旧targetが必ず旧queueになるとは扱わない。"
+      ]
+    }
+  ],
+  "independent_review": {
+    "reviewed_on": "2026-12-08",
+    "role": "reviewer definition explicitly applied; independent of report author; no repository or checkout mutations",
+    "status": "no_unresolved_findings",
+    "unresolved_findings": [],
+    "resolved_findings": [
+      "Audio headline now separates playback, focus and volume conditions; native alarm requires USAGE_ALARM and either exact-alarm permission.",
+      "Each of 73 reports has concrete baseline, old-target and new-target expected behavior and source context; generic context placeholder removed.",
+      "URI and cleartext conditions explicitly distinguish target38 gate present in Android17 r2 from an OS18-only gate.",
+      "SMS target overall confidence is Medium; confirmed provider-query/gate evidence is separated from unverified broadcast producer.",
+      "16KB compatibility report distinguishes basic execution mechanism from uncertain Manifest warning suppression; overall Medium."
+    ],
+    "coverage": {
+      "primary_reports": 73,
+      "summaries": 73,
+      "ledger_versions": [
+        16,
+        17
+      ],
+      "report_and_summary_hashes_independently_matched": 146,
+      "dependent_manifest_entries": 56,
+      "app_entries": 30,
+      "companion_entries": 26,
+      "report_summary_ledger_classification_confidence_scope_checks": "all 73 pairs passed",
+      "repository_structure_validation": "independently executed with python3 -B; passed"
+    },
+    "independent_source_samples": [
+      "Keystore security_level.rs and utils.rs: limits, system/shared UID conditions, failure branches",
+      "Conscrypt ManifestConfigSource.java: future target gate and UID fallback",
+      "Conscrypt NetworkSecurityConfig.java: CT explicit/local-anchor/parent precedence",
+      "Intent.java: implicit URI grant feature AND compat gates",
+      "MemoryLimiter.java: system config and manual size parsing; 30 bytes versus 30MB",
+      "Connectivity netd.c: profile permission checks and separation of future full-loopback permission",
+      "AudioFlinger Tracks.cpp: target, privilege, override and alarm permission conditions",
+      "TelephonyProvider SmsProvider.java: OTP classification flags/subtypes"
+    ],
+    "provenance_independently_rechecked": [
+      "platform/frameworks/base",
+      "platform/external/conscrypt",
+      "platform/system/security",
+      "platform/packages/modules/Connectivity"
+    ],
+    "dependent_sample_checks": [
+      "RFCOMM first EOF versus already CLOSED IOException",
+      "CT custom trust-anchor exceptions and Conscrypt move",
+      "ECH ENABLED versus explicit required mode",
+      "MemoryLimiter system configuration, exit reason/QPR distinction and explicit size units",
+      "Audio per-API conditions",
+      "16KB warning suppression caveat"
+    ],
+    "limits": [
+      "Independent AOSP source review was sampled, not a second exhaustive source investigation of all 73 topics.",
+      "Official fetched statements and source proposal artifacts were supplied by the research team; no independent full refetch of all official sections.",
+      "No device, build, command-execution examples, or unit-test reruns performed by reviewer.",
+      "Dependent review checked document consistency; app implementation applicability remains unverified.",
+      "Ledger hashes reflect the files read during this review; later mutations require refresh."
+    ]
+  }
+}

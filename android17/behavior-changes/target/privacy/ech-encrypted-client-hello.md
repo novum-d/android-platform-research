@@ -1,6 +1,192 @@
+
+
 # ECH (Encrypted Client Hello) の有効化
 
 ## 結論と対応
+
+Android17/target37以上では、ECH対応network libraryがNSC方針を利用すると、サーバーが対応する場合にECHを交渉し、交渉できない場合はGREASEを用いる。library自体がECH非対応なら、NSCだけでECH/GREASEが追加されるとは扱わない。
+
+- 主分類: TARGET_SDK_37_CONDITIONAL
+- 信頼度: High
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- network library/server/DNS・enterprise inspectionを棚卸しする。
+- 必要ならdomainEncryption modeを明示し、enabledとrequiredの失敗条件を分けて試験する。
+
+### 主な未確認・制約
+
+- 外部network SDKへのpolicy適用と実際のECH negotiationは未検証。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- platform NSC policyを参照するnetwork library、server/DNS対応、domainごとの設定。
+- 419020719のtarget37 gate。NSC明示設定で変更可能。
+- r2の既定modeはENABLED。requiredの明示指定はGREASE/通常fallbackと区別し、利用libraryとDNS/ECH対応を確認する。
+
+### OS更新・targetSdkVersion・Compat条件
+
+Conscrypt NetworkSecurityConfig.ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO419020719、@EnabledAfter(BAKLAVA)。defaultDomainEncryptionMode→ENABLED。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- network library/server/DNS・enterprise inspectionを棚卸しする。
+- 必要ならdomainEncryption modeを明示し、enabledとrequiredの失敗条件を分けて試験する。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-16.0.0_r4` の期待挙動: Android16r4のNSCには今回のdefaultDomainEncryptionMode/ECH policy gateはない。外部library独自のECH実装の有無まで否定しない。
+- 比較先・旧target（36）の期待挙動: Android17/target36は419020719のdefaultが無効でNSCのdomain modeはDISABLED。明示domainEncryption設定と外部library独自動作は別。
+- 比較先・新target（37）の期待挙動: Android17/target37は419020719のdefaultが有効でENABLED。対応library/serverはECH、未対応時はGREASE。明示REQUIREDのfail-closedとは分ける。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 外部network SDKへのpolicy適用と実際のECH negotiationは未検証。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [ECH (Encrypted Client Hello) enabled](https://developer.android.com/about/versions/17/behavior-changes-17#ech-by-default)
+- 検証対象の説明: target37以上ではECHを使用するがnetworking libraryとserverの対応が必要で、未交渉時はGREASEを送る。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/external/conscrypt` / `nsc/src/android/security/net/config/NetworkSecurityConfig.java` — `ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO / defaultDomainEncryptionMode / Builder.getDomainEncryptionMode`。target37既定ENABLEDと、domain/baseの明示設定・親継承でpolicyを決める本体。旧r1のOPPORTUNISTIC/feature flagと対照。
+- `platform/external/conscrypt` / `nsc/src/android/security/net/config/XmlConfigSource.java` — `parseDomainEncryptionMode / parseConfigEntry`。NSCのdomainEncryption modeを読みBuilderへ設定する。target gateそのものではなく明示opt-in/opt-out/required設定の入口。
+- `platform/external/conscrypt` / `nsc/src/android/security/NetworkSecurityPolicy.java` — `DOMAIN_ENCRYPTION_MODE_ENABLED / DOMAIN_ENCRYPTION_MODE_REQUIRED / getDomainEncryptionMode`。enabledはserver対応時ECH、未対応時GREASE、requiredは設定未取得時fail-closedというnetwork library向け契約を確認。
+- `platform/external/conscrypt` / `nsc/src/android/security/net/config/ConfigNetworkSecurityPolicy.java` — `getDomainEncryptionMode`。libraryがhostnameのdomain modeをNSCへ問い合わせるpolicy bridge。policyが各SDKで必ず参照されるという保証ではない。
+- `platform/external/conscrypt` / `nsc/src/android/security/net/config/ApplicationConfig.java` — `getConfigForHostname`。hostnameに最も適合するdomain-configを選び、無該当ならdefault configを返すcaller。base/domain設定の影響範囲を確定する。
+
+### 差分解釈
+
+Android 16側の該当pathを明示diffし、Android 17で追加または更新された条件と比較した。
+
+比較元で確認した挙動: Android16r4のNSCには今回のdefaultDomainEncryptionMode/ECH policy gateはない。外部library独自のECH実装の有無まで否定しない。
+
+Android 17 r1 → r2で再確認した点: NSCがConscryptへ移管。encryptedClientHelloConfiguration feature gate撤去、OPPORTUNISTICからENABLEDへ既定値変更。required modeとopportunistic deprecated互換が追加。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「Conscrypt NetworkSecurityConfig.ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO419020719、@EnabledAfter(BAKLAVA)。defaultDomainEncryptionMode→ENABLED。」であり、分類 `TARGET_SDK_37_CONDITIONAL` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+外部network SDKへのpolicy適用と実際のECH negotiationは未検証。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+Android17/target37以上では、ECH対応network libraryがNSC方針を利用すると、サーバーが対応する場合にECHを交渉し、交渉できない場合はGREASEを用いる。library自体がECH非対応なら、NSCだけでECH/GREASEが追加されるとは扱わない。 信頼度はHigh。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 16 → Android 17
+- 比較元タグ: `android-16.0.0_r4`
+- 比較先タグ: `android-17.0.0_r2`
+- 要約: [ECH (Encrypted Client Hello) の有効化の要約](../../../summaries/target/privacy/ech-encrypted-client-hello-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/external/conscrypt`
+
+- 公式リモートURL: https://android.googlesource.com/platform/external/conscrypt
+- チェックアウト先: `tmp/aosp-checkouts/Conscrypt`
+- 比較元タグ・解決済みコミット: `android-16.0.0_r4` → `771401e90ac8728487b599e5b87e0628ed528ea0`
+- 比較先タグ・解決済みコミット: `android-17.0.0_r2` → `5cf7a620f867e90ff22a5f0c0ec93cccc655e30d`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C tmp/aosp-checkouts/Conscrypt diff --unified=6 android-16.0.0_r4 android-17.0.0_r2 -- nsc/src/android/security/NetworkSecurityPolicy.java
+diff -u /tmp/revalidation17logs/d4f0c85443cf.android-16.0.0_r4.old /tmp/revalidation17logs/d4f0c85443cf.r2
+git -C frameworks-base show android-16.0.0_r4:packages/NetworkSecurityConfig/platform/src/android/security/NetworkSecurityPolicy.java
+diff -u /tmp/revalidation17logs/d4f0c85443cf.android-17.0.0_r1.old /tmp/revalidation17logs/d4f0c85443cf.r2
+git -C frameworks-base show android-17.0.0_r1:packages/NetworkSecurityConfig/platform/src/android/security/NetworkSecurityPolicy.java
+git -C tmp/aosp-checkouts/Conscrypt diff --unified=6 android-16.0.0_r4 android-17.0.0_r2 -- nsc/src/android/security/net/config/NetworkSecurityConfig.java
+diff -u /tmp/revalidation17logs/882901968ba3.android-16.0.0_r4.old /tmp/revalidation17logs/882901968ba3.r2
+git -C frameworks-base show android-16.0.0_r4:packages/NetworkSecurityConfig/platform/src/android/security/net/config/NetworkSecurityConfig.java
+diff -u /tmp/revalidation17logs/882901968ba3.android-17.0.0_r1.old /tmp/revalidation17logs/882901968ba3.r2
+git -C frameworks-base show android-17.0.0_r1:packages/NetworkSecurityConfig/platform/src/android/security/net/config/NetworkSecurityConfig.java
+git -C tmp/aosp-checkouts/Conscrypt diff --unified=6 android-16.0.0_r4 android-17.0.0_r2 -- nsc/src/android/security/net/config/XmlConfigSource.java
+diff -u /tmp/revalidation17logs/580038bb9b47.android-16.0.0_r4.old /tmp/revalidation17logs/580038bb9b47.r2
+git -C frameworks-base show android-16.0.0_r4:packages/NetworkSecurityConfig/platform/src/android/security/net/config/XmlConfigSource.java
+diff -u /tmp/revalidation17logs/580038bb9b47.android-17.0.0_r1.old /tmp/revalidation17logs/580038bb9b47.r2
+git -C frameworks-base show android-17.0.0_r1:packages/NetworkSecurityConfig/platform/src/android/security/net/config/XmlConfigSource.java
+git -C tmp/aosp-checkouts/Conscrypt diff --unified=6 android-16.0.0_r4 android-17.0.0_r2 -- nsc/src/android/security/net/config/ConfigNetworkSecurityPolicy.java
+diff -u /tmp/revalidation17logs/42214b7a9810.android-16.0.0_r4.old /tmp/revalidation17logs/42214b7a9810.r2
+git -C frameworks-base show android-16.0.0_r4:packages/NetworkSecurityConfig/platform/src/android/security/net/config/ConfigNetworkSecurityPolicy.java
+diff -u /tmp/revalidation17logs/42214b7a9810.android-17.0.0_r1.old /tmp/revalidation17logs/42214b7a9810.r2
+git -C frameworks-base show android-17.0.0_r1:packages/NetworkSecurityConfig/platform/src/android/security/net/config/ConfigNetworkSecurityPolicy.java
+git -C tmp/aosp-checkouts/Conscrypt diff --unified=6 android-16.0.0_r4 android-17.0.0_r2 -- nsc/src/android/security/net/config/ApplicationConfig.java
+diff -u /tmp/revalidation17logs/1d76f3d5dc69.android-16.0.0_r4.old /tmp/revalidation17logs/1d76f3d5dc69.r2
+git -C frameworks-base show android-16.0.0_r4:packages/NetworkSecurityConfig/platform/src/android/security/net/config/ApplicationConfig.java
+diff -u /tmp/revalidation17logs/1d76f3d5dc69.android-17.0.0_r1.old /tmp/revalidation17logs/1d76f3d5dc69.r2
+git -C frameworks-base show android-17.0.0_r1:packages/NetworkSecurityConfig/platform/src/android/security/net/config/ApplicationConfig.java
+```
+
+#### `platform/frameworks/base`
+
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: `frameworks-base`
+- 比較元タグ・解決済みコミット: `android-16.0.0_r4` → `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 比較先タグ・解決済みコミット: `android-17.0.0_r2` → `008444ab4b0b846a884dcbe6de97d8d5cd4e7451`
+- 旧比較先タグ・解決済みコミット: `android-17.0.0_r1` → `94b4c163b7dfe5ce3607f7bb8456f9573f7de57d`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C frameworks-base show android-16.0.0_r4:packages/NetworkSecurityConfig/platform/src/android/security/NetworkSecurityPolicy.java
+git -C frameworks-base show android-17.0.0_r1:packages/NetworkSecurityConfig/platform/src/android/security/NetworkSecurityPolicy.java
+git -C frameworks-base show android-16.0.0_r4:packages/NetworkSecurityConfig/platform/src/android/security/net/config/NetworkSecurityConfig.java
+git -C frameworks-base show android-17.0.0_r1:packages/NetworkSecurityConfig/platform/src/android/security/net/config/NetworkSecurityConfig.java
+git -C frameworks-base show android-16.0.0_r4:packages/NetworkSecurityConfig/platform/src/android/security/net/config/XmlConfigSource.java
+git -C frameworks-base show android-17.0.0_r1:packages/NetworkSecurityConfig/platform/src/android/security/net/config/XmlConfigSource.java
+git -C frameworks-base show android-16.0.0_r4:packages/NetworkSecurityConfig/platform/src/android/security/net/config/ConfigNetworkSecurityPolicy.java
+git -C frameworks-base show android-17.0.0_r1:packages/NetworkSecurityConfig/platform/src/android/security/net/config/ConfigNetworkSecurityPolicy.java
+git -C frameworks-base show android-16.0.0_r4:packages/NetworkSecurityConfig/platform/src/android/security/net/config/ApplicationConfig.java
+git -C frameworks-base show android-17.0.0_r1:packages/NetworkSecurityConfig/platform/src/android/security/net/config/ApplicationConfig.java
+```
+
+## 所有者の判断
+
+- この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
+- 人間の判断は [Android 17 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `TARGET_SDK_37_CONDITIONAL` → `TARGET_SDK_37_CONDITIONAL`。信頼度: High → High。
+- 今回の差分解釈: NSCがConscryptへ移管。encryptedClientHelloConfiguration feature gate撤去、OPPORTUNISTICからENABLEDへ既定値変更。required modeとopportunistic deprecated互換が追加。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
 
 Android 17 では、targetSdkVersion 37 以上のアプリに対して Encrypted Client Hello (ECH) の platform support が導入される、と公式文書は説明している。ECH は TLS handshake の Server Name Indication (SNI) を暗号化し、ネットワーク観測者が接続先ドメインを特定しにくくするための privacy 機能である。
 
@@ -11,7 +197,7 @@ AOSP では `NetworkSecurityConfig.defaultDomainEncryptionMode()` が `CompatCha
 - 主分類: TARGET_SDK_37_CONDITIONAL
 - 信頼度: High
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - アプリが使う networking library が ECH をサポートしているか確認する。
 
@@ -20,15 +206,15 @@ AOSP では `NetworkSecurityConfig.defaultDomainEncryptionMode()` が `CompatCha
 - enterprise network、TLS inspection、SNI ベース制御が関係する顧客環境があるか確認する。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 2026-08-22の再検証では、実機観測を新規実施していない。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="分類スナップショットclassification-snapshot"></a>
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - TARGET_SDK_37_CONDITIONAL
@@ -50,7 +236,7 @@ AOSP では `NetworkSecurityConfig.defaultDomainEncryptionMode()` が `CompatCha
 
 <a id="適用条件分類applicability-classification"></a>
 
-### 適用条件分類
+#### 適用条件分類
 
 適用される条件:
 - [ ] targetSdkVersion に関係なく Android 17 の全アプリへ適用
@@ -84,7 +270,7 @@ Compat framework:
 
 <a id="変更内容what-changed"></a>
 
-### 変更内容
+#### 変更内容
 
 公式文書上の変更点:
 - Android 17 は ECH の platform support を導入する。
@@ -102,13 +288,13 @@ AOSP で確認した点:
 - `XmlConfigSource` は `<domainEncryption mode="disabled|enabled|opportunistic">` を parse して builder に反映する。
 - `NetworkSecurityPolicy` に `DOMAIN_ENCRYPTION_MODE_*` 定数と `getDomainEncryptionMode(String)` API surface が追加されている。
 
-#### 適用条件
+##### 適用条件
 
 公式文書と AOSP 根拠 から、Android 17 以上、targetSdkVersion 37 以上、TLS connection、ECH 対応 networking library、ECH 対応 server、`<domainEncryption>` mode が条件となる変更として分類する。
 
 <a id="os-アップデート時の挙動os-update-behavior"></a>
 
-##### OS アップデート時の挙動
+###### OS アップデート時の挙動
 
 - Android 17 にアップデートしただけで適用されるか: No。targetSdkVersion 36 では compat change が デフォルト有効 ではない。
 - targetSdkVersion に依存しない根拠: なし。AOSP は `@EnabledAfter(BAKLAVA)` を使う。
@@ -116,7 +302,7 @@ AOSP で確認した点:
 
 <a id="targetsdkversion-37-以上での挙動targetsdkversion-37-behavior"></a>
 
-##### targetSdkVersion 37 以上での挙動
+###### targetSdkVersion 37 以上での挙動
 
 - targetSdkVersion 37 以上で適用されるか: Yes。`ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO` が `@EnabledAfter(BAKLAVA)` で デフォルト有効。
 - Android 17 以外で targetSdkVersion 37 にした場合の挙動: Android 17 platform の `frameworks-base` 実装に依存する。Android 16 platform には本調査対象の `<domainEncryption>` 実装はない。
@@ -124,7 +310,7 @@ AOSP で確認した点:
 
 <a id="その他の条件other-conditions"></a>
 
-##### その他の条件
+###### その他の条件
 
 - 端末・形態: 公式抜粋では条件なし。
 - permission: 公式抜粋では条件なし。
@@ -132,11 +318,11 @@ AOSP で確認した点:
 - manifest attribute: Network Security Configuration file の指定が関係する可能性がある。
 - component boundary: platform Network Security Configuration、networking library、remote server の三者にまたがる。
 
-### 影響分析
+#### 影響分析
 
 <a id="影響を受けるアプリaffected-apps"></a>
 
-#### 影響を受けるアプリ
+##### 影響を受けるアプリ
 
 影響を受ける可能性があるアプリ:
 - targetSdkVersion 37 以上への更新を予定しているアプリ。
@@ -148,7 +334,7 @@ AOSP で確認した点:
 
 <a id="影響を受けないアプリnon-affected-apps"></a>
 
-#### 影響を受けないアプリ
+##### 影響を受けないアプリ
 
 影響が限定的と考えられるケース:
 - TLS connection を行わないアプリ。
@@ -157,27 +343,27 @@ AOSP で確認した点:
 - `<domainEncryption mode="disabled"/>` で対象 domain の ECH / ECH GREASE を無効化している構成。
 - targetSdkVersion 37 へ上げないアプリ。AOSP gate 上は targetSdkVersion 36 では デフォルト無効。
 
-### 顧客影響
+#### 顧客影響
 
-#### 影響度
+##### 影響度
 
 - 人間による判断が必要
 
 ※ 最終 severity / priority は人間が判断する。このレポートでは確定しない。
 
-#### ビジネス影響
+##### ビジネス影響
 
 - ユーザー影響: SNI が暗号化されることで、ユーザーの接続先ドメインがネットワーク観測者に見えにくくなり privacy が向上する可能性がある。
 - 運用影響: SNI を前提とする enterprise proxy、TLS inspection、domain filtering、traffic monitoring では、接続判定や可観測性の前提が変わる可能性がある。
 - 開発影響: targetSdkVersion 37 更新前に、利用 networking library の ECH 対応状況、server support、Network Security Configuration の `<domainEncryption>` policy を確認する必要がある。
 
-### サービス影響例
+#### サービス影響例
 
 このセクションは、公式文書と AOSP 根拠 から導いた「起こりうる影響例」を記録する。特定サービスで実際に発生確認した事実ではない。
 
 <a id="例1example-1-microsoft-365--salesforce--slack-を使う企業ネットワーク環境"></a>
 
-#### 例1: Microsoft 365 / Salesforce / Slack を使う企業ネットワーク環境
+##### 例1: Microsoft 365 / Salesforce / Slack を使う企業ネットワーク環境
 
 - 具体サービス例: Microsoft 365、Salesforce、Slack などの SaaS を、MDM 管理端末や社内 proxy / TLS inspection 環境から利用する業務アプリ。
 - 影響を受ける実装パターン: ClientHello / SNI を network appliance が観測する前提の TLS inspection / routing / policy enforcement。
@@ -192,7 +378,7 @@ AOSP で確認した点:
 
 <a id="例2example-2-cloudflare-warp--zscaler--netskope-のようなネットワーク保護診断連携"></a>
 
-#### 例2: Cloudflare WARP / Zscaler / Netskope のようなネットワーク保護・診断連携
+##### 例2: Cloudflare WARP / Zscaler / Netskope のようなネットワーク保護・診断連携
 
 - 具体サービス例: Cloudflare WARP、Zscaler Client Connector、Netskope Client、社内 network diagnostics tool。
 - 影響を受ける実装パターン: TLS handshake metadata や SNI を前提に接続先分類・診断を行う実装。
@@ -205,15 +391,15 @@ AOSP で確認した点:
 - 信頼度: Medium
 - 注意: 上記サービスで発生確認した事実ではない。実際の可観測性は library / TLS stack / network path に依存する。
 
-## 対応と検証
+### 対応と検証
 
 <a id="対応候補required-actions"></a>
 
-### 対応候補
+#### 対応候補
 
 <a id="必須対応must"></a>
 
-#### 必須対応
+##### 必須対応
 
 - アプリが使う networking library が ECH をサポートしているか確認する。
 - 接続先 server / CDN / hosting provider が ECH をサポートしているか確認する。
@@ -222,7 +408,7 @@ AOSP で確認した点:
 
 <a id="推奨対応recommended"></a>
 
-#### 対応候補
+##### 対応候補
 
 - Network Security Configuration に `<domainEncryption>` を追加する必要がある domain がないか確認する。
 - ECH を許可したい domain と、互換性理由で一時的に disable したい domain を分ける。
@@ -231,17 +417,17 @@ AOSP で確認した点:
 
 <a id="任意対応optional"></a>
 
-#### 任意対応
+##### 任意対応
 
 - packet capture / TLS handshake logging が可能な検証環境で、ECH enabled / disabled の差分を観測する。
 
 <a id="検証方法verification-method"></a>
 
-### 検証方法
+#### 検証方法
 
 <a id="検証マトリクスmatrix"></a>
 
-#### 検証マトリクス
+##### 検証マトリクス
 
 | 端末 OS | targetSdkVersion | Compat flag | 期待される挙動 |
 | --- | --- | --- | --- |
@@ -253,7 +439,7 @@ AOSP で確認した点:
 
 <a id="手順steps"></a>
 
-#### 手順
+##### 手順
 
 - targetSdk変更: test app を targetSdkVersion 36 と 37 で build し、Android 17 上で同じ endpoint へ TLS connection を行う。
 - compat framework command: `adb am compat enable|disable ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO <package>`、または Change ID `419020719` を使って切り替える。
@@ -261,13 +447,13 @@ AOSP で確認した点:
 - 再現手順: TLS handshake、connection success / failure、server support、network observer 上の SNI visibility、GREASE extension の有無を比較する。
 - 期待結果: targetSdkVersion 37 かつ ECH 対応 library / server では ECH が active になる。ECH negotiated 不可の場合は ECH GREASE が送信される。targetSdkVersion 36 では デフォルト無効。
 
-## 調査の根拠
+### 調査の根拠
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 <a id="原文statement"></a>
 
-#### 原文
+##### 原文
 
 ページタイトル:
 - Behavior changes: Apps targeting Android 17 or higher
@@ -289,7 +475,7 @@ AOSP で確認した点:
 
 <a id="解釈interpretation"></a>
 
-#### 解釈
+##### 解釈
 
 この変更は、targetSdkVersion 37 以上のアプリにおける TLS 接続の privacy behavior を変更する。従来の TLS handshake では SNI により接続先ドメインが観測され得るが、ECH は SNI を含む ClientHello の機微情報を暗号化し、接続先ドメインの露出を減らす。
 
@@ -297,9 +483,9 @@ AOSP で確認した点:
 
 <a id="aosp-調査aosp-investigation"></a>
 
-### AOSP 調査
+#### AOSP 調査
 
-#### チェックアウト状態
+##### チェックアウト状態
 
 根拠利用前に確認したコマンド:
 
@@ -320,7 +506,7 @@ git -C frameworks-base tag --list 'android-17*'
 
 <a id="関連ファイルrelated-files"></a>
 
-#### 関連ファイル
+##### 関連ファイル
 
 - `packages/NetworkSecurityConfig/platform/src/android/security/net/config/NetworkSecurityConfig.java`
 - `packages/NetworkSecurityConfig/platform/src/android/security/net/config/XmlConfigSource.java`
@@ -334,7 +520,7 @@ git -C frameworks-base tag --list 'android-17*'
 
 <a id="確認したソース文脈source-context-reviewed"></a>
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 | ファイル / シンボル | Android 16 baseline | Android 17 behavior | 関連性 |
 | --- | --- | --- | --- |
@@ -351,7 +537,7 @@ git -C frameworks-base tag --list 'android-17*'
 
 <a id="差分解釈diff-interpretation"></a>
 
-#### 差分解釈
+##### 差分解釈
 
 | 観測した diff | 解釈 | Behavior Change との関連 | 信頼度 |
 | --- | --- | --- | --- |
@@ -369,7 +555,7 @@ git -C frameworks-base tag --list 'android-17*'
 
 <a id="事実evidence"></a>
 
-#### 事実
+##### 事実
 
 事実:
 - 公式 Behavior Change 文書は、Android 17 が ECH platform support を導入すると述べている。
@@ -404,7 +590,7 @@ git -C frameworks-base tag --list 'android-17*'
 
 <a id="適用ゲート根拠applicability-gate-evidence"></a>
 
-#### 適用ゲート根拠
+##### 適用ゲート根拠
 
 - targetSdkVersion ゲート: `@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)`。targetSdkVersion 37 以上で デフォルト有効。
 - CompatChanges.isChangeEnabled / ChangeId: `CompatChanges.isChangeEnabled(ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO)`、Change ID `419020719L`。
@@ -429,7 +615,7 @@ git -C frameworks-base tag --list 'android-17*'
 
 <a id="結論conclusion"></a>
 
-### 結論
+#### 結論
 
 公式文書は、Android 17 で targetSdkVersion 37 以上のアプリに ECH support が導入され、TLS connection の SNI 露出を減らすと説明している。実際の効果は、networking library、server support、Network Security Configuration の `<domainEncryption>` mode に依存する。
 
@@ -442,15 +628,15 @@ AOSP では `ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO = 419020719L` が `@EnabledAf
 - 顧客連絡の優先度: 人間による判断が必要
 - 次に必要な人間の判断: ECH による enterprise network / TLS inspection 影響をどの優先度で顧客へ案内するかを判断する。
 
-## 調査情報と参照
+### 調査情報と参照
 
 <a id="基本情報metadata"></a>
 
-### 基本情報
+#### 基本情報
 
 <a id="調査対象-android-バージョンandroid-versions"></a>
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-16.0.0_r4
@@ -468,7 +654,7 @@ AOSP では `ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO = 419020719L` が `@EnabledAf
 
 <a id="behavior-change-文書"></a>
 
-#### 挙動変更の公式文書
+##### 挙動変更の公式文書
 
 文書:
 https://developer.android.com/about/versions/17/behavior-changes-17
@@ -486,29 +672,29 @@ ECH (Encrypted Client Hello) enabled
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 2026-06-18
 
 <a id="信頼度confidence"></a>
 
-#### 信頼度
+##### 信頼度
 
 - High
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date-1"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 17 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps / target: 2026-08-14 UTC。
@@ -517,10 +703,10 @@ ECH (Encrypted Client Hello) enabled
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -534,7 +720,7 @@ ECH (Encrypted Client Hello) enabled
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 16 / 17 の最新通常リリースタグが `android-16.0.0_r4` / `android-17.0.0_r1` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -543,7 +729,7 @@ ECH (Encrypted Client Hello) enabled
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-16.0.0_r4` と `android-17.0.0_r1` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -551,36 +737,36 @@ ECH (Encrypted Client Hello) enabled
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android17/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 17 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/target/privacy/ech-encrypted-client-hello-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
-### 対象
+#### 対象
 
 Android 17 Behavior Change
 
@@ -598,7 +784,7 @@ Android 17 Behavior Change
 
 <a id="早見マトリクス"></a>
 
-### 早見表
+#### 早見表
 
 | シナリオ | 影響 |
 | --- | --- |
@@ -608,7 +794,7 @@ Android 17 Behavior Change
 
 <a id="テストマトリクス"></a>
 
-### 検証の比較表
+#### 検証の比較表
 
 | 端末 OS | targetSdkVersion | 期待挙動 |
 | --- | --- | --- |
@@ -616,7 +802,7 @@ Android 17 Behavior Change
 | Android 17 | 36 | compat change が デフォルト無効 のため、default domain encryption mode は disabled。 |
 | Android 17 | 37 | default domain encryption mode が opportunistic になり、条件を満たす TLS connection で ECH / GREASE が使われ得る。 |
 
-### 顧客向け説明
+#### 顧客向け説明
 
 Android 17 では、targetSdkVersion 37 以上のアプリで TLS 接続時に ECH が使われる可能性があります。ECH は SNI を暗号化し、ネットワーク上の観測者がアプリの接続先ドメインを特定しにくくする privacy 機能です。ただし、実際に ECH が有効になるには、アプリの networking library と接続先 server の両方が ECH をサポートしている必要があります。
 
@@ -624,7 +810,7 @@ Android 17 では、targetSdkVersion 37 以上のアプリで TLS 接続時に E
 
 <a id="根拠evidence"></a>
 
-### 根拠
+#### 根拠
 
 - 公式ドキュメント: https://developer.android.com/about/versions/17/behavior-changes-17
 - Network Security Configuration: https://developer.android.com/privacy-and-security/security-config#domainEncryption
@@ -636,9 +822,11 @@ Android 17 では、targetSdkVersion 37 以上のアプリで TLS 接続時に E
 - 差分解釈: `ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO` の追加は changed condition / gate、`defaultDomainEncryptionMode()` は changed default、`XmlConfigSource` の `<domainEncryption>` parser は added behavior、`NetworkSecurityPolicy` API は supporting API surface addition。
 - ゲート結論: Android 17 上で targetSdkVersion 37 以上、かつ TLS connection / ECH 対応 library / ECH 対応 server / config 条件を満たす場合に ECH または ECH GREASE が使われ得る。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 17 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](ech-encrypted-client-hello.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

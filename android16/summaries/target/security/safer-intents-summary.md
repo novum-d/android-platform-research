@@ -1,72 +1,39 @@
-<a id="safer-intents---one-page-summary"></a>
-
-<a id="intentの安全性強化---one-page-summary"></a>
-
-# Intentの安全性強化 - 1ページ要約
+# Intentの安全性強化：要約
 
 ## 結論
 
-Android 16 の Safer Intents は、receiving app が manifest で opt-in することで、cross-app incoming intents をより厳格に検証する security feature。`android:intentMatchingFlags="enforceIntentFilter"` を指定した component では、explicit intent が target component の intent filter と一致する必要があり、action が null の intent は原則 match しない。
+受信アプリがmanifest intentMatchingFlagsで厳格matchingへopt-inし、明示Intentもfilter/action整合を求める。 主要matching関数はr36にも存在し該当差分なし。r4でもreceiver manifest flagを使うopt-inとresolver除去/warningの直接対応を再確認した。
 
-Android 16 初期時点では opt-in 方式のため、既存アプリ破壊リスクは限定される。ただし公式文書は、将来 release で strict intent resolution を default にする roadmap を示している。
-
+- 主分類: OPT_IN_ONLY
 - 信頼度: High
 
 ## 必要な対応
 
-- exported components と外部 app から届く intents を棚卸しする。
-- opt-in 前に partner integration と blocked intent log を検証する。
-- 互換性が必要な component は `android:intentMatchingFlags="none"` で除外する。
-- null action を許容する必要がある場合だけ `allowNullAction` を使う。
-- 将来 default enforcement に備え、送信側 intent が受信側 filter と一致するよう修正する。
+- exported components の intent filters と、外部 app から届く explicit intents を棚卸しする。
+- `android:intentMatchingFlags="enforceIntentFilter"` を application-level で入れる前に、partner app / SDK / launcher / notification / shortcut 連携を検証する。
+- 互換性が必要な component は component-level `none` で一時的に除外する。
 
 ## 対象条件
 
-<a id="applicability"></a>
+- Android16、複数アプリ間、明示opt-inしたアプリ/component。 enableIntentMatchingFlags feature flag+component enforceIntentFilter。same-app、system/root、filter無しはskip、component noneは抑止。enforce pathにtarget36 gateなし。
 
-### 適用条件
-
-- 適用分類: `OPT_IN_ONLY`
-- Practical conditions:
-  - Android 16 以上
-  - `enable_intent_matching_flags` feature flag が有効
-  - receiving app / component が `android:intentMatchingFlags` で `enforceIntentFilter` に opt-in
-  - cross-app intent resolution が発生
-  - explicit intent が target component の filter と一致しない、または action が null
-- Caveat:
-  - AOSP の enforcement path では明示的な targetSdkVersion 36 gate は確認できなかった。
-  - `targetSdkVersion 36 化だけ` ではなく `manifest opt-in` が実質的な impact 条件。
-
-<a id="customer-impact"></a>
-
-### 顧客への影響
-
-Android 16 へ OS update しただけ、または targetSdkVersion 36 にしただけでは、通常 Safer Intents の runtime impact は発生しない。影響が出るのは、receiving app が Safer Intents に opt-in し、外部 app から filter に一致しない explicit intent や action なし intent を受ける場合。
-
-注意対象:
-
-- exported activity / receiver / service を持つ
-- partner app / SDK / launcher / shortcut / notification / broadcast sender と連携する
-- deep link / app link / custom action / cross-app IPC を使う
-- action なし intent を受ける互換実装がある
-- application-level enforcement と component-level override を混在させる
+enableIntentMatchingFlags feature flag+component enforceIntentFilter。same-app、system/root、filter無しはskip、component noneは抑止。enforce pathにtarget36 gateなし。
 
 ## 検証と未確認
 
 - 対象SDK 35での明示的有効化と将来の既定強制適用については、原調査の実装解釈・計画に関する推論を含む。実機・CTS・SDKツールで確認済みの結果とは区別する。
+- target35のmanifest設定保存と製品SDK/tooling、実機のpartner連携は未実施。API35以前の別AppCompat matching経路やStrictMode telemetryを新規opt-inの実blockと混同しない。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/security/safer-intents.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/security/safer-intents.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/security/safer-intents.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/security/safer-intents.md#要約の補足記録)を参照する。
+- 公式説明: [Safer Intents](https://developer.android.com/about/versions/16/behavior-changes-16#safer-intents)
+- 主レポート: [Intentの安全性強化](../../../behavior-changes/target/security/safer-intents.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="human-decision-placeholder"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-- 最終優先度: TBD by human
-- Final severity: TBD by human
-- Release readiness impact: TBD by human
-- 顧客説明の優先度: TBD by human
-- Owner decision / next action: TBD by human
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。主要matching関数はr36にも存在し該当差分なし。r4でもreceiver manifest flagを使うopt-inとresolver除去/warningの直接対応を再確認した。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

@@ -1,66 +1,39 @@
-<a id="adapting-to-varying-oem-implementations---1ページ要約"></a>
-
-# ボンド喪失処理におけるOEM実装差への対応 - 1ページ要約
+# ボンド喪失処理におけるOEM実装差への対応 調査レポート：要約
 
 ## 結論
 
-この項目は、新 intent の追加そのものではなく、`ACTION_KEY_MISSING` が届く端末と届かない端末の両方に対応する必要がある点を扱う。AOSP path では `ACTION_KEY_MISSING` 後に ACL link が切断され bond information は保持されるが、OEM により broadcast されない場合は Android 15 と同様の fallback が必要。
+ACTION_KEY_MISSINGが来る場合はlink切断/ボンド保持、来ないOEMでは従来のbond loss処理を継続する。 条件変更と通知/API追加。r36のBR/EDR incoming pairingにあったボンド削除・ペアリング継続と、r4の非暗号化bond済み検出→key missing→切断を再比較した。LE経路の前提をBR/EDRから一般化しない。
 
-- 主分類: `OS_UPDATE_ALL_APPS`
+- 主分類: OS_UPDATE_ALL_APPS
 - 信頼度: Medium
 
 ## 必要な対応
 
-- 必須対応候補: bonded Bluetooth device を扱う場合、`ACTION_KEY_MISSING` あり / なしの両方を state machine に入れる。
-- 対応候補: `ACTION_ENCRYPTION_CHANGE` の successful encryption を bond restored signal として扱う。
-- 不要: Bluetooth bonding / reconnect flow を持たないアプリ。
+- `ACTION_KEY_MISSING` を受信した場合は bond loss の primary signal とし、ユーザーに remote device 側の bond / range / re-pairing 状態確認を促す。
+- `ACTION_KEY_MISSING` 後の自動 reconnect は、remote device が system と bonded ではない可能性を考慮して抑制または user confirmation を挟む。
+- `ACTION_KEY_MISSING` が来ない端末では、従来の `ACTION_BOND_STATE_CHANGED`、ACL disconnect、connection failure、app protocol error による bond loss detection を使い続ける。
 
 ## 対象条件
 
-### 適用条件
+- Android16のBluetooth remote bond loss時。OEMごとに実装/送信が異なる。 確認したnative/RemoteDevices経路にtarget36 gateはない。BLUETOOTH_CONNECT、bond済み状態、Bluetooth flags、IOP例外とSettings flagは別条件。
 
-- 主分類: `OS_UPDATE_ALL_APPS`
-- OS アップデート / 全アプリ: Conditional。Android 16 Bluetooth stack 側に `ACTION_KEY_MISSING` path があるが、Bluetooth bonded device と該当 event handling があるアプリに限られる。
-- targetSdkVersion 36 以上: runtime gate としては未確認。API 36 public constants を正式利用するための開発条件。
-- その他の必須条件: bonded Bluetooth device、remote bond loss、receiver / permission、OEM が `ACTION_KEY_MISSING` を broadcast するかどうか。
-- Compat Change ID: 該当なし
-- Compat既定状態: 該当なし
-
-### 顧客影響
-
-- 影響あり: bonded Bluetooth device の reconnect / re-pairing / forget flow を持つアプリ。
-- 要確認: `ACTION_BOND_STATE_CHANGED`、ACL disconnect、connection failure のみに依存しているアプリ。
-- 影響なし: Bluetooth bonding を扱わないアプリ。
-
-### 影響対象
-
-- bonded Bluetooth device を扱うアプリ
-- BLE / Classic Bluetooth peripheral と reconnect するアプリ
-- `ACTION_BOND_STATE_CHANGED` のみに依存するアプリ
-- `ACTION_ACL_CONNECTED` / `ACTION_ACL_DISCONNECTED` に依存するアプリ
-- `ACTION_KEY_MISSING` / `ACTION_ENCRYPTION_CHANGE` を使うアプリ
-- remote bond loss を user guidance / re-pairing flow に反映するアプリ
-- OEM device 差を吸収する必要がある Bluetooth アプリ
+確認したnative/RemoteDevices経路にtarget36 gateはない。BLUETOOTH_CONNECT、bond済み状態、Bluetooth flags、IOP例外とSettings flagは別条件。
 
 ## 検証と未確認
 
 - 公式文書の対象SDKに関する表現と、確認したAOSP経路に対象SDKゲートがないことの関係には解釈を含む。通知・切断・ボンド保持の順序はOEMやBluetooth実装に依存し、AOSPと同一とは限らない。
+- OEMのボンド削除・UI・モジュール配信状態と、flagged reason/count APIの製品SDK/flag状態は実機未確認。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/connectivity/adapting-to-varying-oem-implementations-bond-loss.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/connectivity/adapting-to-varying-oem-implementations-bond-loss.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/connectivity/adapting-to-varying-oem-implementations-bond-loss.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/connectivity/adapting-to-varying-oem-implementations-bond-loss.md#要約の補足記録)を参照する。
+- 公式説明: [Adapting to varying OEM implementations](https://developer.android.com/about/versions/16/behavior-changes-16#bond-loss-oem-impletations)
+- 主レポート: [ボンド喪失処理におけるOEM実装差への対応 調査レポート](../../../behavior-changes/target/connectivity/adapting-to-varying-oem-implementations-bond-loss.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 未判断
-
-判断:
-- Human decision required
-
-補足:
-- 複数 OEM / chipset の検証要否と顧客説明の優先度は人間が判断する。
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。条件変更と通知/API追加。r36のBR/EDR incoming pairingにあったボンド削除・ペアリング継続と、r4の非暗号化bond済み検出→key missing→切断を再比較した。LE経路の前提をBR/EDRから一般化しない。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

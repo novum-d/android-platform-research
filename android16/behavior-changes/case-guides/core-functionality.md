@@ -2,6 +2,12 @@
 
 # Android 16の基本機能 - ケース別対応手順
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。
+
+- manifest指定による起動警告抑止はr4の実経路との整合が未確定。互換実行の制御と同じ確度で断定しない。
+
 ## 位置づけ
 
 このファイルは Android 16 の core functionality 変更をケース別に実装・検証へ落とす companion guide である。
@@ -84,11 +90,11 @@ Examples: [Implementation examples](../implementation-examples/fixed-rate-work-s
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
-| Ordered broadcast 未使用 | 順序依存なし | 対応不要 | receiver inventory |
+| broadcastのprocess間priority依存なし | ordered/unorderedを含め依存を棚卸し済み | 該当する順序依存対応は不要 | receiver/送信API/ordered flagのinventory |
 | Same process 内のみ | receiver が同一 process | priority を維持可能だが依存を文書化 | high-to-low order |
-| Same app / different process | `android:process` が異なる | cross-process order を削除し明示的 IPC へ移行 | receiver 順を変えても成立 |
+| Same app / different process | `android:process` が異なる | 公式指針に従いpriority依存を除去。ordered逐次経路とは分離して検証 | receiver 順を変えても成立 |
 | Different apps / SDK receiver | cross-app priority 依存 | service / provider / AIDL / queue 等へ移行 | install order / process state |
-| `abortBroadcast()` / result mutation | priority 順を前提に後続を制御 | same process に閉じるか protocol 化 | abort / result propagation |
+| `abortBroadcast()` / result mutation | priority 順を前提に後続を制御 | ordered逐次経路のresult/abortを別確認。unordered側gateから破綻を断定しない | abort / result propagation |
 | System priority 値を使用 | app が high / low system boundary を指定 | app range 内へ修正 | priority clamp |
 
 <a id="art-internal-changes"></a>

@@ -62,3 +62,5 @@ android17/templates/one-page-summary-template.md
 
 結論・対応候補・対象条件・信頼度と未確認を先に確認する。詳細な根拠と検証条件は主レポート、
 最初の判断材料は要約から読む。[共通書式](../../docs/workflow/REPORT_FORMAT.md)に従い、書式更新と技術的な再検証は区別する。
+
+- [全項目の技術的再検証（2026-12-08）](../analysis/REVALIDATION_2026-12-08.md)

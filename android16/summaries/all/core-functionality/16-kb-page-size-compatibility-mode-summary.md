@@ -1,74 +1,39 @@
-<a id="16-kb-page-size-compatibility-mode---1ページ要約one-page-summary"></a>
-
-# 16 KBページサイズの互換モード - 1ページ要約
+# 16 KBページサイズの互換モード 調査レポート：要約
 
 ## 結論
 
-Android 16 は、16 KB page-size device 上で 4 KB page-size 前提の一部アプリを動かす compatibility mode を提供する。対象は主に native library / JNI / third-party `.so` を含むアプリで、targetSdkVersion 36 化ではなく OS / device / native alignment 条件で発生する。
+Android 16の16KB端末では、4KB向けnative libraryを持つ一部アプリに互換モードが用意され、targetSdkVersion 36化だけが適用条件ではない。manifestでのモード制御は確認したが、公式が説明するmanifestだけでの起動警告抑止はr4の実制御経路から直接裏付けられず、実機検証を要する。
 
-- 主分類: `OS_UPDATE_ALL_APPS`
-- 信頼度: High
+- 主分類: OS_UPDATE_ALL_APPS
+- 信頼度: Medium
 
 ## 必要な対応
 
 - 必須対応: APK / AAB 内 native library の 16 KB alignment を確認する。
 - 対応候補: third-party native SDK を 16 KB 対応版へ更新する。
 - 対応候補: Android 16 SDK で compile し、必要に応じて `android:pageSizeCompat="enabled"` を一時 mitigation として使う。
-- 対応候補: compatibility mode と full 16 KB aligned build の startup / performance / crash 差を比較する。
-- 不要: native code を含まないアプリは通常の regression test で十分。
 
 ## 対象条件
 
-<a id="適用条件applicability"></a>
+- Android16以降、16KBページ構成と4KB整列アプリの組合せ。 16KBページ構成・native alignment・appCompatOption16kb flag・package設定。確認経路にtarget36 gateはない。
 
-### 適用条件
-
-- 主分類: `OS_UPDATE_ALL_APPS`
-- Android 16 OS update: Conditional Yes。16 KB page-size device かつ 4 KB-aligned native library / ELF 条件を満たす場合に影響し得る。
-- targetSdkVersion 36 以上: No。本件の主要 gate ではない。
-- その他の必須条件（Other required conditions）: native `.so` / JNI / third-party native SDK を含み、16 KB alignment に対応していないこと。4 KB page-size device では app launch compat mode は不要。
-- Compat Change ID: 確認できない。
-- Compat既定状態: N/A。AOSP aconfig flag `app_compat_option_16kb` / system properties / manifest / settings override が関係する。
-
-<a id="顧客影響customer-impact"></a>
-
-### 顧客影響
-
-- 影響あり / 要確認。
-- Java / Kotlin only で native code がないアプリは低リスク。
-- native dependencies を持つアプリは、16 KB device で warning dialog、compat mode、startup / linker / native crash を確認する必要がある。
-- `android:pageSizeCompat` は一時 mitigation として使えるが、長期的には 16 KB aligned build が必要。
-
-<a id="影響対象who-is-affected"></a>
-
-### 影響対象
-
-- native code / JNI を含むアプリ。
-- NDK / `.so` / third-party native SDK を含むアプリ。
-- game engine、rendering engine、media engine、ML runtime、database、crypto、compression、custom native loader を使うアプリ。
-- 16 KB page-size device に配布されるアプリ。
-- `android:pageSizeCompat` で warning dialog 抑止を検討するアプリ。
-- 16 KB alignment 済みか未確認の native dependency を持つアプリ。
+16KBページ構成・native alignment・appCompatOption16kb flag・package設定。確認経路にtarget36 gateはない。
 
 ## 検証と未確認
 
+- 公式文書のmanifest指定による警告抑止と、16r4のPackageSetting/getPageSizeCompatWarningMessage経路の対応を確定できていない。互換実行機構と警告抑止例外の信頼度を分ける。
+- 公式とPageSizeMismatchDialogコメントはmanifest指定による警告抑止を説明するが、r4のScanPackageUtilsはmanifestとalignment flagsをORし、PackageSetting.getPageSizeCompatWarningMessageの明示抑止はsettings overrideのみ。PMS/AppWarningsにもmanifest専用抑止は見当たらず、コードの実条件と文書説明の整合は未確認。
 - 当初調査はbionicへの呼出し元までの確認で、platform/bionic内部の詳細は公式説明と呼出し箇所を根拠としている。端末ごとの16 KB採用状況とSettings画面は個別確認が必要と記録されている。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/all/core-functionality/16-kb-page-size-compatibility-mode.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/all/core-functionality/16-kb-page-size-compatibility-mode.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/all/core-functionality/16-kb-page-size-compatibility-mode.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/all/core-functionality/16-kb-page-size-compatibility-mode.md#要約の補足記録)を参照する。
+- 公式説明: [16 KB page size compatibility mode](https://developer.android.com/about/versions/16/behavior-changes-all#16-kb-compatibility-mode)
+- 主レポート: [16 KBページサイズの互換モード 調査レポート](../../../behavior-changes/all/core-functionality/16-kb-page-size-compatibility-mode.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄human-decision"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- Critical / High / Medium / Low
-
-判断（Decision）:
-- Explain / Monitor / Ignore / Further investigation required
-
-補足:
-- 最終優先度、顧客通知要否、release readiness は repository owner が判断する。
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。条件変更・診断情報追加。baselineにも準備実装があり、r4ではupdate時再評価、alignment結果、manifest disable時の抽出禁止が拡張される。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

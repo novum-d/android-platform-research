@@ -7,7 +7,7 @@
 ## バージョンスコープ
 
 - 比較元: `android-16.0.0_r4` / targetSdkVersion 36
-- 対象: `android-17.0.0_r1` / targetSdkVersion 37
+- 対象: `android-17.0.0_r2` / targetSdkVersion 37
 - 機械可読な正本: [research-scope.json](research-scope.json)
 
 ## 読む順番
@@ -35,9 +35,9 @@
 - Android 17 overview: https://developer.android.com/about/versions/17
 
 注意:
-- Android 17 の公式 Behavior Change 文書と `android-17.0.0_r1` release tag は公開済み。
+- Android 17 の公式 Behavior Change 文書と `android-17.0.0_r2` release tag は公開済み。
 - 公式一覧は更新されるため、比較一覧の確認日と未収録項目を併記する。
-- AOSP evidence should use explicit tag comparisons from `android-16.0.0_r4` to `android-17.0.0_r1`.
+- AOSP evidence should use explicit tag comparisons from `android-16.0.0_r4` to `android-17.0.0_r2`.
 
 ## 計画とバックログ
 

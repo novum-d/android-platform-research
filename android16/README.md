@@ -8,7 +8,7 @@
 - 比較元: `android-15.0.0_r36`
 - 比較先: `android-16.0.0_r4`
 
-この組み合わせは、2026-08-23 に [AOSP `platform/frameworks/base` の公式 refs](https://android.googlesource.com/platform/frameworks/base/+refs) で確認した Android 15 / 16 の最新通常リリースタグである。新規調査と既存調査の更新開始時には、ルート `AGENTS.md` の tag freshness rule に従って再確認する。
+この組み合わせは、2026-12-08 に [AOSP `platform/frameworks/base` の公式 refs](https://android.googlesource.com/platform/frameworks/base/+refs) で確認した Android 15 / 16 の最新通常リリースタグである。新規調査と既存調査の更新開始時には、ルート `AGENTS.md` の tag freshness rule に従って再確認する。
 
 既存レポートのメタデータは、そのレポートで実際に検証したタグを示す。最新タグで再検証するまでは機械的に書き換えない。
 
@@ -79,3 +79,5 @@ Android 17 調査ではこのディレクトリを上書きしない。
 
 結論・対応候補・対象条件・信頼度と未確認を先に確認する。詳細な根拠と検証条件は主レポート、
 最初の判断材料は要約から読む。[共通書式](../docs/workflow/REPORT_FORMAT.md)に従い、書式更新と技術的な再検証は区別する。
+
+- [全項目の技術的再検証（2026-12-08）](analysis/REVALIDATION_2026-12-08.md)

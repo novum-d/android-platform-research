@@ -2,10 +2,13 @@
 
 # BC-004: CTのデフォルト有効化
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。 主レポートは`android-16.0.0_r4` → `android-17.0.0_r2`で再検証した。以下に記載した当初のアプリ調査タグ・調査日は保持し、今回はその条件訂正を反映した。
 
 ## 結論と対応
 
-- HTTPS 接続失敗。
+- 実効NSCがCTを要求し、証明書チェーンが要件を満たさない場合のHTTPS接続失敗。user/@raw trust-anchorの既定CT無効化と明示CT設定を分ける。
 
 ### 最初に確認する対応候補
 
@@ -25,7 +28,7 @@
 ## アプリ影響
 
 想定される影響:
-- HTTPS 接続失敗。
+- 実効NSCがCTを要求し、証明書チェーンが要件を満たさない場合のHTTPS接続失敗。user/@raw trust-anchorの既定CT無効化と明示CT設定を分ける。
 - ログイン、クラウド同期、サポート表示、ファームウェア情報取得の失敗。
 
 ユーザー影響:
@@ -56,7 +59,7 @@
 - certificate pinning。
 
 アプリが該当する可能性:
-- Conditional。HTTPS 通信がある場合は該当。
+- Conditional。platform TLS/HTTPSの実効NSCがCTを要求する場合に、証明書チェーンの適合を確認する。
 
 判断理由:
 - カメラ連携アプリでもクラウド API、サポート情報、利用規約、ファームウェア情報など HTTPS 通信を行う可能性が高い。
@@ -107,7 +110,7 @@ Confidence の根拠:
 ## AOSP 調査
 
 関連ファイル:
-- `packages/NetworkSecurityConfig/platform/src/android/security/net/config/NetworkSecurityConfig.java`
+- 現行r2: `platform/external/conscrypt` の `nsc/src/android/security/net/config/NetworkSecurityConfig.java`。旧r1はframeworks-baseの`packages/NetworkSecurityConfig/platform/src/`配下。移管を挙動の削除と扱わない。
 - `NetworkSecurityTrustManager.java`
 - `RootTrustManager.java`
 - `XmlConfigSource.java`
@@ -138,7 +141,7 @@ Confidence の根拠:
 - production endpoint は問題ない可能性が高いが、staging、private PKI、device-local HTTPS、pinning では要確認。
 
 仮説:
-- 対象アプリが private CA、自己署名、local HTTPS endpoint、古い証明書チェーンを利用している場合、targetSdkVersion 37 更新時に接続影響が出る可能性。
+- private CA・自己署名・local HTTPSは設定別に確認する。user/@raw trust-anchorの既定CT無効化があり、独自CAという理由だけで接続失敗とは判断しない。明示CT有効化の優先順も確認する。
 
 結論:
 - 通信先棚卸しと Android 17 / targetSdkVersion 37 接続テストが必要。

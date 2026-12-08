@@ -6,6 +6,149 @@
 
 ## 結論と対応
 
+公式はAndroid 16でプロセスをまたぐ受信順を優先度で保証しないと説明しており、順序依存を外す対応候補は維持する。AOSPでは動的登録receiverの優先度補正とunorderedの優先度付き配送制約は確認したが、LIMIT_PRIORITY_SCOPEがordered broadcastの逐次配送を直接変更するという既存説明は訂正する。
+
+- 主分類: OS_UPDATE_ALL_APPS
+- 信頼度: Medium
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- broadcast receiver priority を process 間 coordination の仕組みとして使っている箇所を棚卸しする。
+- 同一 app の複数 process receiver、別 app receiver、SDK / plugin receiver が同じ intent を処理している場合、delivery order への依存を削除する。
+- 初期化順序や依存順序が必要な場合は、bound service、ContentProvider、AIDL / Messenger、明示的 intent service、WorkManager chain、app-internal queue、shared storage + lock などに移行する。
+
+### 主な未確認・制約
+
+- 当初調査では、Manifestに宣言したreceiverの優先度補正を、動的登録receiverと同じ処理として直接確認できていない。Change IDはAOSPで確認したが、公式一覧への掲載と一般的な切替手段は未確認としている。
+- ordered broadcastのプロセス間順序変化とmanifest receiver値clampは、確認したChange ID経路だけでは直接証明できない。既存High寄りの説明をMediumへ限定する提案。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16上、複数process間の受信順に依存するordered broadcast等。 371307720/371309185は@ChangeId、target36 default annotationなし。動的登録のclampを確認。officialのcross-process優先度非保証とAOSPの直接確認範囲を分離。
+
+### OS更新・targetSdkVersion・Compat条件
+
+371307720/371309185は@ChangeId、target36 default annotationなし。動的登録のclampを確認。officialのcross-process優先度非保証とAOSPの直接確認範囲を分離。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- broadcast receiver priority を process 間 coordination の仕組みとして使っている箇所を棚卸しする。
+- 同一 app の複数 process receiver、別 app receiver、SDK / plugin receiver が同じ intent を処理している場合、delivery order への依存を削除する。
+- 初期化順序や依存順序が必要な場合は、bound service、ContentProvider、AIDL / Messenger、明示的 intent service、WorkManager chain、app-internal queue、shared storage + lock などに移行する。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android 15 r36ではordered=trueのreceiverは先行receiverの終了を逐次待つ。非orderedの優先度付き配送ではlimitPriorityScopeの無効時に優先度グループ間の全体待機が残る。動的登録receiverの優先度補正もrestrictPriorityValuesフラグで回避できる旧経路がある。
+- 比較先・旧target（35）の期待挙動: Android 16 r4／targetSdkVersion 35でも動的登録receiverの非system優先度補正と、非orderedの優先度付き配送に対するChange ID判定を使う。一方ordered=trueは逐次待機のままであり、LIMIT_PRIORITY_SCOPEだけでordered配送順の変更を直接証明したとは言えない。公式のプロセス間順序非保証と実装確認範囲を分ける。
+- 比較先・新target（36）の期待挙動: Android 16 r4／targetSdkVersion 36でも35と同じ。確認した371307720／371309185にtarget36での既定切替指定はない。orderedの具体的なプロセス間順序・Manifest receiverの値補正は、確認済みの動的登録・非ordered経路から一般化しない。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 当初調査では、Manifestに宣言したreceiverの優先度補正を、動的登録receiverと同じ処理として直接確認できていない。Change IDはAOSPで確認したが、公式一覧への掲載と一般的な切替手段は未確認としている。
+- ordered broadcastのプロセス間順序変化とmanifest receiver値clampは、確認したChange ID経路だけでは直接証明できない。既存High寄りの説明をMediumへ限定する提案。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [Ordered broadcast priority scope no longer global](https://developer.android.com/about/versions/16/behavior-changes-all#ordered-broadcast-priority)
+- 検証対象の説明: 異なるプロセス間のbroadcast priorityによる順序は保証されず、優先度は同一プロセス内で尊重される。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/frameworks/base` / `services/core/java/com/android/server/am/BroadcastRecord.java` — `LIMIT_PRIORITY_SCOPE|calculateBlockedUntilBeyondCount|if \(ordered\)|blockedUntilBeyondCount\[i\] = i`。重要:LIMIT_PRIORITY_SCOPEはunordered else分岐。ordered分岐は従来の逐次待機を保持。
+- `platform/frameworks/base` / `services/core/java/com/android/server/am/BroadcastFilter.java` — `RESTRICT_PRIORITY_VALUES|calculateAdjustedPriority|SYSTEM_HIGH_PRIORITY - 1|SYSTEM_LOW_PRIORITY \+ 1`。context-registered receiverの非core UID優先度clamp。
+- `platform/frameworks/base` / `services/core/java/com/android/server/am/BroadcastQueueImpl.java` — `getReceiverPriority|isPrioritized`。modern broadcast queue側の実配送。priority scopeの機能とordered serializationを同一視しない。
+
+### 差分解釈
+
+条件変更の範囲を訂正。r36→r4でlimitPriorityScope/restrictPriorityValues rollout flagが外れるが、371307720の適用箇所はunorderedの優先度付き配送であり、ordered=trueの逐次待機を消すdiffではない。
+
+比較元で確認した挙動: Android 15 r36ではordered=trueのreceiverは先行receiverの終了を逐次待つ。非orderedの優先度付き配送ではlimitPriorityScopeの無効時に優先度グループ間の全体待機が残る。動的登録receiverの優先度補正もrestrictPriorityValuesフラグで回避できる旧経路がある。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「371307720/371309185は@ChangeId、target36 default annotationなし。動的登録のclampを確認。officialのcross-process優先度非保証とAOSPの直接確認範囲を分離。」であり、分類 `OS_UPDATE_ALL_APPS` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+当初調査では、Manifestに宣言したreceiverの優先度補正を、動的登録receiverと同じ処理として直接確認できていない。Change IDはAOSPで確認したが、公式一覧への掲載と一般的な切替手段は未確認としている。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+公式はAndroid 16でプロセスをまたぐ受信順を優先度で保証しないと説明しており、順序依存を外す対応候補は維持する。AOSPでは動的登録receiverの優先度補正とunorderedの優先度付き配送制約は確認したが、LIMIT_PRIORITY_SCOPEがordered broadcastの逐次配送を直接変更するという既存説明は訂正する。 信頼度はMedium。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [順序付きブロードキャストの優先度をプロセス内に限定 - 調査レポートの要約](../../../summaries/all/core-functionality/ordered-broadcast-priority-scope-no-longer-global-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/frameworks/base`
+
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: `frameworks-base`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/am/BroadcastRecord.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/am/BroadcastFilter.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/am/BroadcastQueueImpl.java
+```
+
+## 所有者の判断
+
+最終優先度:
+- Critical / High / Medium / Low
+
+判断（Decision）:
+- Explain / Monitor / Ignore / Further investigation required
+
+補足:
+- 最終優先度、顧客通知要否、release readiness は repository owner が判断する。
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `OS_UPDATE_ALL_APPS` → `OS_UPDATE_ALL_APPS`。信頼度: Medium-High → Medium。
+- 今回の差分解釈: 条件変更の範囲を訂正。r36→r4でlimitPriorityScope/restrictPriorityValues rollout flagが外れるが、371307720の適用箇所はunorderedの優先度付き配送であり、ordered=trueの逐次待機を消すdiffではない。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 Android 16 では、ordered broadcast / priority 付き broadcast receiver の priority scope が global ではなくなる。`android:priority` や `IntentFilter#setPriority()` による priority は、同一 application process 内では順序制御として扱われるが、別 process / 別 app をまたぐ delivery order は保証されない。
 
 この変更は Android 16 の all apps 変更であり、targetSdkVersion 36 への更新だけで発生する変更ではない。targetSdkVersion 35 のまま Android 16 端末で動くアプリでも、broadcast receiver priority を使って process 間の初期化順序、依存順序、result extras、abort などを制御している場合は影響し得る。
@@ -15,7 +158,7 @@ Android 16 では、ordered broadcast / priority 付き broadcast receiver の p
 - 主分類: `OS_UPDATE_ALL_APPS`
 - 信頼度: Medium-High
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - broadcast receiver priority を process 間 coordination の仕組みとして使っている箇所を棚卸しする。
 
@@ -24,15 +167,15 @@ Android 16 では、ordered broadcast / priority 付き broadcast receiver の p
 - 初期化順序や依存順序が必要な場合は、bound service、ContentProvider、AIDL / Messenger、明示的 intent service、WorkManager chain、app-internal queue、shared storage + lock などに移行する。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 当初調査では、Manifestに宣言したreceiverの優先度補正を、動的登録receiverと同じ処理として直接確認できていない。Change IDはAOSPで確認したが、公式一覧への掲載と一般的な切替手段は未確認としている。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="分類スナップショットclassification-snapshot"></a>
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - `OS_UPDATE_ALL_APPS`
@@ -48,7 +191,7 @@ Android 16 では、ordered broadcast / priority 付き broadcast receiver の p
 
 <a id="適用条件分類applicability-classification"></a>
 
-### 適用条件分類
+#### 適用条件分類
 
 適用される条件:
 - [x] OS update / all apps on Android 16 regardless of targetSdkVersion
@@ -87,9 +230,9 @@ Compat framework:
 
 <a id="変更内容what-changed"></a>
 
-### 変更内容
+#### 変更内容
 
-#### 変更点
+##### 変更点
 
 - Android 16 の `BroadcastRecord` は `LIMIT_PRIORITY_SCOPE` ChangeId を持ち、priority values の影響範囲を process level に限定する。
 - Android 15 では `Flags.limitPriorityScope()` が無効な場合、priority tranche ごとに前の tranche の receiver 完了を待つ旧 global priority blocking が残っていた。Android 16 ではこの fallback が削除され、`PlatformCompat` の change state に基づく process-scoped logic が常に使われる。
@@ -99,11 +242,11 @@ Compat framework:
 
 <a id="適用条件applicability"></a>
 
-#### 適用条件
+##### 適用条件
 
 <a id="os-アップデート時の挙動os-update-behavior"></a>
 
-##### OS アップデート時の挙動
+###### OS アップデート時の挙動
 
 - Android 16 にアップデートしただけで適用されるか: Yes。公式 all apps ページの変更であり、AOSP の該当実装にも targetSdkVersion 36 gate は見つからない。
 - targetSdkVersion に依存しない根拠: `BroadcastRecord.calculateBlockedUntilBeyondCount()` と `BroadcastFilter.calculateAdjustedPriority()` は receiver の `ApplicationInfo` を使って `PlatformCompat` ChangeId を確認するが、API 36 以上を条件にする annotation や targetSdkVersion 判定は確認できない。
@@ -111,7 +254,7 @@ Compat framework:
 
 <a id="targetsdkversion-36-以上での挙動targetsdkversion-36-behavior"></a>
 
-##### targetSdkVersion 36 以上での挙動
+###### targetSdkVersion 36 以上での挙動
 
 - targetSdkVersion 36 以上で適用されるか: targetSdkVersion 36 は必要条件ではない。
 - Android 16 / targetSdkVersion 35 と Android 16 / targetSdkVersion 36 の差: AOSP evidence 上、この項目では差を確認できない。
@@ -119,7 +262,7 @@ Compat framework:
 
 <a id="その他の条件other-conditions"></a>
 
-##### その他の条件
+###### その他の条件
 
 - API usage: `Context#sendOrderedBroadcast()`、manifest receiver `android:priority`、runtime receiver `IntentFilter#setPriority()`。
 - Process condition: 同一 process 内の priority ordering は維持されると公式文書は説明する。別 process / 別 app / 同一 app の別 process をまたぐ priority order は保証されない。
@@ -127,11 +270,11 @@ Compat framework:
 
 <a id="期待挙動マトリクスexpected-behavior-matrix"></a>
 
-### 期待挙動の比較
+#### 期待挙動の比較
 
 <a id="os--targetsdkversion-matrix"></a>
 
-#### OS・targetSdkVersionによる比較
+##### OS・targetSdkVersionによる比較
 
 | OS / targetSdkVersion | 期待挙動 | 顧客説明 |
 | --- | --- | --- |
@@ -141,7 +284,7 @@ Compat framework:
 
 <a id="required-scenario-matrix"></a>
 
-#### 確認が必要なシナリオの比較
+##### 確認が必要なシナリオの比較
 
 | 条件 | Android 16 期待挙動 | 補足 |
 | --- | --- | --- |
@@ -169,7 +312,7 @@ Compat framework:
 
 <a id="影響対象who-is-affected"></a>
 
-### 影響対象
+#### 影響対象
 
 - ordered broadcast を送信するアプリ。
 - ordered broadcast を受信するアプリ。
@@ -195,7 +338,7 @@ Compat framework:
 
 <a id="顧客向け説明customer-facing-explanation"></a>
 
-### 顧客向け説明
+#### 顧客向け説明
 
 Android 16 では、broadcast receiver priority は global な順序制御として扱えなくなります。`android:priority` や `IntentFilter#setPriority()` による順序は同じ application process 内では意味を持ちますが、別 process や別アプリをまたぐ delivery order は保証されません。
 
@@ -203,11 +346,11 @@ Android 16 では、broadcast receiver priority は global な順序制御とし
 
 process 間の順序制御や依存関係は、broadcast priority ではなく、明示的な IPC、service、ContentProvider、WorkManager、app-internal queue などで表現してください。
 
-## 対応と検証
+### 対応と検証
 
 <a id="推奨対応recommended-action-candidates"></a>
 
-### 対応候補
+#### 対応候補
 
 - broadcast receiver priority を process 間 coordination の仕組みとして使っている箇所を棚卸しする。
 - 同一 app の複数 process receiver、別 app receiver、SDK / plugin receiver が同じ intent を処理している場合、delivery order への依存を削除する。
@@ -218,7 +361,7 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 
 <a id="テスト観点test-guidance"></a>
 
-### テスト観点
+#### テスト観点
 
 - Android 15 端末上の targetSdkVersion 35。
 - Android 16 端末上の targetSdkVersion 35。
@@ -246,21 +389,21 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 
 <a id="未確認点リスクopen-questions--residual-risk"></a>
 
-### 未確認点・リスク
+#### 未確認点・リスク
 
 - manifest-declared receiver の `android:priority` について、公式文書は priority clamping を述べているが、今回確認した `frameworks-base` 経路では context-registered receiver と同じ単純な `SYSTEM_*` 境界 clamp は直接確認できなかった。manifest receiver については process-scope 変更の evidence はあるが、priority value clamp は追加調査余地がある。
 - `LIMIT_PRIORITY_SCOPE` / `RESTRICT_PRIORITY_VALUES` は AOSP `@ChangeId` として確認できるが、Android 16 compat framework 公式一覧では検索確認できなかった。app developer が一般的な compat toggle として扱えるとは判断しない。
 - `abortBroadcast()` / result extras の影響は、アプリがどの broadcast をどの receiver 配置で使っているかに依存する。特定アプリの migration 判断には実機または integration test が必要である。
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="公式ドキュメント確認original-documentation"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 <a id="原文statement"></a>
 
-#### 原文
+##### 原文
 
 公式文書では、Android 16 について以下を説明している。
 
@@ -275,17 +418,17 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 
 <a id="解釈interpretation"></a>
 
-#### 解釈
+##### 解釈
 
 この項目は targetSdkVersion 36 化の挙動変更ではなく、Android 16 OS 側の broadcast delivery / priority handling 変更である。`android:priority` / `IntentFilter#setPriority()` 自体は API として残るが、それを process 境界をまたいだ global ordering の仕組みとして使う前提は Android 16 では成立しない。
 
 <a id="aosp-調査aosp-investigation"></a>
 
-### AOSP 調査
+#### AOSP 調査
 
 <a id="関連ファイルrelated-files"></a>
 
-#### 関連ファイル
+##### 関連ファイル
 
 - `frameworks-base/core/java/android/content/IntentFilter.java`
 - `frameworks-base/core/java/android/content/pm/PackageParser.java`
@@ -303,7 +446,7 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 
 <a id="aosp-checkout-hygiene"></a>
 
-#### AOSPチェックアウトの状態確認
+##### AOSPチェックアウトの状態確認
 
 確認結果:
 - `git -C frameworks-base status --short`: clean
@@ -314,7 +457,7 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 
 <a id="確認したソース文脈source-context-reviewed"></a>
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 | ファイル / シンボル | Android 15 の基準挙動（baseline） | Android 16 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
@@ -338,7 +481,7 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 
 <a id="差分解釈diff-interpretation"></a>
 
-#### 差分解釈
+##### 差分解釈
 
 | 確認した差分 | 解釈 | Behavior Change との関係 | 信頼度 |
 | --- | --- | --- | --- |
@@ -358,11 +501,11 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 
 <a id="facts--observations--hypotheses--conclusions"></a>
 
-### 事実・観察・仮説・調査上の結論
+#### 事実・観察・仮説・調査上の結論
 
 <a id="facts"></a>
 
-#### 事実
+##### 事実
 
 - 公式文書は Android 16 all apps 変更として、broadcast priority が process 境界をまたぐ delivery order を保証しなくなると説明している。
 - `IntentFilter.SYSTEM_HIGH_PRIORITY` は 1000、`SYSTEM_LOW_PRIORITY` は -1000 である。
@@ -377,7 +520,7 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 
 <a id="observations"></a>
 
-#### 観察
+##### 観察
 
 - Android 16 の変更は targetSdkVersion 36 gate ではなく、all apps 向けの platform behavior change と見るのが妥当である。
 - 同一 process 内では receiver list / process queue の中で priority order が意味を持つが、別 process では `blockedUntilBeyondCount = -1` により priority tranche が global blocking を作らない。
@@ -388,7 +531,7 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 
 <a id="hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - manifest-declared receiver の priority clamp は、AOSP の別 module / PackageManager policy / platform compat state で補完されている可能性がある。ただし、`frameworks-base` の reviewed path では context-registered receiver ほど直接的な証拠は得られていない。
 - Android 16 で cross-process delivery order が非保証になる主な実害は、receiver 実行順の揺らぎそのものよりも、priority を coordination primitive として使っていた初期化順、result extras、abort、依存更新の前提が崩れることにある。
@@ -396,7 +539,7 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 
 <a id="conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - この変更の primary classification は `OS_UPDATE_ALL_APPS` である。
 - Android 16 では、broadcast receiver priority を process 境界をまたいだ global ordering mechanism として使ってはいけない。
@@ -404,15 +547,15 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 - 同一 process 内の receiver ordering は維持される前提で扱えるが、同一 app の別 process、別 app、別 uid では priority order を保証しない設計に変更する必要がある。
 - process 間協調は broadcast priority ではなく、明示的な IPC / service / provider / queue / WorkManager などに移行するべきである。
 
-## 調査情報と参照
+### 調査情報と参照
 
 <a id="基本情報metadata"></a>
 
-### 基本情報
+#### 基本情報
 
 <a id="調査対象-android-バージョンandroid-versions"></a>
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-15.0.0_r36
@@ -430,7 +573,7 @@ process 間の順序制御や依存関係は、broadcast priority ではなく�
 
 <a id="behavior-change-文書behavior-change-source"></a>
 
-#### Behavior Change 文書
+##### Behavior Change 文書
 
 文書:
 - https://developer.android.com/about/versions/16/behavior-changes-all#ordered-broadcast-priority
@@ -446,13 +589,13 @@ Page:
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 2026-07-05
 
 <a id="信頼度confidence"></a>
 
-#### 信頼度
+##### 信頼度
 
 - Medium-High
 
@@ -462,7 +605,7 @@ Page:
 - AOSP `BroadcastFilter` 差分で context-registered receiver の priority clamp が Android 16 で feature flag なしに適用されることを確認した。
 - manifest-declared receiver の priority は `PackageParser` / `ComponentResolver` で parse / sort される経路を確認したが、`SYSTEM_HIGH_PRIORITY` / `SYSTEM_LOW_PRIORITY` 境界への単純な clamp は context-registered receiver ほど直接的な実装根拠を確認できなかった。この点は Facts / Observations で分けて記録する。
 
-## 所有者の判断
+### 所有者の判断
 
 <a id="human-decision"></a>
 
@@ -476,19 +619,19 @@ Page:
 補足:
 - 最終優先度、顧客通知要否、release readiness は repository owner が判断する。
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date-1"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -497,10 +640,10 @@ Page:
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -514,7 +657,7 @@ Page:
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -523,7 +666,7 @@ Page:
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -531,38 +674,38 @@ Page:
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision-1"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/all/core-functionality/ordered-broadcast-priority-scope-no-longer-global-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
 <a id="対象target"></a>
 
-### 対象
+#### 対象
 
 Android 16 Behavior Change:
 - Ordered broadcast priority scope no longer global
@@ -577,7 +720,7 @@ Android 16 Behavior Change:
 
 <a id="早見マトリクスat-a-glance-matrix"></a>
 
-### 早見表
+#### 早見表
 
 | シナリオ | 影響 |
 | --- | --- |
@@ -592,7 +735,7 @@ Android 16 Behavior Change:
 
 <a id="テストマトリクスtest-matrix"></a>
 
-### 検証の比較表
+#### 検証の比較表
 
 | 端末 OS（Device OS） | targetSdkVersion | 期待挙動 |
 | --- | --- | --- |
@@ -616,7 +759,7 @@ Android 16 Behavior Change:
 
 <a id="顧客向け説明explanation-for-customers"></a>
 
-### 顧客向け説明
+#### 顧客向け説明
 
 Android 16 へ OS アップデートすると、broadcast receiver priority は別 process / 別 app をまたぐ順序保証として使えなくなります。これは targetSdkVersion 36 に上げた時だけの変更ではなく、targetSdkVersion 35 のままでも Android 16 端末上では影響し得ます。
 
@@ -624,7 +767,7 @@ Android 16 へ OS アップデートすると、broadcast receiver priority は�
 
 <a id="根拠evidence"></a>
 
-### 根拠
+#### 根拠
 
 - 公式文書: https://developer.android.com/about/versions/16/behavior-changes-all#ordered-broadcast-priority
 - AOSP files:
@@ -648,9 +791,11 @@ Android 16 へ OS アップデートすると、broadcast receiver priority は�
 - Caveat:
   - manifest-declared receiver の priority value clamp は、今回確認した範囲では context-registered receiver ほど直接的な実装根拠を確認できなかった。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](ordered-broadcast-priority-scope-no-longer-global.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

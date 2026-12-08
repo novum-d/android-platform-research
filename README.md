@@ -19,6 +19,8 @@
 
 バージョンごとの読み進め方、対象 tag、targetSdkVersion、テンプレート、分類ルールは、各 `android<version>/` 配下に置きます。ルート README には、特定 Android バージョン専用の作業手順を書きません。
 
+[Android 16・17の技術的再検証記録（2026-12-08）](docs/records/ANDROID_TECHNICAL_REVALIDATION_2026-12-08.md)に、今回の確認範囲と各版の結果をまとめています。
+
 ## 調査の基本形
 
 調査は必ず公式 Behavior Change 文書から始めます。

@@ -2,6 +2,12 @@
 
 # Android 15 → 16の基本機能の挙動比較
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。
+
+- manifest指定による起動警告抑止はr4の実経路との整合が未確定。互換実行の制御と同じ確度で断定しない。
+
 ## 先に結論
 
 Core functionality では、Android 16 への OS update だけで変わる項目が多い。
@@ -101,8 +107,8 @@ Android 16 target36: t1,t2,t3をmiss -> resume -> run(latest相当を最大1回)
 
 | 観点 | Android 15 | Android 16 |
 | --- | --- | --- |
-| System behavior | receiver priority が別 process / 別 app を含む global order として働き得る | priority order は同一 application process 内に限定。process 間順序は非保証 |
-| App signal | high priority receiver が先に result / abort を変更する前提 | 別 process receiver の到着順が入れ替わり得る |
+| System behavior | receiver priority が別 process / 別 app を含む global order として働き得る | 公式はprocess間priority依存を避けると説明。r4のLIMIT_PRIORITY_SCOPEはunordered枝、ordered=trueの逐次処理は残る |
+| App signal | high priority receiver が先に result / abort を変更する前提 | ordered/unorderedと同一/別processを分けて記録。未観測の入替えを断言しない |
 | 対応 | cross-process 順序依存を検出 | service、provider、AIDL、queue など明示的 protocol へ移行 |
 
 <a id="art-internal-changes"></a>
@@ -146,7 +152,7 @@ Android 15 tag にも staging code があるため、「コードが完全にな
 | Abandoned job | generic timeout | abandoned reason | target 35 と同じ |
 | Important while foreground | legacy flag path | no-op | target 35 と同じ |
 | Fixed-rate | legacy catch-up | legacy catch-up | catch-up 最大1回 |
-| Ordered broadcast | cross-process global order が働き得る | process間非保証 | target 35 と同じ |
+| Broadcast priority | process間priority依存があるか確認 | 公式は依存を避けると案内。unordered scopeとordered逐次処理を分ける | target 35と同じ条件を確認 |
 | ART | module version依存 | platform / module更新 | target 35 と同じ |
 | 16 KB compat | staging / product依存 | 公開compat mode | target 35 と同じ |
 
@@ -157,7 +163,8 @@ Android 15 tag にも staging code があるため、「コードが完全にな
 | C1 | 同一 long-running job | topからbackgroundへ | exemption経路を記録 | quota stop / pending | 未実施 |
 | C2 | `jobFinished()`漏れ | timeout | generic timeout | abandoned reason | 未実施 |
 | C3 | 同一 fixed-rate task | process freeze / resume | 複数catch-up | target36で最大1回 | 未実施 |
-| C4 | 別process receivers | ordered broadcast | priority順になり得る | 順序非保証 | 未実施 |
+| C4a | 別process receivers | unordered broadcast | priorityに応じた制約を確認 | LIMIT_PRIORITY_SCOPEの経路を確認 | 未実施 |
+| C4b | 別process receivers | ordered broadcast | 逐次配信/result/abortを確認 | 逐次処理は残る。公式の順序非依存指針と分離 | 未実施 |
 | C5 | 同一 APK / `.so` | 16 KB device起動 | product依存 | compat mode / warning | 未実施 |
 
 <a id="evidence--human-decision"></a>

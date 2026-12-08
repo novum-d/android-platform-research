@@ -2,6 +2,12 @@
 
 # Android 17 プライバシーとメディア 対応例
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。
+
+- r2のECH既定モードはENABLED。非対応サーバーへのGREASEと、明示requiredモードを区別する。NSC実装はConscryptへ移管された。
+
 ## 位置づけ
 
 このファイルは、Android 17のprivacy / media変更をアプリ実装、設定、試験へ落とす
@@ -269,7 +275,7 @@ media playback foreground service:
 service開始は明示的なuser playback actionと結び付け、開始後すぐにmedia notificationを表示する。
 alarm、receiver、background taskから無条件に再生を再開しない。
 target 37でbackgroundからaudio APIを使う場合、foreground serviceの宣言・起動だけでは十分とは
-限らず、主レポートにあるWIU capabilityまたはexact alarm + `USAGE_ALARM`条件も確認する。
+限らず、主レポートのAPI別条件（WIU能力、AppOps、nativeのUSAGE_ALARMかつexact-alarm権限、BT/特権例外等）を確認する。
 exact alarm exceptionは、background audio全般の回避策として利用しない。
 
 ## 検証マトリクス

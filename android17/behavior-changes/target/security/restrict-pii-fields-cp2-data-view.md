@@ -4,6 +4,165 @@
 
 ## 結論と対応
 
+Android17/target37以上のCP2 Data viewではraw-contactのPII関連column参照が制限される。全連絡先PIIが消える変更とせず、許可projectionとRawContacts URI等の正式経路を分ける。
+
+- 主分類: TARGET_SDK_37_CONDITIONAL
+- 信頼度: High
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- Data queryのprojectionを棚卸しし、不要PII columnを削除する。
+- 必要なraw-contact情報は正式URIと必要権限を使う。
+
+### 主な未確認・制約
+
+- OEM/provider flag配布状態と実queryの観測は未検証。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- restrictPiiDataUriColumns flag、calling UIDのtarget37 Compat、Data projection。
+- READ_CONTACTSの有無とは別のPII projection gate。
+
+### OS更新・targetSdkVersion・Compat条件
+
+RESTRICT_DATA_URI_COLUMNS437318646/@EnabledAfter(BAKLAVA)。isDataProjectionRestricted→sDataProjectionMapRestricted。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- Data queryのprojectionを棚卸しし、不要PII columnを削除する。
+- 必要なraw-contact情報は正式URIと必要権限を使う。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-16.0.0_r4` の期待挙動: Android16r4にも437318646の定義はあるがtarget36ではdefault無効。制限機構が17で初めて存在したとは主張せず、target/flagごとのprojection選択を比較する。
+- 比較先・旧target（36）の期待挙動: Android17/target36は437318646のdefault無効で通常のData projectionを使う。手動Compat overrideは別条件。
+- 比較先・新target（37）の期待挙動: Android17/target37はflag＋437318646有効でrestricted Data projectionへ切り替える。READ_CONTACTSの有無だけで回避されるgateではなく、全連絡先PII削除でもない。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- OEM/provider flag配布状態と実queryの観測は未検証。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [Restrict PII fields in CP2 data view](https://developer.android.com/about/versions/17/behavior-changes-17#restrict-pii-fields-cp2-data-view)
+- 検証対象の説明: CP2 Data viewのACCOUNT_NAME/ACCOUNT_TYPE/ACCOUNT_TYPE_AND_DATA_SETをtarget37以上で制限する。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/packages/providers/ContactsProvider` / `src/com/android/providers/contacts/ChangeIds.java` — `RESTRICT_DATA_URI_COLUMNS`。437318646/@EnabledAfter(BAKLAVA)を確認。16r4にも定義があるため、17でclass/IDが初追加とは説明しない。
+- `platform/packages/providers/ContactsProvider` / `src/com/android/providers/contacts/ContactsProvider2.java` — `isDataProjectionRestricted / setTablesAndProjectionMapForData / sRawContactColumnsRestricted / sDataProjectionMapRestricted`。target37 Compatとfeature flagでData projectionを切り替える。残すraw-contact columnと一般の連絡先data全体を区別する本体。
+
+### 差分解釈
+
+Android 16側の該当pathを明示diffし、Android 17で追加または更新された条件と比較した。
+
+比較元で確認した挙動: Android16r4にも437318646の定義はあるがtarget36ではdefault無効。制限機構が17で初めて存在したとは主張せず、target/flagごとのprojection選択を比較する。
+
+Android 17 r1 → r2で再確認した点: Compat定義とrestricted projection切替は維持。r2はProjectionMap builderに再構成されるがsRawContactColumnsRestrictedの許可columnとsDataProjectionMapRestrictedの役割は同じ。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「RESTRICT_DATA_URI_COLUMNS437318646/@EnabledAfter(BAKLAVA)。isDataProjectionRestricted→sDataProjectionMapRestricted。」であり、分類 `TARGET_SDK_37_CONDITIONAL` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+OEM/provider flag配布状態と実queryの観測は未検証。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+Android17/target37以上のCP2 Data viewではraw-contactのPII関連column参照が制限される。全連絡先PIIが消える変更とせず、許可projectionとRawContacts URI等の正式経路を分ける。 信頼度はHigh。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 16 → Android 17
+- 比較元タグ: `android-16.0.0_r4`
+- 比較先タグ: `android-17.0.0_r2`
+- 要約: [CP2データビューの個人識別情報（PII）フィールドの制限の要約](../../../summaries/target/security/restrict-pii-fields-cp2-data-view-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/packages/providers/ContactsProvider`
+
+- 公式リモートURL: https://android.googlesource.com/platform/packages/providers/ContactsProvider
+- チェックアウト先: `tmp/aosp-checkouts/ContactsProvider`
+- 比較元タグ・解決済みコミット: `android-16.0.0_r4` → `5821e66694f1075d15e48f9a7d073bddd7b34aa8`
+- 比較先タグ・解決済みコミット: `android-17.0.0_r2` → `c0988b545c9fd3f920f1c6b1204a5fe613b0292e`
+- 旧比較先タグ・解決済みコミット: `android-17.0.0_r1` → `3788ede92ad2ab5f69d7d5da740c1e449980949c`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C tmp/aosp-checkouts/ContactsProvider diff --unified=6 android-16.0.0_r4 android-17.0.0_r2 -- src/com/android/providers/contacts/ChangeIds.java
+git -C tmp/aosp-checkouts/ContactsProvider diff --unified=6 android-17.0.0_r1 android-17.0.0_r2 -- src/com/android/providers/contacts/ChangeIds.java
+git -C tmp/aosp-checkouts/ContactsProvider diff --unified=6 android-16.0.0_r4 android-17.0.0_r2 -- src/com/android/providers/contacts/ContactsProvider2.java
+git -C tmp/aosp-checkouts/ContactsProvider diff --unified=6 android-17.0.0_r1 android-17.0.0_r2 -- src/com/android/providers/contacts/ContactsProvider2.java
+```
+
+#### `platform/frameworks/base`
+
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: `frameworks-base`
+- 比較元タグ・解決済みコミット: `android-16.0.0_r4` → `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 比較先タグ・解決済みコミット: `android-17.0.0_r2` → `008444ab4b0b846a884dcbe6de97d8d5cd4e7451`
+- 旧比較先タグ・解決済みコミット: `android-17.0.0_r1` → `94b4c163b7dfe5ce3607f7bb8456f9573f7de57d`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C frameworks-base diff --unified=6 android-16.0.0_r4 android-17.0.0_r2 -- core/java/android/provider/ContactsPickerSessionContract.java
+git -C frameworks-base diff --unified=6 android-17.0.0_r1 android-17.0.0_r2 -- core/java/android/provider/ContactsPickerSessionContract.java
+git -C frameworks-base diff --unified=6 android-16.0.0_r4 android-17.0.0_r2 -- core/api/current.txt
+git -C frameworks-base diff --unified=6 android-17.0.0_r1 android-17.0.0_r2 -- core/api/current.txt
+git -C frameworks-base diff --unified=6 android-16.0.0_r4 android-17.0.0_r2 -- core/java/android/provider/ContactsContract.java
+git -C frameworks-base diff --unified=6 android-17.0.0_r1 android-17.0.0_r2 -- core/java/android/provider/ContactsContract.java
+```
+
+## 所有者の判断
+
+最終優先度:
+- 人間による判断が必要
+
+判断（Decision）:
+- 未判断
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `TARGET_SDK_37_CONDITIONAL` → `TARGET_SDK_37_CONDITIONAL`。信頼度: High → High。
+- 今回の差分解釈: Compat定義とrestricted projection切替は維持。r2はProjectionMap builderに再構成されるがsRawContactColumnsRestrictedの許可columnとsDataProjectionMapRestrictedの役割は同じ。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 Android 17 では、targetSdkVersion 37 以上のアプリに対し、CP2 の `ContactsContract.Data` data view から account PII に該当する `ACCOUNT_NAME`、`ACCOUNT_TYPE`、`ACCOUNT_TYPE_AND_DATA_SET` が制限される、と公式文書は説明している。
 
 この変更は、`ContactsContract.Data` query の projection にこれらの columns を含めているアプリに影響する。代替は `RAW_CONTACT_ID` を使って `ContactsContract.RawContacts` から account 情報を取得する設計である。
@@ -13,7 +172,7 @@ Android 17 では、targetSdkVersion 37 以上のアプリに対し、CP2 の `C
 - 主分類: TARGET_SDK_37_CONDITIONAL
 - 信頼度: High
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - `ContactsContract.Data` query projection を棚卸しする。
 
@@ -22,15 +181,15 @@ Android 17 では、targetSdkVersion 37 以上のアプリに対し、CP2 の `C
 - `getColumnIndex()` が `-1` になるケースを防ぐ。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 2026-08-22の再検証では、実機観測を新規実施していない。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="分類スナップショットclassification-snapshot"></a>
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - TARGET_SDK_37_CONDITIONAL
@@ -43,7 +202,7 @@ Android 17 では、targetSdkVersion 37 以上のアプリに対し、CP2 の `C
 
 <a id="適用条件分類applicability-classification"></a>
 
-### 適用条件分類
+#### 適用条件分類
 
 適用される条件:
 - [ ] targetSdkVersion に関係なく Android 17 の全アプリへ適用
@@ -75,7 +234,7 @@ Compat framework:
 - `core/java/android/provider/OWNERS` は Contacts 関連 provider 実装の owner を `platform/packages/providers/ContactsProvider` と示す。
 - `platform/packages/providers/ContactsProvider` Android 17 tag では `ChangeIds.RESTRICT_DATA_URI_COLUMNS = 437318646L`、`@EnabledAfter(BAKLAVA)`、`ContactsProvider2.isDataProjectionRestricted()`、`sRawContactColumnsRestricted` を確認した。
 
-### 開発者影響
+#### 開発者影響
 
 影響を受ける可能性が高いアプリ:
 - `ContactsContract.Data` query で `ACCOUNT_NAME`、`ACCOUNT_TYPE`、`ACCOUNT_TYPE_AND_DATA_SET` を projection に含めるアプリ。
@@ -86,13 +245,13 @@ Compat framework:
 - account 情報が必要な場合は `RAW_CONTACT_ID` で `RawContacts` を query する。
 - column missing / `getColumnIndex()` が `-1` になるケースを防ぐ。
 
-### サービス影響例
+#### サービス影響例
 
 このセクションは、公式文書と AOSP 根拠から導いた「起こりうる影響例」を記録する。特定サービスで実際に発生確認した事実ではない。
 
 <a id="例1example-1-salesforce--hubspot--sansan-の-account-別連絡先同期"></a>
 
-#### 例1: Salesforce / HubSpot / Sansan のアカウント別連絡先同期
+##### 例1: Salesforce / HubSpot / Sansan のアカウント別連絡先同期
 
 - 具体サービス例: Salesforce、HubSpot、Sansan、Eight、Microsoft Dynamics 365。
 - 影響を受ける実装パターン: `ContactsContract.Data` の projection に `ACCOUNT_NAME`、`ACCOUNT_TYPE`、`ACCOUNT_TYPE_AND_DATA_SET` を含め、連絡先を account 別に分類・同期する実装。
@@ -107,7 +266,7 @@ Compat framework:
 
 <a id="例2example-2-whatsapp--telegram--outlook-の連絡先候補招待機能"></a>
 
-#### 例2: WhatsApp / Telegram / Outlook の連絡先候補・招待機能
+##### 例2: WhatsApp / Telegram / Outlook の連絡先候補・招待機能
 
 - 具体サービス例: WhatsApp、Telegram、Microsoft Outlook、Gmail。
 - 影響を受ける実装パターン: 連絡先候補や招待対象を account provider ごとに表示するため、Data view から account columns を直接読む実装。
@@ -120,19 +279,19 @@ Compat framework:
 - Confidence（信頼度）: High。
 - 注意: 上記サービスで発生確認した事実ではない。platform / privileged app は一般アプリと条件が異なる可能性がある。
 
-## 対応と検証
+### 対応と検証
 
-### 対応・検証の参照先
+#### 対応・検証の参照先
 
 対応候補は冒頭および関連要約を参照する。個別の実施結果は既存の記録に従う。
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="aosp-調査aosp-investigation"></a>
 
-### AOSP 調査
+#### AOSP 調査
 
-#### チェックアウト状態
+##### チェックアウト状態
 
 根拠利用前に確認したコマンド:
 
@@ -149,7 +308,7 @@ git -C frameworks-base tag --list android-17.0.0_r1
 
 <a id="関連ファイルrelated-files"></a>
 
-#### 関連ファイル
+##### 関連ファイル
 
 frameworks-base で確認:
 - `core/java/android/provider/ContactsContract.java`
@@ -168,7 +327,7 @@ frameworks-base で確認:
 
 <a id="確認したソース文脈source-context-reviewed"></a>
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 | ファイル / シンボル | Android 16 baseline | Android 17 behavior | 関連性 |
 | --- | --- | --- | --- |
@@ -192,7 +351,7 @@ Source context の補足:
 
 <a id="事実観察仮説結論"></a>
 
-#### 事実・観察・仮説・調査上の結論
+##### 事実・観察・仮説・調査上の結論
 
 事実:
 - `frameworks-base` の `android-16.0.0_r4` と `android-17.0.0_r1` tag は存在し、調査時点の working tree は clean。
@@ -209,15 +368,15 @@ Source context の補足:
 - Android 17 / targetSdkVersion 37 以上かつ `ContactsContract.Data` で対象 PII columns を読む場合に影響する。
 - Confidence は High。
 
-## 調査情報と参照
+### 調査情報と参照
 
 <a id="基本情報metadata"></a>
 
-### 基本情報
+#### 基本情報
 
 <a id="調査対象-android-バージョンandroid-versions"></a>
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-16.0.0_r4
@@ -235,7 +394,7 @@ Source context の補足:
 
 <a id="behavior-change-文書"></a>
 
-#### 挙動変更の公式文書
+##### 挙動変更の公式文書
 
 文書:
 https://developer.android.com/about/versions/17/behavior-changes-17
@@ -255,17 +414,17 @@ https://developer.android.com/about/versions/17/behavior-changes-17
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 2026-06-19
 
 <a id="信頼度confidence"></a>
 
-#### 信頼度
+##### 信頼度
 
 - High
 
-## 所有者の判断
+### 所有者の判断
 
 <a id="人間の判断欄human-decision"></a>
 
@@ -276,26 +435,26 @@ https://developer.android.com/about/versions/17/behavior-changes-17
 判断（Decision）:
 - 未判断
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
 <a id="追加調査-todo"></a>
 
-### 初回調査時の追加確認項目
+#### 初回調査時の追加確認項目
 
 - 実機または provider test で `getColumnIndex()` / projection mismatch 時の app-visible cursor behavior を確認する。
 - release config における `restrict_pii_data_uri_columns` flag default を確認する。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date-1"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 17 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps / target: 2026-08-14 UTC。
@@ -304,10 +463,10 @@ https://developer.android.com/about/versions/17/behavior-changes-17
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -319,7 +478,7 @@ https://developer.android.com/about/versions/17/behavior-changes-17
 - 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
 
 
-##### `platform/packages/providers/ContactsProvider`
+###### `platform/packages/providers/ContactsProvider`
 
 - AOSPプロジェクト: `platform/packages/providers/ContactsProvider`
 - 公式リモートURL: `https://android.googlesource.com/platform/packages/providers/ContactsProvider`
@@ -333,7 +492,7 @@ https://developer.android.com/about/versions/17/behavior-changes-17
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 16 / 17 の最新通常リリースタグが `android-16.0.0_r4` / `android-17.0.0_r1` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -342,7 +501,7 @@ https://developer.android.com/about/versions/17/behavior-changes-17
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-16.0.0_r4` と `android-17.0.0_r1` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -350,36 +509,36 @@ https://developer.android.com/about/versions/17/behavior-changes-17
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android17/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 17 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/target/security/restrict-pii-fields-cp2-data-view-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
-### 対象
+#### 対象
 
 Android 17 Behavior Change
 
@@ -391,7 +550,7 @@ Android 17 Behavior Change
 
 <a id="根拠evidence"></a>
 
-### 根拠
+#### 根拠
 
 - 公式ドキュメント: https://developer.android.com/about/versions/17/behavior-changes-17
 - AOSP checkout: `frameworks-base` と `tmp/aosp-checkouts/ContactsProvider` の `android-16.0.0_r4` / `android-17.0.0_r1` tag を確認。
@@ -400,9 +559,11 @@ Android 17 Behavior Change
 - AOSP: `setTablesAndProjectionMapForData(...)` は `isDataProjectionRestricted()` により restricted projection map を選択する。
 - 差分解釈: targetSdkVersion 37 以上で projection map が制限版に切り替わる changed condition。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 17 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](restrict-pii-fields-cp2-data-view.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

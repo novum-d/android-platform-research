@@ -1,75 +1,39 @@
-<a id="jobscheduler-quota-optimizations---testing-1ページ要約"></a>
-
-<a id="jobschedulerの割当量の最適化---testing-1ページ要約"></a>
-
-# JobSchedulerの割当量の最適化 - テスト 1ページ要約
+# JobSchedulerの割当量の最適化 - テスト 調査レポート：要約
 
 ## 結論
 
-Android 16 では、top state 中に開始して invisible 後も続く job と、foreground service と同時実行される job が default で runtime quota に従う。Testing セクションは、この default Android 16 挙動を testing override で無効化し、旧挙動に近い状態と比較するための手順を説明している。
+quota overrideのcompat enableでtop開始job/FGS並行jobへの一部強制を外して比較できる。 条件変更と既定quota調整。r36のenforceQuotaPolicyToFgsJobs/enforceQuotaPolicyToTopStartedJobs feature flagを削除し、r4ではcompat overrideだけで旧例外へ戻す。
 
-`adb shell am set-standby-bucket` / `adb shell am get-standby-bucket` は standby bucket による quota 差を作って確認するための diagnostic / setup command。stop reason と pending reason history と組み合わせて、job が停止したのか、開始待ちなのかを切り分ける。
-
-- 主分類: `OS_UPDATE_ALL_APPS`
+- 主分類: OS_UPDATE_ALL_APPS
 - 信頼度: High
 
 ## 必要な対応
 
-- top状態で開始して非表示後も続くジョブと、フォアグラウンドサービス併用ジョブを抽出し、割当量・停止理由・実行待ち理由を比較する。
-
-個別の対応候補は[主レポート](../../../behavior-changes/all/core-functionality/jobscheduler-quota-optimizations-testing.md#対応と検証)を参照する。
+- Android 16 実機または emulator で default enforcement と compat override enabled の両方を比較する。
+- `am compat enable` の意味を test plan に明記する。これは enforcement を無効化する override であり、Android 16 default behavior の確認には使わない。
+- standby bucket を `set-standby-bucket` で固定し、`get-standby-bucket` で確認してから job runtime / stop reason を測定する。
 
 ## 対象条件
 
-<a id="適用条件applicability"></a>
+- Android16端末で対象アプリへ指定overrideを有効化し、standby bucketを操作。 341201311/374323858/378129159は各@Disabled/@Overridable。FGS/TOP overrideはUID、定数調整overrideはandroid package/user0のglobal scope。target36 gateなし。
 
-### 適用条件
-
-- 主分類: `OS_UPDATE_ALL_APPS`
-- OS アップデート / 全アプリ: Yes。Android 16 上で JobScheduler quota 管理対象 work を使うアプリに targetSdkVersion と無関係に影響し得る。
-- targetSdkVersion 36 以上: No。AOSP `QuotaController` に targetSdkVersion 36 gate は見つからない。
-- Testing override: あり。`am compat enable` で package 単位の override を設定できる。
-- Compat Change ID:
-  - `OVERRIDE_QUOTA_ENFORCEMENT_TO_TOP_STARTED_JOBS` = `374323858`
-  - `OVERRIDE_QUOTA_ENFORCEMENT_TO_FGS_JOBS` = `341201311`
-- Compat既定状態: どちらも `@Disabled` / `@Overridable`。
-- 重要: `am compat enable` はこの 2 項目では enforcement を有効化するのではなく、Android 16 default enforcement を無効化して比較するために使う。
-
-<a id="影響対象who-is-affected"></a>
-
-### 影響対象
-
-- JobScheduler を直接使うアプリ。
-- WorkManager を使うアプリ。
-- DownloadManager を使うアプリ。
-- expedited jobs を使うアプリ。
-- foreground service と job を併用するアプリ。
-- app visible 中に job を開始し、invisible 後も継続するアプリ。
-- active standby bucket なら quota 制限を受けない前提のアプリ。
-- long-running upload / download / sync を ordinary job で実装しているアプリ。
-- user-visible data transfer を user-initiated data transfer job へ移行すべきアプリ。
-- stop reason / pending reason をログ化していないアプリ。
-- Android 16 quota behavior を compat override で比較検証する必要があるアプリ。
+341201311/374323858/378129159は各@Disabled/@Overridable。FGS/TOP overrideはUID、定数調整overrideはandroid package/user0のglobal scope。target36 gateなし。
 
 ## 検証と未確認
 
 - WorkManagerの停止理由APIとDownloadManagerの詳細動作は、ライブラリの版やJobSchedulerの利用経路に依存する。Android 15製品ビルドの既定フラグ状態は、タグ上の準備コードだけでは確定できない。
+- WorkManager/DownloadManagerを含む顧客アプリの実課金・停止時刻、OEM DeviceConfig値と製品buildは未測定。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/all/core-functionality/jobscheduler-quota-optimizations-testing.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/all/core-functionality/jobscheduler-quota-optimizations-testing.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/all/core-functionality/jobscheduler-quota-optimizations-testing.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/all/core-functionality/jobscheduler-quota-optimizations-testing.md#要約の補足記録)を参照する。
+- 公式説明: [Testing](https://developer.android.com/about/versions/16/behavior-changes-all#job-quota-opt-testing)
+- 主レポート: [JobSchedulerの割当量の最適化 - テスト 調査レポート](../../../behavior-changes/all/core-functionality/jobscheduler-quota-optimizations-testing.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="human-decision-placeholder"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- Critical / High / Medium / Low
-
-判断（Decision）:
-- Explain / Monitor / Ignore / Further investigation required
-
-補足:
-- 最終優先度、顧客通知要否、release readiness は repository owner が判断する。
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。条件変更と既定quota調整。r36のenforceQuotaPolicyToFgsJobs/enforceQuotaPolicyToTopStartedJobs feature flagを削除し、r4ではcompat overrideだけで旧例外へ戻す。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

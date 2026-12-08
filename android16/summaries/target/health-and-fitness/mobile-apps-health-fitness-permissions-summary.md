@@ -1,78 +1,39 @@
-<a id="mobile-apps---1ページ要約one-page-summary"></a>
-
-# Mobile apps - 1ページ要約
+# Mobile apps 調査レポート：要約
 
 ## 結論
 
-`Mobile apps` は、Android 16 の health permission migration に伴う追加要件を扱う節である。
-mobile app が `READ_HEART_RATE` などの granular health permissions へ移行する場合、Health Connect と同じく privacy policy / rationale activity を宣言する必要がある。
-AOSP HealthFitness module は `ACTION_VIEW_PERMISSION_USAGE` + `CATEGORY_HEALTH_PERMISSIONS` の activity support を確認し、support がない場合に health permissions を revoke する経路を持つ。
+granular health permissionへ移行するmobile appはprivacy policy/rationale activity宣言が必要で、欠如すると権限が取り消される。 permission API・移行条件の変更。FGS policyのBODY_SENSORSをgranular healthへ置換し、HealthFitnessは明示要求とsplit由来・watchの条件を分離する。
 
-- 主分類: `TARGET_SDK_36_CONDITIONAL`
+- 主分類: TARGET_SDK_36_CONDITIONAL
 - 信頼度: High for mobile privacy policy / rationale activity requirement and revoke path.; Medium for Wear OS Health Services / ProtoLayout details.
 
 ## 必要な対応
 
-- 必須対応: targetSdkVersion 36 化し、mobile app で granular health permission を明示 request する場合。
-- manifest に `Intent.ACTION_VIEW_PERMISSION_USAGE` + `HealthConnectManager.CATEGORY_HEALTH_PERMISSIONS` に対応する activity を追加する。
-- app update 後も activity が enabled / resolvable であることを確認する。
-- `BODY_SENSORS` から granular permission への移行テストと、Health Connect permission UI のテストを分けて行う。
+- `READ_HEART_RATE`、`READ_HEALTH_DATA_IN_BACKGROUND`、その他 `android.permission.health.*` を request する mobile app は、manifest に `ACTION_VIEW_PERMISSION_USAGE` + `CATEGORY_HEALTH_PERMISSIONS` 対応 activity を追加する。
+- app update で privacy policy activity が消えないよう、manifest merge と enabled/exported/intent-filter を確認する。
+- `BODY_SENSORS` から `READ_HEART_RATE` へ移行する際は、runtime permission request UX と Health Connect permission UI の両方をテストする。
 
 ## 対象条件
 
-<a id="適用条件applicability"></a>
+- Android16、target36以上、対象health permissionを使用するmobile app。 Sensor API契約はSDK<36 BODY_SENSORS、>=36 READ_HEART_RATE。HealthFitness rationaleはreplaceBodySensorPermissionEnabled flag有効時、mobile明示health要求に適用し、watch/split由来は例外。
 
-### 適用条件
-
-- 主分類: `TARGET_SDK_36_CONDITIONAL`
-- OS アップデート / 全アプリ（OS update / all apps）: No。Android 16 へ OS アップデートしただけで targetSdkVersion 35 以下の全アプリに同じ強制が既定適用されるとは判断しない。
-- targetSdkVersion 36 以上: Yes。親項目の granular health permission migration が前提。
-- 追加条件: mobile app、granular `android.permission.health.*` permissions の明示 request、privacy policy / rationale activity の有無。
-- Compat Change ID: health permission / mobile rationale 専用の compat framework Change ID は見つからない。
-
-<a id="顧客影響customer-impact"></a>
-
-### 顧客影響
-
-- 要確認
-
-理由:
-- permission 名を `BODY_SENSORS` から `READ_HEART_RATE` へ置き換えるだけでは不十分。
-- mobile app では privacy policy / rationale activity が grant 維持の条件になる。
-- activity が app update で消えた場合も revoke され得る。
-
-<a id="影響対象who-is-affected"></a>
-
-### 影響対象
-
-- mobile app で `READ_HEART_RATE` を要求するアプリ。
-- mobile app で `READ_HEALTH_DATA_IN_BACKGROUND` を要求するアプリ。
-- mobile app でその他 `android.permission.health.*` granular permissions を要求するアプリ。
-- `BODY_SENSORS` から granular permissions へ移行中のアプリ。
-- privacy policy activity / rationale を未宣言の mobile app。
-- Health Connect permission flow を使う mobile app。
-- `Sensor.TYPE_HEART_RATE` / `FOREGROUND_SERVICE_TYPE_HEALTH` を使う mobile app。
-- Wear OS Health Services を使う app。
+Sensor API契約はSDK<36 BODY_SENSORS、>=36 READ_HEART_RATE。HealthFitness rationaleはreplaceBodySensorPermissionEnabled flag有効時、mobile明示health要求に適用し、watch/split由来は例外。
 
 ## 検証と未確認
 
 - モバイルアプリとWear OSの評価範囲・信頼度を混同しない。Activityの宣言だけでなく有効状態・解決可否、権限移行による付与と明示要求による付与の違いには、原調査の推定を含む。
+- sensorservice native enforcementの追加検証は未実施。Wear OS Health Services/ProtoLayout外部実装と端末permission grant/revokeは未実行。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/health-and-fitness/mobile-apps-health-fitness-permissions.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/health-and-fitness/mobile-apps-health-fitness-permissions.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/health-and-fitness/mobile-apps-health-fitness-permissions.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/health-and-fitness/mobile-apps-health-fitness-permissions.md#要約の補足記録)を参照する。
+- 公式説明: [Mobile apps](https://developer.android.com/about/versions/16/behavior-changes-16#mobile)
+- 主レポート: [Mobile apps 調査レポート](../../../behavior-changes/target/health-and-fitness/mobile-apps-health-fitness-permissions.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄human-decision"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 未判断
-
-判断（Decision）:
-- 未判断
-
-所有者のメモ:
-- 最終優先度、severity、release readiness、顧客 communication priority は repository owner が判断する。
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。permission API・移行条件の変更。FGS policyのBODY_SENSORSをgranular healthへ置換し、HealthFitnessは明示要求とsplit由来・watchの条件を分離する。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

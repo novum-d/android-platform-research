@@ -1,5 +1,9 @@
 # Android 16 Adaptive layouts - Manifest / API 挙動ガイド
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。
+
 ## 位置づけ
 
 このファイルは、Android 16 の Adaptive layouts で挙動が変わる manifest 属性、runtime API、例外、temporary opt-out を横断して確認するための companion guide である。

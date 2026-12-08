@@ -2,6 +2,10 @@
 
 # ボンド喪失時の処理改善 - Android 15 → 16 挙動比較
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。
+
 このファイルは
 [Android OS バージョン間挙動比較テンプレート](../../../../docs/templates/android-os-version-behavior-comparison-template.md)
 を使い、remote bond loss 後の自動接続、認証失敗、bond 保持、再ペアリングの

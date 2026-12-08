@@ -1,65 +1,48 @@
-# バックグラウンド音声の制限強化 - 1ページ要約
-
-> 役割メモ:
-> この要約は、バックグラウンド音声の制限強化の targetSdkVersion 37 追加条件を中心に扱う。
-> Android 17 上の全アプリに関係する共通制限は [all/media/background-audio-hardening-summary.md](../../all/media/background-audio-hardening-summary.md) を参照する。
+# バックグラウンド音声の制限強化：要約
 
 ## 結論
 
-Android 17 では、targetSdkVersion 37 以上のアプリに対して background audio hardening がより厳しくなる。AOSP では `HardeningEnforcer` の CINNAMON_BUN target check、AppOps、alarm exception、foreground audio control capability が確認できる。
-
-これは、全アプリ向けの変更とは独立した別の変更ではない。Android 17 の全アプリに共通する「ユーザーに表示されている Activity、または実行中の FGS」という条件に加えて、targetSdkVersion 37 以上では、WIU capability または exact alarm permission + `USAGE_ALARM` の例外が必要になる。
+Android 17のバックグラウンド音声制御は、再生・フォーカス・音量でtargetSdkVersion、usage、権限、プロセス能力の判定が異なる。FGSの起動だけでは十分でないAPI・状態があるため、target37化の影響と例外をAPI別に確認する。
 
 - 主分類: TARGET_SDK_37_CONDITIONAL
 - 信頼度: Medium
 
 ## 必要な対応
 
-- 必須対応: targetSdkVersion 37 へ上げる前に background audio API 呼び出し箇所を棚卸しする。
-- 対応候補: Media3 `MediaSessionService` または user-initiated な `mediaPlayback` FGS flow を使う。
-- alarm 対応: exact alarm permission と `AudioAttributes.USAGE_ALARM` を明確にする。
+- バックグラウンドから開始するmedia FGSにWIU能力があるか確認する。
+- target36/37、開始経路、alarm/通常再生、focus/volumeを分けて検証する。
 
 ## 対象条件
 
-### 適用条件
+- targetSdkVersion 37以上、バックグラウンドでの音声操作。
+- API別AppOps、WIU能力、audio usage、privileged/alarm等の例外を区別。
+- native再生はgetHighestTargetSdkForUid(uid)で評価し、Java各APIのcalling package targetと区別する。
+- 対象アプリtrackはAfPlaybackCommonを使用し、通常patch/internal redirectionではなく、skipOpsForUid対象でない。
+- Hardening overrideが通常の場合、highestTargetSdkForUid>=37で新native control制限へ進む。
+- FULLならOP_CONTROL_AUDIO、PARTIALならOP_CONTROL_AUDIO_PARTIALが拒否されるとrestricted。
+- mixer/fast/direct/offload経路はrestricted trackをvolume0、MMAPはactive track全件がcontrol-restrictedならvolume0。
+- ENABLE/THROW強制はFULL、DISABLEはNONEでtarget/permission免除より先に評価。
+- system usage/virtual source、MODIFY_AUDIO_ROUTINGまたはMODIFY_PHONE_STATE権限はNONE。
+- target<37はNONE、USAGE_ALARM かつ（SCHEDULE_EXACT_ALARM または USE_EXACT_ALARM）はPARTIAL、BLUETOOTH_CONNECTありもPARTIAL。
+- 新control制限がNONEでも既存OP_PLAY_AUDIO等の別制限はあり得る。
 
-- 主分類: TARGET_SDK_37_CONDITIONAL
-- OS アップデート / 全アプリ: 共通制限は [all/media/background-audio-hardening-summary.md](../../all/media/background-audio-hardening-summary.md) 側で扱う。
-- targetSdkVersion 37 以上: Android 17 の `HardeningEnforcer` は `targetSdk < Build.VERSION_CODES.CINNAMON_BUN` を緩和条件にしており、37 以上では strict level に進みうる。
-- その他の必須条件: background audio interaction、AppOps denial、FGS / foreground audio control capability 不足、exact alarm + `USAGE_ALARM` exception を満たさないこと。
-- Compat Change ID: 確認できず
-- Compat既定状態: audio flags / AppOps / AudioPolicy hardening override に依存
-- 信頼度: Medium
-
-### 顧客影響
-
-- targetSdkVersion 37 化後、background の audio focus request が失敗しやすくなる。
-- background の volume / ringer mode 変更が no-op になる可能性がある。
-- FGS があっても foreground audio control capability を満たせない場合、playback / focus / volume が制限される可能性がある。
-
-### 影響対象
-
-- 対象アプリ: background で audio playback、audio focus request、volume change APIs を使うアプリ。
-- 対象機能: 音楽、ポッドキャスト、アラーム、通話、ナビゲーション、音声通知。
-- 対象条件: targetSdkVersion 37 以上、background state、FGS / foreground audio control capability 不足、alarm exception 不成立。
+HardeningEnforcer: isPreCinnamonBun、OP_CONTROL_AUDIO/PARTIAL/TAKE_AUDIO_FOCUS、privileged/alarm条件。
 
 ## 検証と未確認
 
-- Java framework側のtargetSdkVersionゲート、アラーム例外、focus / volumeの失敗条件は確認済みだが、再生ミュートの最終判定はnative AudioPolicy / audioserver側にもまたがる。
-- 2026-08-22の再検証では、実機観測を新規実施していない。
+- 16r4にmute infrastructureが既にあり、製品でのhardening_strict/partial flag状態は未確認。17r2をmute機構そのものの初追加とは説明しない。
+- 公式all-appsの共通制限に対し、新native control muteはtarget<37をNONEにする。旧OP_PLAY_AUDIO等の別経路が共通制限を完全実装するかは未確認。
+- nativeのBLUETOOTH_CONNECT→PARTIAL、system usage/privileged permission→NONE等、公式entrypointより細かい例外がある。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/media/background-audio-hardening.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/media/background-audio-hardening.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/media/background-audio-hardening.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/media/background-audio-hardening.md#要約の補足記録)を参照する。
+- 公式説明: [Background audio hardening](https://developer.android.com/about/versions/17/behavior-changes-17#bg-audio)
+- 主レポート: [バックグラウンド音声の制限強化](../../../behavior-changes/target/media/background-audio-hardening.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 人間による判断が必要
-
-判断（Decision）:
-- 未判断
+`android-16.0.0_r4` → `android-17.0.0_r2` を比較した。hardeningStrict緩和branchとvolume partial flag緩和が撤去。FOREGROUND_AUDIO_CONTROLのbackground剥奪もflag依存を削除。 r2 native Tracks.cppのgetHardeningDecisionはUID最高target<37を通常NONEにし、target37以上でもUSAGE_ALARM+exact-alarm権限またはBLUETOOTH_CONNECTはPARTIALとする。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

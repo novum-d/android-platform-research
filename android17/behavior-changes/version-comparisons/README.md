@@ -14,7 +14,7 @@ Android 16 / 17 で比較する companion index である。
 | 項目 | 比較元 | 対象 |
 | --- | --- | --- |
 | Android OS | Android 16 | Android 17 |
-| AOSP tag | `android-16.0.0_r4` | `android-17.0.0_r1` |
+| AOSP tag | `android-16.0.0_r4` | `android-17.0.0_r2` |
 | 基本 targetSdkVersion | 36 | 36 |
 | targetSdk比較 | 必要な項目だけ target 37 buildを追加 | target 36 / 37を分離 |
 | App build | 同一build | 同一build |
@@ -22,14 +22,14 @@ Android 16 / 17 で比較する companion index である。
 | Observed | 実機未実施 | 実機未実施 |
 
 `git ls-remote` で確認した `frameworks/base` の最新 Android 17 release tag は
-2026-08-22時点で `android-17.0.0_r1`。
+2026-12-08時点で `android-17.0.0_r2`。
 
 公式 Entry Point:
 
 - [Behavior changes: all apps](https://developer.android.com/about/versions/17/behavior-changes-all)
 - [Behavior changes: apps targeting Android 17+](https://developer.android.com/about/versions/17/behavior-changes-17)
 - [Android 17 features and changes list](https://developer.android.com/about/versions/17/summary)
-- [AOSP android-17.0.0_r1](https://android.googlesource.com/platform/frameworks/base/+/android-17.0.0_r1)
+- [AOSP android-17.0.0_r2](https://android.googlesource.com/platform/frameworks/base/+/android-17.0.0_r2)
 
 ## 分冊
 

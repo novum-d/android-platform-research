@@ -1,66 +1,39 @@
-<a id="cross-profile-loopback-traffic-のブロック---1ページ要約"></a>
-
-<a id="プロファイル間ループバック通信-traffic-のブロック---1ページ要約"></a>
-
-# プロファイル間ループバック通信のブロック - 1ページ要約
+# プロファイル間ループバック通信のブロック：要約
 
 ## 結論
 
-Android 17 では、cross-profile loopback traffic が default で許可されなくなる。same-profile loopback traffic は影響を受けないため、localhost 全般の禁止ではなく、profile boundary を跨ぐ loopback communication の制限として扱う。
-
-AOSP framework では `USE_LOOPBACK_INTERFACE` / `FORCE_USE_LOOPBACK_INTERFACE` permission と関連 feature flags、BPF permission allowlist への追加を確認した。packet-level enforcement は Connectivity / netd / BPF 側の追加確認が必要。
+Android 17のプロファイル間ループバック制限について、ConnectivityのBPFで送受信UID・権限を照合して拒否する経路を追加確認した。同一プロファイルの通常通信と、権限を持つシステム等の例外を分ける。target38向けのUSE_LOOPBACK_INTERFACEによる追加保護を、17のプロファイル間制限と混同しない。
 
 - 主分類: OS_UPDATE_ALL_APPS
 - 信頼度: Medium
 
 ## 必要な対応
 
-- 必須対応: localhost / loopback 利用箇所を棚卸しし、same-profile か cross-profile かを確認する。
-- 対応候補: cross-profile communication は managed profile / enterprise 向けの公式 mechanism へ移行する。
-- 不要: single profile device、same-profile loopback のみ、loopback を使わないアプリでは直接影響は限定的。
+- profileをまたぐlocalhost連携を棚卸しし、管理対象profile向け正式連携手段へ移行する。
 
 ## 対象条件
 
-### 適用条件
+- 公式対象はAndroid17上の全target。送受信プロセスが別user/profileのループバックTCP/UDP通信である。
+- 同UIDを除外し、同profileは通常許可、cross-profileは同appIdならINTERACT_ACROSS_USERS_OR_PROFILES等、別appIdならINTERACT_ACROSS_USERS_FULLを確認する。
+- system/root・FORCE_USE_LOOPBACK_INTERFACE等の例外がある。製品BPF/permission mapの有効化状態は端末別確認が必要。
 
-- 主分類: OS_UPDATE_ALL_APPS
-- OS アップデート / 全アプリ（OS update / all apps）: 該当。Android 17 以上で動作する全アプリに target API level に関係なく適用と明記されている。
-- targetSdkVersion 37 以上: 不要。target API level に関係なく適用。
-- その他の必須条件（Other required conditions）: 複数 profile があり、loopback traffic が profile boundary を跨ぐこと。same-profile loopback は対象外。
-- Compat Change ID: 確認できず
-- Compat既定状態: 未確認
-- 信頼度: Medium
-
-### 顧客影響
-
-- work profile / personal profile 間で localhost service に接続する設計が失敗する可能性がある。
-- enterprise companion、DPC support、profile 間 helper、testing / diagnostic bridge などで影響が出る可能性がある。
-
-<a id="影響対象who-is-affected"></a>
-
-### 影響対象
-
-- 対象アプリ: work profile / personal profile など複数 profile 間で localhost / loopback communication を使うアプリ。
-- 対象機能: enterprise companion、DPC support、profile 間 helper、testing / diagnostic bridge。
-- 対象条件: one profile で server を起動し、別 profile から `localhost` / `127.0.0.1` / `::1` へ接続する場合。
+Connectivity BPFのlookup_local_socketでprofile/userId・UID・INTERACT_ACROSS_*権限を評価。同UIDを除外し、同一profileとcross-profileを分ける。target38の追加USE_LOOPBACK_INTERFACE/ENFORCE_LOOPBACK_RESTRICTIONS条件は別の将来制限。
 
 ## 検証と未確認
 
-- パケット単位のブロック、プロファイル間の判定、同一プロファイルの例外は`frameworks-base`だけでは確認できず、Connectivity / netd / BPF側の追加根拠が必要。
-- 2026-08-22の再検証では、実機観測を新規実施していない。
+- 製品・kernel・Mainlineの配信構成、OEMの権限設定、TCP/UDPの実機観測は未確認。
+- 後続のfull loopback permission flagとtarget38条件は17の基本制限から分離する。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/all/security/block-cross-profile-loopback-traffic.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/all/security/block-cross-profile-loopback-traffic.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/all/security/block-cross-profile-loopback-traffic.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/all/security/block-cross-profile-loopback-traffic.md#要約の補足記録)を参照する。
+- 公式説明: [Block cross profile loopback traffic](https://developer.android.com/about/versions/17/behavior-changes-all#block-cross-profile-loopback)
+- 主レポート: [プロファイル間ループバック通信のブロック](../../../behavior-changes/all/security/block-cross-profile-loopback-traffic.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄human-decision"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 人間による判断が必要
-
-判断（Decision）:
-- 未判断
+`android-16.0.0_r4` → `android-17.0.0_r2` を比較した。frameworks-baseの権限定義だけでなく、ConnectivityでBPF egress、受信socket lookup、profile別permission判定まで追跡した。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

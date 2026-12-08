@@ -6,6 +6,148 @@
 
 ## 結論と対応
 
+Android 16のローカルネットワーク保護は明示的にcompatを有効化する検証段階であり、OS更新やtargetSdkVersion 36への変更だけでは適用されない。AOSP r4のRESTRICT_LOCAL_NETWORK=365139289は@Disabledで、既存の@EnabledAfter(targetSdkVersion = 36)という説明を訂正する。
+
+- 主分類: OPT_IN_ONLY
+- 信頼度: High
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- LAN access 箇所を棚卸しする。
+- mDNS / SSDP / NSD / `.local` / LAN IP literals / UDP multicast / broadcast / TCP server / WebView LAN access を検索する。
+- Android 16 25Q2 Beta 3 以降相当 build で `RESTRICT_LOCAL_NETWORK` を enable し、reboot 後に local network scenarios を実行する。
+
+### 主な未確認・制約
+
+- 当初調査で将来の適用SDK・権限UI・NsdManagerの経路は未確定、WebViewの継承経路とOutput Switcher全体も追加確認としている。これらは調査時点の計画・推定であり、Android 16の確認済み動作と分ける。
+- EPERM/ECONNABORTEDは公式例で、packet dropから個別API例外まで実測していない。IPv6 Thread/multiple subnet最終意味・製品flag/OEM状態とsystem picker連携は別確認。将来target37の実装はAndroid17の別調査で確認する。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16では明示opt-in段階。一般的な将来enforcement像と現在の検証段階を分ける。 365139289 RESTRICT_LOCAL_NETWORKは@Disabled。target35/36どちらもSDK更新だけでは有効化されない。25Q2+明示compat enable+reboot+NEARBY_WIFI_DEVICES未許可時にUID block mapへ追加。
+- Android16のopt-in試験はアプリ自身の通信が対象。NsdManager等のアプリ外プロセス経由の操作は、このopt-in制限の影響を受けないという公式の範囲を維持する。
+
+### OS更新・targetSdkVersion・Compat条件
+
+365139289 RESTRICT_LOCAL_NETWORKは@Disabled。target35/36どちらもSDK更新だけでは有効化されない。25Q2+明示compat enable+reboot+NEARBY_WIFI_DEVICES未許可時にUID block mapへ追加。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- LAN access 箇所を棚卸しする。
+- mDNS / SSDP / NSD / `.local` / LAN IP literals / UDP multicast / broadcast / TCP server / WebView LAN access を検索する。
+- Android 16 25Q2 Beta 3 以降相当 build で `RESTRICT_LOCAL_NETWORK` を enable し、reboot 後に local network scenarios を実行する。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android15 r36にはRESTRICT_LOCAL_NETWORK=365139289の定義と、確認したPermissionMonitorのUID別LAN許可処理がない。したがって、このAndroid16用compat変更によるLAN遮断経路は比較元では使えない。他のネットワーク権限・firewall制限まで存在しないという意味ではない。
+- 比較先・旧target（35）の期待挙動: Android16 r4／targetSdkVersion 35では365139289は@Disabledで既定無効。25Q2以降相当の基盤で明示的にcompatを有効化・再起動し、NEARBY_WIFI_DEVICESが未許可ならUID別block mapを通じたLAN packet遮断の対象となる。
+- 比較先・新target（36）の期待挙動: Android16 r4／targetSdkVersion 36でも35と同じ@Disabledで、target36化だけでは遮断を開始しない。明示opt-in時は権限付与でblock mapから除外され、ソケットの言語・HTTP libraryに関係なくUIDのpacket経路に影響し得る。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 当初調査で将来の適用SDK・権限UI・NsdManagerの経路は未確定、WebViewの継承経路とOutput Switcher全体も追加確認としている。これらは調査時点の計画・推定であり、Android 16の確認済み動作と分ける。
+- EPERM/ECONNABORTEDは公式例で、packet dropから個別API例外まで実測していない。IPv6 Thread/multiple subnet最終意味・製品flag/OEM状態とsystem picker連携は別確認。将来target37の実装はAndroid17の別調査で確認する。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [Local Network Permission](https://developer.android.com/about/versions/16/behavior-changes-16#local-network-permission)
+- 検証対象の説明: raw socketやライブラリ、frameworkのLANアクセスが影響対象で、拒否時はLAN方向の通信に影響する。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/packages/modules/Connectivity` / `framework/src/android/net/connectivity/ConnectivityCompatChanges.java` — `RESTRICT_LOCAL_NETWORK|@Disabled|ToDo: Update the target`。訂正:365139289は@Disabled。@EnabledAfter(targetSdkVersion=36)は別Change IDであり本件ではない。
+- `platform/packages/modules/Connectivity` / `service/src/com/android/server/connectivity/PermissionMonitor.java` — `shouldEnforceLocalNetRestrictions|setLocalNetworkPermissions|NEARBY_WIFI_DEVICES|RESTRICT_LOCAL_NETWORK`。25Q2+compat enableとNEARBY_WIFI_DEVICESによるUID block mapの追加/削除。
+- `platform/packages/modules/Connectivity` / `bpf/progs/netd.c` — `should_block_local_network_packets|local_net_blocked_uid_map_lookup_elem|local_net_access_map_lookup_elem|if \(is_system_uid|BPFLOADER_MAINLINE_25Q2_VERSION`。UID/宛先/interface/protocol/portでpacket drop。API layerやerrnoを直接決めるコードではない。
+- `platform/packages/modules/Connectivity` / `staticlibs/framework/com/android/net/module/util/NetworkStackConstants.java` — `IPV4_LOCAL_PREFIXES|MULTICAST_AND_BROADCAST_PREFIXES|new IpPrefix`。IPv4 private/link-local/CGNATとmulticast/broadcastの定数。
+- `platform/packages/modules/Connectivity` / `service/src/com/android/server/ConnectivityService.java` — `updateLocalNetworkAddresses|prefixLengthConstant|addLocalDnsesToBpfMap|IPPROTO_TCP, 853`。interface-aware LPM mapとlocal DNS TCP/UDP53/DoT853の許可例外。
+
+### 差分解釈
+
+機能追加だが既定状態の既存説明を訂正。r36には365139289定義がなくr4へ@Disabledとして追加される。@EnabledAfter(36)はNETWORK_BLOCKED_WITHOUT_INTERNET_PERMISSION=333340911のannotationを誤帰属していた。
+
+比較元で確認した挙動: Android15 r36にはRESTRICT_LOCAL_NETWORK=365139289の定義と、確認したPermissionMonitorのUID別LAN許可処理がない。したがって、このAndroid16用compat変更によるLAN遮断経路は比較元では使えない。他のネットワーク権限・firewall制限まで存在しないという意味ではない。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「365139289 RESTRICT_LOCAL_NETWORKは@Disabled。target35/36どちらもSDK更新だけでは有効化されない。25Q2+明示compat enable+reboot+NEARBY_WIFI_DEVICES未許可時にUID block mapへ追加。」であり、分類 `OPT_IN_ONLY` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+当初調査で将来の適用SDK・権限UI・NsdManagerの経路は未確定、WebViewの継承経路とOutput Switcher全体も追加確認としている。これらは調査時点の計画・推定であり、Android 16の確認済み動作と分ける。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+Android 16のローカルネットワーク保護は明示的にcompatを有効化する検証段階であり、OS更新やtargetSdkVersion 36への変更だけでは適用されない。AOSP r4のRESTRICT_LOCAL_NETWORK=365139289は@Disabledで、既存の@EnabledAfter(targetSdkVersion = 36)という説明を訂正する。 信頼度はHigh。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [ローカルネットワーク権限 - 影響の要約](../../../summaries/target/privacy/local-network-permission-impact-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/packages/modules/Connectivity`
+
+- 公式リモートURL: https://android.googlesource.com/platform/packages/modules/Connectivity
+- チェックアウト先: `tmp/aosp-checkouts/Connectivity`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `64cd443febd3ee0fd5c90b47089d82b96850c1e9`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `f930245ec39a510f37a9a7dfaded96d287491a61`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C tmp/aosp-checkouts/Connectivity diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- framework/src/android/net/connectivity/ConnectivityCompatChanges.java
+git -C tmp/aosp-checkouts/Connectivity diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- service/src/com/android/server/connectivity/PermissionMonitor.java
+git -C tmp/aosp-checkouts/Connectivity diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- bpf/progs/netd.c
+git -C tmp/aosp-checkouts/Connectivity diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- staticlibs/framework/com/android/net/module/util/NetworkStackConstants.java
+git -C tmp/aosp-checkouts/Connectivity diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- service/src/com/android/server/ConnectivityService.java
+```
+
+## 所有者の判断
+
+- この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
+- 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `OPT_IN_ONLY` → `OPT_IN_ONLY`。信頼度: High → High。
+- 今回の差分解釈: 機能追加だが既定状態の既存説明を訂正。r36には365139289定義がなくr4へ@Disabledとして追加される。@EnabledAfter(36)はNETWORK_BLOCKED_WITHOUT_INTERNET_PERMISSION=333340911のannotationを誤帰属していた。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 Local Network Permission の Impact は、Android 16 current stage では opt-in testing impact として扱う。Android 16 / targetSdkVersion 36 だけで local network access が default で制限される evidence はない。
 
 影響が出る current 条件は、25Q2 以降相当 build で `RESTRICT_LOCAL_NETWORK` を app に enable し、`NEARBY_WIFI_DEVICES` が grant されておらず、その app UID が local network traffic を行う場合である。AOSP では BPF packet path が UID / local address / protocol / port を見て drop するため、native / managed sockets、OkHttp、Cronet、WebView など API layer を横断して影響し得る。
@@ -13,7 +155,7 @@ Local Network Permission の Impact は、Android 16 current stage では opt-in
 - 主分類: `OPT_IN_ONLY`
 - 信頼度: High
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - LAN access 箇所を棚卸しする。
 
@@ -22,15 +164,15 @@ Local Network Permission の Impact は、Android 16 current stage では opt-in
 - Android 16 25Q2 Beta 3 以降相当 build で `RESTRICT_LOCAL_NETWORK` を enable し、reboot 後に local network scenarios を実行する。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 当初調査で将来の適用SDK・権限UI・NsdManagerの経路は未確定、WebViewの継承経路とOutput Switcher全体も追加確認としている。これらは調査時点の計画・推定であり、Android 16の確認済み動作と分ける。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="applicability-classification"></a>
 
-### 適用条件分類
+#### 適用条件分類
 
 主分類: `OPT_IN_ONLY`
 
@@ -68,7 +210,7 @@ Future enforcement impact conditions:
 
 <a id="expected-behavior-matrix"></a>
 
-### 期待挙動の比較
+#### 期待挙動の比較
 
 | 条件 | 期待挙動 |
 |---|---|
@@ -78,7 +220,7 @@ Future enforcement impact conditions:
 
 <a id="detailed-impact-matrix"></a>
 
-### 影響の詳細比較
+#### 影響の詳細比較
 
 | 条件 | 期待挙動 |
 |---|---|
@@ -117,7 +259,7 @@ Future enforcement impact conditions:
 
 <a id="customer-facing-impact"></a>
 
-### 顧客への影響
+#### 顧客への影響
 
 Android 16 へ OS update しただけ:
 
@@ -139,7 +281,7 @@ Future enforcement:
 
 <a id="impacted-app-categories"></a>
 
-### 影響するアプリの種類
+#### 影響するアプリの種類
 
 影響対象候補:
 
@@ -167,11 +309,11 @@ Future enforcement:
 - cellular WWAN / VPN のみを扱い LAN address へ直接通信しないアプリ
 - Output Switcher in-app picker だけで casting selection が完結するアプリ
 
-## 対応と検証
+### 対応と検証
 
 <a id="recommended-action-candidates"></a>
 
-### 対応候補
+#### 対応候補
 
 - LAN access 箇所を棚卸しする。
 - mDNS / SSDP / NSD / `.local` / LAN IP literals / UDP multicast / broadcast / TCP server / WebView LAN access を検索する。
@@ -183,7 +325,7 @@ Future enforcement:
 
 <a id="test-considerations"></a>
 
-### 検証観点
+#### 検証観点
 
 - Android 15 端末上の targetSdkVersion 35
 - Android 16 端末上の targetSdkVersion 35
@@ -217,7 +359,7 @@ Future enforcement:
 
 <a id="missing-evidence--follow-up"></a>
 
-### 不足している根拠と追加確認
+#### 不足している根拠と追加確認
 
 - Future release tag での final targetSdkVersion gate / default state。
 - Future `ACCESS_LOCAL_NETWORK` prompt UI / permission group / revocation behavior。
@@ -226,11 +368,11 @@ Future enforcement:
 - Output Switcher exception の complete system UI / MediaRouter path。
 - 25Q4 casting guidance / future APIs。
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="official-documentation-review"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 2026-07-03 に公式ドキュメントの `#impact` 周辺を再確認した。対象ページは `Last updated 2026-07-01 UTC` と表示されていた。
 
@@ -255,7 +397,7 @@ Future enforcement:
 
 <a id="aosp-evidence-scope"></a>
 
-### AOSP証拠の範囲
+#### AOSP証拠の範囲
 
 Primary evidence:
 
@@ -280,7 +422,7 @@ Compat official page:
 
 <a id="original-statements-verification"></a>
 
-### 公式記述の検証
+#### 公式記述の検証
 
 | Original statement | 検証 |
 |---|---|
@@ -300,9 +442,9 @@ Compat official page:
 
 <a id="facts"></a>
 
-### 事実
+#### 事実
 
-#### Current impact gate は opt-in compat flag である
+##### Current impact gate は opt-in compat flag である
 
 Reviewed source:
 
@@ -327,7 +469,7 @@ AOSP source context:
 - Diff kind: added behavior / opt-in gate / future target gate。
 - Applicability support: targetSdkVersion 36 だけでは default-enabled ではなく、current impact は compat flag force-enable が必要。
 
-#### Current opt-in restore access は `NEARBY_WIFI_DEVICES` grant に依存する
+##### Current opt-in restore access は `NEARBY_WIFI_DEVICES` grant に依存する
 
 Reviewed source:
 
@@ -347,7 +489,7 @@ Reviewed source:
 - Android 16 current opt-in phase では、future `ACCESS_LOCAL_NETWORK` ではなく `NEARBY_WIFI_DEVICES` によって access restore が行われる。
 - `NEARBY_WIFI_DEVICES` denied / missing の状態で opt-in すると、LAN traffic が fail し得る。
 
-#### Future permission infrastructure として `ACCESS_LOCAL_NETWORK` が追加されている
+##### Future permission infrastructure として `ACCESS_LOCAL_NETWORK` が追加されている
 
 Reviewed source:
 
@@ -368,7 +510,7 @@ Android 16 r4 には `android.permission.ACCESS_LOCAL_NETWORK` が追加され�
 
 Android 15 r36 では `ACCESS_LOCAL_NETWORK` は確認できない。
 
-#### Networking stack 深部の enforcement は BPF packet path にある
+##### Networking stack 深部の enforcement は BPF packet path にある
 
 Reviewed source:
 
@@ -395,7 +537,7 @@ Android 16 r4 では次の BPF maps が追加されている。
 - Enforcement point は Java/Kotlin API や native API の上位層ではなく、BPF の packet path である。
 - そのため native sockets、managed sockets、OkHttp、Cronet、WebView など、host app UID から出る traffic は同じ UID / address / protocol 判定に乗り得る。
 
-#### TCP / UDP / ingress / egress の扱い
+##### TCP / UDP / ingress / egress の扱い
 
 AOSP `netd.c` は egress / ingress の両方で packet owner / remote endpoint を見ており、TCP / UDP を含む L4 protocol と remote port を抽出する。公式文書の次の影響範囲と整合する。
 
@@ -407,7 +549,7 @@ AOSP `netd.c` は egress / ingress の両方で packet owner / remote endpoint �
 
 ただし、Java の `Socket.connect()` / `DatagramSocket.send()` / native `sendto()` から具体的 errno に変換される全 path は今回の AOSP evidence では完全追跡していない。公式 Errors section は `sendto failed: EPERM` と `sendto failed: ECONNABORTED` を例示している。
 
-#### Local network definition は AOSP map population と整合する
+##### Local network definition は AOSP map population と整合する
 
 Reviewed source:
 
@@ -437,7 +579,7 @@ Reviewed source:
 - Wi-Fi / Ethernet 上の local address、private IPv4、CGNAT、link-local、multicast、broadcast は BPF map に入る対象になる。
 - Cellular WWAN / VPN exclusion logic の完全な call path は今回深掘りしていないが、BPF map population は interface / LinkProperties に紐づくため、local network として map に入った interface / prefix が impact の中心になる。
 
-#### DNS port 53 exception は AOSP で確認できる
+##### DNS port 53 exception は AOSP で確認できる
 
 Reviewed source:
 
@@ -452,7 +594,7 @@ Local DNS server が local prefix 内にある場合、AOSP は次を allow rule
 
 公式 Impact section は port 53 exception を述べる。AOSP r4 では DNS over TLS の TCP 853 も allow rule として実装されている。
 
-#### NsdManager は current opt-in phase と future enforcement で分ける
+##### NsdManager は current opt-in phase と future enforcement で分ける
 
 公式 Impact section は NsdManager を影響対象に挙げる。一方、Developer Guidance section は、NsdManager のように app process 外で local network operations を行う API は current opt-in phase では影響されないと述べる。
 
@@ -467,7 +609,7 @@ AOSP根拠:
 - NsdManager は future enforcement で permission guard が必要になる影響候補として扱う。
 - Current opt-in testing で NsdManager が fail しない場合でも、future enforcement の非影響を意味しない。
 
-#### WebView / OkHttp / Cronet は host app UID による共通 enforcement と整合する
+##### WebView / OkHttp / Cronet は host app UID による共通 enforcement と整合する
 
 公式文書は、WebView local network traffic は host app permission state を継承し、Cronet / OkHttp など networking libraries も対象になると述べる。
 
@@ -483,7 +625,7 @@ Limit:
 
 <a id="output-switcher--media-casting"></a>
 
-#### 出力先切替とメディアキャスト
+##### 出力先切替とメディアキャスト
 
 公式文書は、Output Switcher を in-app picker として使う app は local network permission 不要、多くの media casting scenarios は影響を受ける、と述べる。
 
@@ -499,27 +641,27 @@ AOSP根拠:
 
 <a id="observations"></a>
 
-### 観察
+#### 観察
 
-#### Current impact は "opt-in した app" に限定される
+##### Current impact は "opt-in した app" に限定される
 
 Android 16 / targetSdkVersion 35 または 36 の app が、`RESTRICT_LOCAL_NETWORK` disabled のまま通常実行される場合、AOSP evidence では current LNP restriction は有効にならない。Impact section の "only the apps that opt in will be affected" は AOSP gate と整合する。
 
-#### targetSdkVersion 36 化だけでは current LNP impact は発生しない
+##### targetSdkVersion 36 化だけでは current LNP impact は発生しない
 
 `RESTRICT_LOCAL_NETWORK` は Android 16 r4 で `@EnabledAfter(targetSdkVersion = 36)` であり、targetSdkVersion 36 では default-enabled ではない。したがって、customer-facing explanation では target 36 化だけの影響として説明しない。
 
-#### API layer ではなく packet / UID layer の影響として説明するのが実装に近い
+##### API layer ではなく packet / UID layer の影響として説明するのが実装に近い
 
 AOSP の core enforcement は BPF packet path で、UID と local address / protocol / port に基づく。したがって、native socket / Java socket / OkHttp / Cronet / WebView という API 名は「異なる入口」だが、実装上は同じ packet-level gate に合流する可能性がある。
 
-#### Impact section の NsdManager 記述は future enforcement と current opt-in phase で読み分ける
+##### Impact section の NsdManager 記述は future enforcement と current opt-in phase で読み分ける
 
 NsdManager は公式 Impact section では影響対象だが、current opt-in guidance では app process 外 operation は影響されないとされる。レポートでは「current opt-in では限定的、future enforcement では影響候補」と分ける。
 
 <a id="hypotheses"></a>
 
-### 仮説
+#### 仮説
 
 - Future enforcement では `ACCESS_LOCAL_NETWORK` が `NEARBY_WIFI_DEVICES` を置き換え、local network access の final runtime permission になる可能性が高い。
 - Future enforcement では current opt-in phase で直接 fail しない NsdManager など framework-level APIs にも permission guard が広がる可能性がある。
@@ -528,11 +670,11 @@ NsdManager は公式 Impact section では影響対象だが、current opt-in gu
 
 <a id="facts--observations--hypotheses--conclusions"></a>
 
-### 事実・観察・仮説・調査上の結論
+#### 事実・観察・仮説・調査上の結論
 
 <a id="facts-1"></a>
 
-#### 事実
+##### 事実
 
 - 公式 Impact section は current stage を opt-in feature と説明する。
 - Android 16 r4 AOSP には `RESTRICT_LOCAL_NETWORK = 365139289L` が存在する。
@@ -544,7 +686,7 @@ NsdManager は公式 Impact section では影響対象だが、current opt-in gu
 
 <a id="observations-1"></a>
 
-#### 観察
+##### 観察
 
 - Android 16 OS update だけ、または targetSdkVersion 36 化だけでは、current LNP impact は default で発生しない。
 - Impact は app UID packet が local network address に向かうか、local network address から来るかで決まるため、API layer を横断する。
@@ -553,7 +695,7 @@ NsdManager は公式 Impact section では影響対象だが、current opt-in gu
 
 <a id="hypotheses-1"></a>
 
-#### 仮説
+##### 仮説
 
 - Future enforcement では `ACCESS_LOCAL_NETWORK` が final runtime permission になり、`NEARBY_WIFI_DEVICES` を置き換える可能性が高い。
 - Future enforcement では NsdManager など framework-level local network operations にも permission gate が広がる可能性がある。
@@ -561,7 +703,7 @@ NsdManager は公式 Impact section では影響対象だが、current opt-in gu
 
 <a id="conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - Local Network Permission / Impact は、Android 16 current stage では opt-in testing impact として扱う。
 - Current opt-in で影響するのは、`RESTRICT_LOCAL_NETWORK` enabled かつ `NEARBY_WIFI_DEVICES` 未許可の app が、local network traffic を行う場合である。
@@ -569,9 +711,9 @@ NsdManager は公式 Impact section では影響対象だが、current opt-in gu
 - Android 16 / targetSdkVersion 36 だけでは current restriction は default-enabled ではない。
 - Future enforcement に備え、LAN-dependent features は permission denial / revocation を前提に設計する必要がある。
 
-## 調査情報と参照
+### 調査情報と参照
 
-### 調査メタデータ
+#### 調査メタデータ
 
 - Androidバージョン: Android 16
 - Version directory: `android16`
@@ -590,19 +732,19 @@ NsdManager は公式 Impact section では影響対象だが、current opt-in gu
 
 Classification note: Impact セクションは Android 16 targeting apps ページにあるが、本文は current stage を opt-in feature と明記している。AOSP `android-16.0.0_r4` の `RESTRICT_LOCAL_NETWORK` は `@EnabledAfter(targetSdkVersion = 36)` であり、targetSdkVersion 36 では default-enabled ではない。現在の影響は `RESTRICT_LOCAL_NETWORK` force-enable に依存するため、`OPT_IN_ONLY` を primary label とし、current opt-in / future enforcement / permission-gated behavior を追加条件として記録する。
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -611,10 +753,10 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -626,7 +768,7 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 - 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
 
 
-##### `platform/packages/modules/Connectivity`
+###### `platform/packages/modules/Connectivity`
 
 - AOSPプロジェクト: `platform/packages/modules/Connectivity`
 - 公式リモートURL: `https://android.googlesource.com/platform/packages/modules/Connectivity`
@@ -640,7 +782,7 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -649,7 +791,7 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -657,36 +799,36 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/target/privacy/local-network-permission-impact-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
-### 対象
+#### 対象
 
 - Androidバージョン: Android 16
 - 比較元タグ: `android-15.0.0_r36`
@@ -700,7 +842,7 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 
 <a id="facts-2"></a>
 
-### 事実
+#### 事実
 
 - Current opt-in gate は `isAtLeast25Q2()` と `CompatChanges.isChangeEnabled(RESTRICT_LOCAL_NETWORK, uid)`。
 - Current restore access は `NEARBY_WIFI_DEVICES` grant。
@@ -711,7 +853,7 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 
 <a id="observations-2"></a>
 
-### 観察
+#### 観察
 
 - Android 16 OS update だけ、または targetSdkVersion 36 化だけでは、current impact は default で発生しない。
 - raw sockets / native sockets / managed sockets / OkHttp / Cronet / WebView は、host app UID の packet として同じ BPF gate に乗り得る。
@@ -720,13 +862,13 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 
 <a id="hypotheses-2"></a>
 
-### 仮説
+#### 仮説
 
 - Future enforcement では `ACCESS_LOCAL_NETWORK` が `NEARBY_WIFI_DEVICES` を置き換える可能性が高い。
 - Future enforcement では NsdManager など framework-level local network operations にも permission gate が広がる可能性がある。
 - Casting は Output Switcher / future APIs と direct LAN discovery で permission need が分かれる可能性がある。
 
-### 期待挙動
+#### 期待挙動
 
 | 条件 | 期待挙動 |
 |---|---|
@@ -745,7 +887,7 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 
 <a id="test-focus"></a>
 
-### 検証観点
+#### 検証観点
 
 - Android 16 / targetSdkVersion 35 vs 36
 - `RESTRICT_LOCAL_NETWORK` enabled / disabled
@@ -761,7 +903,7 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 - Wi-Fi / Ethernet vs cellular / VPN
 - user denial / revocation UX
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](local-network-permission-impact.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
@@ -770,7 +912,7 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 
 <a id="developer-action-candidates"></a>
 
-### 対応候補
+#### 対応候補
 
 - LAN access 箇所を棚卸しする。
 - mDNS / SSDP / NSD / `.local` / LAN IP / UDP multicast / broadcast / TCP server / WebView LAN access を確認する。
@@ -778,3 +920,5 @@ Classification note: Impact セクションは Android 16 targeting apps ペー�
 - `NEARBY_WIFI_DEVICES` grant / deny / revoke の差を確認する。
 - `EPERM` / `ECONNABORTED` / connection failure を graceful に扱う。
 - Future `ACCESS_LOCAL_NETWORK` または new Nearby devices permission の request / denial / revocation UX に備える。
+
+</details>

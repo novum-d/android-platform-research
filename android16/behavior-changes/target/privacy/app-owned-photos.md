@@ -4,6 +4,141 @@
 
 ## 結論と対応
 
+selected media権限でapp-owned写真が事前選択され、ユーザーが外すとアプリのアクセスが取り消される。 機能追加。r36にないFilesOwnershipUtilsとowner消去経路をr4で追加し、selected媒体のユーザー取り消しをapp-owned特権より優先する。
+
+- 主分類: TARGET_SDK_36_CONDITIONAL
+- 信頼度: High
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- App-owned media へのアクセスを「常に可能」と仮定しない。
+- Limited selected media access の permission flow で、app-owned item がユーザーに deselect され得る前提で query / open / thumbnail / metadata access を実装する。
+- `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` の full grant、`READ_MEDIA_VISUAL_USER_SELECTED` の limited grant、URI grant を分けて扱う。
+
+### 主な未確認・制約
+
+- 当初調査ではPermissionControllerから選択画面を起動する全呼出し経路までは追跡していない。クラウドメディア、仕事用プロファイル、複製アプリ等の結果はローカルMediaProviderの根拠だけで断定しない。
+- Photo picker UIの実選択/解除、cloud provider/所有者DB・アプリ固有IOException/SecurityExceptionは未実行。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16以降/target36以上、写真動画権限要求時にselected mediaを選択。 310703690=ENABLE_OWNED_PHOTOSは@EnabledAfter(VANILLA_ICE_CREAM)。BAKLAVA以上+revokeAccessOwnedPhotos flag+selected-media操作。
+
+### OS更新・targetSdkVersion・Compat条件
+
+310703690=ENABLE_OWNED_PHOTOSは@EnabledAfter(VANILLA_ICE_CREAM)。BAKLAVA以上+revokeAccessOwnedPhotos flag+selected-media操作。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- App-owned media へのアクセスを「常に可能」と仮定しない。
+- Limited selected media access の permission flow で、app-owned item がユーザーに deselect され得る前提で query / open / thumbnail / metadata access を実装する。
+- `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` の full grant、`READ_MEDIA_VISUAL_USER_SELECTED` の limited grant、URI grant を分けて扱う。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android15 r36の選択メディアgrant取り消しは対象パッケージの選択grantを削除するが、確認した同経路にはOWNER_PACKAGE_NAMEをnullへ変えるFilesOwnershipUtilsの呼出しがない。自アプリ所有を理由とした権限との関係を、r4の新しい所有者消去経路と分ける。
+- 比較先・旧target（35）の期待挙動: Android16 r4／targetSdkVersion 35では310703690は既定無効で、本機能による所有者消去は通常実行しない。selected-media grantの一般的な付与・取り消しは別として継続する。
+- 比較先・新target（36）の期待挙動: Android16 r4／targetSdkVersion 36ではBAKLAVA以上・310703690有効・revokeAccessOwnedPhotos有効の条件で、選択解除された対象URIの選択grantと所有者情報を取り消し得る。自アプリ作成の写真だから恒久的にアクセスできるとはしない。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 当初調査ではPermissionControllerから選択画面を起動する全呼出し経路までは追跡していない。クラウドメディア、仕事用プロファイル、複製アプリ等の結果はローカルMediaProviderの根拠だけで断定しない。
+- Photo picker UIの実選択/解除、cloud provider/所有者DB・アプリ固有IOException/SecurityExceptionは未実行。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [App-owned photos](https://developer.android.com/about/versions/16/behavior-changes-16#owned-photos)
+- 検証対象の説明: selected media権限でapp-owned写真が事前選択され、ユーザーが外すとアプリのアクセスが取り消される。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/packages/providers/MediaProvider` / `src/com/android/providers/media/MediaProvider.java` — `ENABLE_OWNED_PHOTOS|isOwnedPhotosEnabled|removeOwnerPackageNameForUris`。310703690 target36 gate、BAKLAVA platform+flag、selected grants取り消しとowner削除。
+- `platform/packages/providers/MediaProvider` / `src/com/android/providers/media/FilesOwnershipUtils.java` — `removeOwnerPackageNameForUris|putNull\(OWNER_PACKAGE_NAME\)|rowsAffected`。deselect URIに対応するowner_package_nameをnullにする。
+
+### 差分解釈
+
+機能追加。r36にないFilesOwnershipUtilsとowner消去経路をr4で追加し、selected媒体のユーザー取り消しをapp-owned特権より優先する。
+
+比較元で確認した挙動: Android15 r36の選択メディアgrant取り消しは対象パッケージの選択grantを削除するが、確認した同経路にはOWNER_PACKAGE_NAMEをnullへ変えるFilesOwnershipUtilsの呼出しがない。自アプリ所有を理由とした権限との関係を、r4の新しい所有者消去経路と分ける。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「310703690=ENABLE_OWNED_PHOTOSは@EnabledAfter(VANILLA_ICE_CREAM)。BAKLAVA以上+revokeAccessOwnedPhotos flag+selected-media操作。」であり、分類 `TARGET_SDK_36_CONDITIONAL` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+当初調査ではPermissionControllerから選択画面を起動する全呼出し経路までは追跡していない。クラウドメディア、仕事用プロファイル、複製アプリ等の結果はローカルMediaProviderの根拠だけで断定しない。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+selected media権限でapp-owned写真が事前選択され、ユーザーが外すとアプリのアクセスが取り消される。 機能追加。r36にないFilesOwnershipUtilsとowner消去経路をr4で追加し、selected媒体のユーザー取り消しをapp-owned特権より優先する。 信頼度はHigh。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [アプリが所有する写真の要約](../../../summaries/target/privacy/app-owned-photos-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/packages/providers/MediaProvider`
+
+- 公式リモートURL: https://android.googlesource.com/platform/packages/providers/MediaProvider
+- チェックアウト先: `tmp/aosp-checkouts/MediaProvider`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `6c6fe3157b6e54d27e8c199ed062fecb7f2707d9`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `217515852d78543d1d7da39bd69d4e03957ee118`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C tmp/aosp-checkouts/MediaProvider diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- src/com/android/providers/media/MediaProvider.java
+git -C tmp/aosp-checkouts/MediaProvider diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- src/com/android/providers/media/FilesOwnershipUtils.java
+```
+
+## 所有者の判断
+
+- この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
+- 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `TARGET_SDK_36_CONDITIONAL` → `TARGET_SDK_36_CONDITIONAL`。信頼度: High → High。
+- 今回の差分解釈: 機能追加。r36にないFilesOwnershipUtilsとowner消去経路をr4で追加し、selected媒体のユーザー取り消しをapp-owned特権より優先する。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 - 公式文書の主張は AOSP evidence と一致する。
 - Android 16 / targetSdkVersion 36 以上では、selected media permission flow で app-owned image/video が pre-granted / pre-selected として扱われる。
 - ユーザーが pre-selected app-owned item を deselect すると、MediaProvider は selected media grant を削除し、owned photos feature が enabled の場合は `OWNER_PACKAGE_NAME` を null にする。これにより、app-owned media だから常に access できる、という前提は成立しなくなる。
@@ -13,7 +148,7 @@
 - 主分類: `TARGET_SDK_36_CONDITIONAL`
 - 信頼度: High
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - App-owned media へのアクセスを「常に可能」と仮定しない。
 
@@ -22,15 +157,15 @@
 - `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` の full grant、`READ_MEDIA_VISUAL_USER_SELECTED` の limited grant、URI grant を分けて扱う。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 当初調査ではPermissionControllerから選択画面を起動する全呼出し経路までは追跡していない。クラウドメディア、仕事用プロファイル、複製アプリ等の結果はローカルMediaProviderの根拠だけで断定しない。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="expected-behavior-matrix-os--targetsdkversion"></a>
 
-### 期待される挙動：OSとtargetSdkVersionの条件別比較
+#### 期待される挙動：OSとtargetSdkVersionの条件別比較
 
 | 条件 | 期待挙動 |
 |---|---|
@@ -40,7 +175,7 @@
 
 <a id="expected-behavior-matrix-detailed-conditions"></a>
 
-### 期待される挙動：詳細条件の比較
+#### 期待される挙動：詳細条件の比較
 
 | 条件 | 期待挙動 |
 |---|---|
@@ -65,7 +200,7 @@
 
 <a id="impact-by-app-type"></a>
 
-### アプリ種別ごとの影響
+#### アプリ種別ごとの影響
 
 | App type | 影響 |
 |---|---|
@@ -79,11 +214,11 @@
 | `READ_MEDIA_VISUAL_USER_SELECTED` を扱うアプリ | Selected media grants と owner package access の両方を分けて扱う必要がある。 |
 | Permission denial / revocation に備える必要があるアプリ | Deselect は user-driven revocation として扱い、再リクエスト、説明、fallback を用意する必要がある。 |
 
-## 対応と検証
+### 対応と検証
 
 <a id="developer-action-candidates"></a>
 
-### 対応候補
+#### 対応候補
 
 - App-owned media へのアクセスを「常に可能」と仮定しない。
 - Limited selected media access の permission flow で、app-owned item がユーザーに deselect され得る前提で query / open / thumbnail / metadata access を実装する。
@@ -95,7 +230,7 @@
 
 <a id="test-focus"></a>
 
-### 検証観点
+#### 検証観点
 
 - Android 15 端末上の targetSdkVersion 35
 - Android 16 端末上の targetSdkVersion 35
@@ -123,18 +258,18 @@
 
 <a id="missing-evidence--residual-risk"></a>
 
-### 不足している根拠と残るリスク
+#### 不足している根拠と残るリスク
 
 - PermissionController 側の permission dialog から `ACTION_USER_SELECT_IMAGES_FOR_APP` を起動する full caller path は今回詳細追跡していない。
 - Cloud media provider / remote media で `owner_package_name` と pre-selection がどう扱われるかは、local MediaProvider evidence だけでは断定できない。
 - Work profile / cloned app / secondary user は `_user_id` evidence があるが、実機 UI での verification が望ましい。
 - Official compatibility framework page に Change ID `310703690` は掲載されていなかったため、compat page 上の force-enable / force-disable documentation は確認できない。ただし AOSP `@ChangeId` と `@EnabledAfter` は確認済み。
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="official-documentation-review"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 2026-07-03 に公式ドキュメントの `#owned-photos` セクションを再確認した。対象ページは `Last updated 2026-07-01 UTC` と表示されていた。
 
@@ -147,7 +282,7 @@
 
 <a id="aosp-evidence-scope"></a>
 
-### AOSP証拠の範囲
+#### AOSP証拠の範囲
 
 Primary evidence:
 
@@ -171,7 +306,7 @@ Compat official page:
 
 <a id="original-statements-verification"></a>
 
-### 公式記述の検証
+#### 公式記述の検証
 
 | Original statement | 検証 |
 |---|---|
@@ -180,9 +315,9 @@ Compat official page:
 
 <a id="facts"></a>
 
-### 事実
+#### 事実
 
-#### Compat gate は Android 16 OS + targetSdkVersion 36 以上
+##### Compat gate は Android 16 OS + targetSdkVersion 36 以上
 
 Reviewed source:
 
@@ -215,7 +350,7 @@ Source context:
 - Diff kind: added behavior / changed targetSdk gate / added owner revocation path。
 - Applicability support: Android 16 / targetSdkVersion 35 と Android 16 / targetSdkVersion 36 で expected behavior が分かれる。
 
-#### PhotoPicker は app-owned media を pre-granted として扱う
+##### PhotoPicker は app-owned media を pre-granted として扱う
 
 Reviewed source:
 
@@ -238,7 +373,7 @@ Reviewed source:
 - `ACTION_USER_SELECT_IMAGES_FOR_APP` は permission prompt photo picker flow の action であり、通常の `ACTION_PICK_IMAGES` とは異なる。
 - `MediaStore.EXTRA_PICKER_PRE_SELECTION_URIS` は通常 picker の pre-selection extra であり、API doc は「de-selection does not revoke grant」と説明している。この app-owned photos behavior とは別物である。
 
-#### Deselect 後は media grants と owner package name が更新される
+##### Deselect 後は media grants と owner package name が更新される
 
 Reviewed source:
 
@@ -272,7 +407,7 @@ Class / method comment も、app が作成した画像が preselected され、�
 - `owner_package_name` が null になるため、以後の app-owned media access は従来の owner package match では成立しない。
 - ただし full photo/video permission、URI grant、または別の正当な access path があれば、当該 media への access が別途成立する可能性はある。
 
-#### MediaProvider access control は owner package name と selected media grants を組み合わせる
+##### MediaProvider access control は owner package name と selected media grants を組み合わせる
 
 Reviewed source:
 
@@ -292,7 +427,7 @@ Reviewed source:
 - App-owned item を deselect して `owner_package_name` が null になると、owner package match での access は成立しなくなる。
 - Full access (`READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO`) では full collection access 側が先に成立し、この selected access / owner constrained path とは異なる挙動になる。
 
-#### App uninstall / reinstall は owner package semantics に影響する
+##### App uninstall / reinstall は owner package semantics に影響する
 
 Reviewed source:
 
@@ -308,7 +443,7 @@ Reviewed source:
 - App update with same package では通常 owner package identity は維持される可能性が高い。
 - App uninstall / reinstall、package name change、ownership が不明な media では `OWNER_PACKAGE_NAME` が null になり、app-owned pre-selection の対象にならない可能性がある。
 
-#### Permission definitions は Android 16 API surface に存在する
+##### Permission definitions は Android 16 API surface に存在する
 
 Reviewed source:
 
@@ -325,7 +460,7 @@ Android 16 r4 API surface には以下が public permission として存在す�
 
 <a id="observations"></a>
 
-### 観察
+#### 観察
 
 - この Behavior Change は `MediaStore.ACTION_USER_SELECT_IMAGES_FOR_APP` を使う permission prompt photo picker flow に強く結びついている。
 - App-owned 判定は MediaStore row の `OWNER_PACKAGE_NAME` / calling UID に紐づく package names / `_user_id` に依存する。
@@ -336,7 +471,7 @@ Android 16 r4 API surface には以下が public permission として存在す�
 
 <a id="hypotheses"></a>
 
-### 仮説
+#### 仮説
 
 - 既存 app-owned media は、Android 16 へ OS upgrade しただけでは targetSdkVersion 35 app に対してこの revoke behavior が default 有効にならない。
 - Android 16 / targetSdkVersion 36 の app では、過去に app が作成した media でも `OWNER_PACKAGE_NAME` が維持されていれば permission prompt picker で pre-selected される可能性が高い。
@@ -345,11 +480,11 @@ Android 16 r4 API surface には以下が public permission として存在す�
 
 <a id="facts--observations--hypotheses--conclusions"></a>
 
-### 事実・観察・仮説・調査上の結論
+#### 事実・観察・仮説・調査上の結論
 
 <a id="facts-1"></a>
 
-#### 事実
+##### 事実
 
 - 公式 App-owned photos セクションは SDK 36 以上 + Android 16 以上 + limited selected media access flow を条件としている。
 - AOSP Android 16 r4 には `ENABLE_OWNED_PHOTOS = 310703690L` があり、`@EnabledAfter(targetSdkVersion = VANILLA_ICE_CREAM)` で gate されている。
@@ -360,7 +495,7 @@ Android 16 r4 API surface には以下が public permission として存在す�
 
 <a id="observations-1"></a>
 
-#### 観察
+##### 観察
 
 - Pre-selection は PhotoPicker query / projection 層で実装されている。
 - Access revocationはMediaProvider database updateとaccess filteringによって実際に適用される。
@@ -369,7 +504,7 @@ Android 16 r4 API surface には以下が public permission として存在す�
 
 <a id="hypotheses-1"></a>
 
-#### 仮説
+##### 仮説
 
 - Existing app-owned media は `OWNER_PACKAGE_NAME` が維持されていれば Android 16 / targetSdkVersion 36 の prompt で pre-selected される。
 - Reinstall / orphaned media は owner package が null になり、pre-selection 対象から外れる可能性がある。
@@ -377,16 +512,16 @@ Android 16 r4 API surface には以下が public permission として存在す�
 
 <a id="conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - Primary classification は `TARGET_SDK_36_CONDITIONAL`。
 - Android 16 へ OS update しただけの targetSdkVersion 35 app と、targetSdkVersion 36 化した app の影響は分けて説明すべき。
 - App-owned photos/videos は limited access prompt でユーザーに pre-selected として提示されるが、ユーザーが deselect すると access が revoke され得る。
 - 顧客向けには「app が作成した media だから常に読める」という前提を見直す必要がある、と説明するのが適切。
 
-## 調査情報と参照
+### 調査情報と参照
 
-### 調査メタデータ
+#### 調査メタデータ
 
 - Androidバージョン: Android 16
 - Version directory: `android16`
@@ -405,19 +540,19 @@ Android 16 r4 API surface には以下が public permission として存在す�
 
 Classification note: この変更は Android 16 / API level 36 以上を target する app に対して、selected media permission flow で limited access を選んだ場合に発生する。targetSdkVersion 36 は必要条件だが、Android 16 OS、photo/video permission prompt、limited selected media access、app-owned image/video の存在、ユーザーの保持または deselection が追加条件になるため `TARGET_SDK_36_CONDITIONAL` と分類する。
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -426,10 +561,10 @@ Classification note: この変更は Android 16 / API level 36 以上を target 
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -441,7 +576,7 @@ Classification note: この変更は Android 16 / API level 36 以上を target 
 - 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
 
 
-##### `platform/packages/providers/MediaProvider`
+###### `platform/packages/providers/MediaProvider`
 
 - AOSPプロジェクト: `platform/packages/providers/MediaProvider`
 - 公式リモートURL: `https://android.googlesource.com/platform/packages/providers/MediaProvider`
@@ -455,7 +590,7 @@ Classification note: この変更は Android 16 / API level 36 以上を target 
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -464,7 +599,7 @@ Classification note: この変更は Android 16 / API level 36 以上を target 
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -472,36 +607,36 @@ Classification note: この変更は Android 16 / API level 36 以上を target 
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/target/privacy/app-owned-photos-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
-### 対象
+#### 対象
 
 - Androidバージョン: Android 16
 - 比較元タグ: `android-15.0.0_r36`
@@ -515,7 +650,7 @@ Classification note: この変更は Android 16 / API level 36 以上を target 
 
 <a id="facts-2"></a>
 
-### 事実
+#### 事実
 
 - PhotoPicker query は `ACTION_USER_SELECT_IMAGES_FOR_APP` で `media.owner_package_name IN calling packages` を `is_pre_granted` に含める。
 - `PickerDataLayerV2` は app-owned media と user-granted media の count を pre-granted media として扱う。
@@ -526,7 +661,7 @@ Classification note: この変更は Android 16 / API level 36 以上を target 
 
 <a id="observations-2"></a>
 
-### 観察
+#### 観察
 
 - Pre-selection UI と access revocation は別 code path だが、どちらも MediaProvider / PhotoPicker module 内で確認できる。
 - App-owned media だから常にアクセスできる、という前提は Android 16 / targetSdkVersion 36 / limited access flow では成立しない。
@@ -535,13 +670,13 @@ Classification note: この変更は Android 16 / API level 36 以上を target 
 
 <a id="hypotheses-2"></a>
 
-### 仮説
+#### 仮説
 
 - `OWNER_PACKAGE_NAME` が維持されている既存 app-created media は pre-selected 対象になる可能性が高い。
 - Uninstall / reinstall 後に owner package が orphaned / null になった media は pre-selected 対象外になり得る。
 - Cloud media / cross-profile media は追加検証が必要。
 
-### 期待挙動
+#### 期待挙動
 
 | 条件 | 期待挙動 |
 |---|---|
@@ -557,7 +692,7 @@ Classification note: この変更は Android 16 / API level 36 以上を target 
 
 <a id="test-focus-1"></a>
 
-### 検証観点
+#### 検証観点
 
 - Android 16 / targetSdkVersion 35 vs 36
 - Android 15 / targetSdkVersion 36 比較
@@ -572,9 +707,11 @@ Classification note: この変更は Android 16 / API level 36 以上を target 
 - Work profile / secondary user
 - PhotoPicker / PermissionController UI screenshot
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](app-owned-photos.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

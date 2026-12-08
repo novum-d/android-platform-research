@@ -4,6 +4,149 @@
 
 ## 結論と対応
 
+active bucket、top状態で開始後不可視になったjob、FGS並行jobにも実行時間quotaを適用する。 条件変更と既定quota調整。r36のenforceQuotaPolicyToFgsJobs/enforceQuotaPolicyToTopStartedJobs feature flagを削除し、r4ではcompat overrideだけで旧例外へ戻す。
+
+- 主分類: OS_UPDATE_ALL_APPS
+- 信頼度: High
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- JobScheduler / WorkManager / DownloadManager 経由の long-running work を棚卸しする。
+- `JobParameters#getStopReason()` を `onStopJob()` 内でログ化する。
+- WorkManager を使う場合は `WorkInfo#getStopReason()` の取得・ログ化を検討する。
+
+### 主な未確認・制約
+
+- WorkManagerでの停止理由の取得・対応付けはJetpackのバージョンに依存する。DownloadManagerの影響も適用除外や代理ジョブの条件によるため、当初調査の仮説を個別アプリで確認済みの結果としない。
+- WorkManager/DownloadManagerを含む顧客アプリの実課金・停止時刻、OEM DeviceConfig値と製品buildは未測定。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16上のregular/expedited job。WorkManager/JobScheduler/DownloadManagerに影響。 341201311/374323858/378129159は各@Disabled/@Overridable。FGS/TOP overrideはUID、定数調整overrideはandroid package/user0のglobal scope。target36 gateなし。
+
+### OS更新・targetSdkVersion・Compat条件
+
+341201311/374323858/378129159は各@Disabled/@Overridable。FGS/TOP overrideはUID、定数調整overrideはandroid package/user0のglobal scope。target36 gateなし。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- JobScheduler / WorkManager / DownloadManager 経由の long-running work を棚卸しする。
+- `JobParameters#getStopReason()` を `onStopJob()` 内でログ化する。
+- WorkManager を使う場合は `WorkInfo#getStopReason()` の取得・ログ化を検討する。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android 15 r36ではFGS課金のフラグが無効、または対応overrideが有効なら、quota無料となるプロセス状態の閾値をFGSまで広げる。TOP開始jobのフラグが無効、または対応overrideが有効なら、TOPで開始したjobをquota免除集合へ保持する。実際の製品フラグ値と割当量は未確認。
+- 比較先・旧target（35）の期待挙動: Android 16 r4／targetSdkVersion 35でも、既定無効の341201311／374323858を強制有効化しなければ、FGS並走や過去にTOPで開始したことだけでは従来のquota免除を得ない。378129159はandroidパッケージに対する全体的な割当量調整の抑止であり、前2つのUID別overrideとは範囲が異なる。
+- 比較先・新target（36）の期待挙動: Android 16 r4／targetSdkVersion 36でも35と同じquota条件を使う。target36化だけが発火条件ではなく、アプリ状態、job種別、standby bucket、定数・override状態で課金や継続時間が変わる。停止時刻・製品定数・実際のjob実行は未測定。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- WorkManagerでの停止理由の取得・対応付けはJetpackのバージョンに依存する。DownloadManagerの影響も適用除外や代理ジョブの条件によるため、当初調査の仮説を個別アプリで確認済みの結果としない。
+- WorkManager/DownloadManagerを含む顧客アプリの実課金・停止時刻、OEM DeviceConfig値と製品buildは未測定。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [JobScheduler quota optimizations](https://developer.android.com/about/versions/16/behavior-changes-all#job-quota-opt)
+- 検証対象の説明: active bucket、top状態で開始後不可視になったjob、FGS並行jobにも実行時間quotaを適用する。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/frameworks/base` / `apex/jobscheduler/service/java/com/android/server/job/controllers/QuotaController.java` — `OVERRIDE_QUOTA_ENFORCEMENT_TO_FGS_JOBS|OVERRIDE_QUOTA_ENFORCEMENT_TO_TOP_STARTED_JOBS|OVERRIDE_QUOTA_ADJUST_DEFAULT_CONSTANTS|isTopStartedJobLocked|getProcessStateQuotaFreeThreshold|isCompatOverridedForQuotaConstantAdjustment`。FGS/TOP開始jobのquota課金とglobal定数overrideのscope。
+- `platform/frameworks/base` / `apex/jobscheduler/service/java/com/android/server/job/JobServiceContext.java` — `mMaxExecutionTimeMillis|mMinExecutionGuaranteeMillis`。実行開始時の保証時間/最大実行時間の利用。
+- `platform/frameworks/base` / `apex/jobscheduler/service/java/com/android/server/job/JobSchedulerService.java` — `getMaxJobExecutionTimeMs|STOP_REASON_QUOTA`。quotaとjob実行制御の接続。
+
+### 差分解釈
+
+条件変更と既定quota調整。r36のenforceQuotaPolicyToFgsJobs/enforceQuotaPolicyToTopStartedJobs feature flagを削除し、r4ではcompat overrideだけで旧例外へ戻す。
+
+比較元で確認した挙動: Android 15 r36ではFGS課金のフラグが無効、または対応overrideが有効なら、quota無料となるプロセス状態の閾値をFGSまで広げる。TOP開始jobのフラグが無効、または対応overrideが有効なら、TOPで開始したjobをquota免除集合へ保持する。実際の製品フラグ値と割当量は未確認。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「341201311/374323858/378129159は各@Disabled/@Overridable。FGS/TOP overrideはUID、定数調整overrideはandroid package/user0のglobal scope。target36 gateなし。」であり、分類 `OS_UPDATE_ALL_APPS` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+WorkManagerでの停止理由の取得・対応付けはJetpackのバージョンに依存する。DownloadManagerの影響も適用除外や代理ジョブの条件によるため、当初調査の仮説を個別アプリで確認済みの結果としない。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+active bucket、top状態で開始後不可視になったjob、FGS並行jobにも実行時間quotaを適用する。 条件変更と既定quota調整。r36のenforceQuotaPolicyToFgsJobs/enforceQuotaPolicyToTopStartedJobs feature flagを削除し、r4ではcompat overrideだけで旧例外へ戻す。 信頼度はHigh。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [JobSchedulerの割当量の最適化 調査レポートの要約](../../../summaries/all/core-functionality/jobscheduler-quota-optimizations-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/frameworks/base`
+
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: `frameworks-base`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- apex/jobscheduler/service/java/com/android/server/job/controllers/QuotaController.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- apex/jobscheduler/service/java/com/android/server/job/JobServiceContext.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- apex/jobscheduler/service/java/com/android/server/job/JobSchedulerService.java
+```
+
+## 所有者の判断
+
+最終優先度:
+- 未判断（Human decision required）
+
+判断（Decision）:
+- 未判断（Explain / Monitor / Ignore / Further investigation required）
+
+判断メモ:
+- 本調査は evidence と影響条件を整理したもの。最終的な顧客通知優先度、severity、release readiness は repository owner が判断する。
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `OS_UPDATE_ALL_APPS` → `OS_UPDATE_ALL_APPS`。信頼度: High → High。
+- 今回の差分解釈: 条件変更と既定quota調整。r36のenforceQuotaPolicyToFgsJobs/enforceQuotaPolicyToTopStartedJobs feature flagを削除し、r4ではcompat overrideだけで旧例外へ戻す。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 Android 16 では、JobScheduler の regular job / expedited job の実行時間 quota がより明確に適用される。active standby bucket でも十分大きいが有限の runtime quota が適用され、top state 中に開始して visible でなくなった後も続く job、foreground service と同時に走る job も quota に従う。
 
 この変更は Android 16 の all apps 変更であり、targetSdkVersion 36 への更新だけで発生する変更ではない。targetSdkVersion 35 のまま Android 16 端末で動くアプリにも、JobScheduler / WorkManager / DownloadManager を通じた長時間 work では影響し得る。
@@ -13,7 +156,7 @@ Android 16 では、JobScheduler の regular job / expedited job の実行時間
 - 主分類: `OS_UPDATE_ALL_APPS`
 - 信頼度: High
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - JobScheduler / WorkManager / DownloadManager 経由の long-running work を棚卸しする。
 
@@ -22,15 +165,15 @@ Android 16 では、JobScheduler の regular job / expedited job の実行時間
 - WorkManager を使う場合は `WorkInfo#getStopReason()` の取得・ログ化を検討する。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - WorkManagerでの停止理由の取得・対応付けはJetpackのバージョンに依存する。DownloadManagerの影響も適用除外や代理ジョブの条件によるため、当初調査の仮説を個別アプリで確認済みの結果としない。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="分類スナップショットclassification-snapshot"></a>
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - `OS_UPDATE_ALL_APPS`
@@ -46,7 +189,7 @@ Android 16 では、JobScheduler の regular job / expedited job の実行時間
 
 <a id="適用条件分類applicability-classification"></a>
 
-### 適用条件分類
+#### 適用条件分類
 
 適用される条件:
 - [x] OS update / all apps on Android 16 regardless of targetSdkVersion
@@ -88,9 +231,9 @@ Compat framework:
 
 <a id="変更内容what-changed"></a>
 
-### 変更内容
+#### 変更内容
 
-#### 変更点
+##### 変更点
 
 - Android 16 の `QuotaController` は top-started job の quota exemption を default では付与しない。`OVERRIDE_QUOTA_ENFORCEMENT_TO_TOP_STARTED_JOBS` を enable した場合だけ、top state 中に開始した job を `mTopStartedJobs` に入れて quota-free 扱いに戻す。
 - Android 16 の `QuotaController#getProcessStateQuotaFreeThreshold()` は default で `PROCESS_STATE_BOUND_TOP` を quota-free threshold にする。FGS process state は quota-free threshold から外れる。`OVERRIDE_QUOTA_ENFORCEMENT_TO_FGS_JOBS` を enable した場合だけ `PROCESS_STATE_FOREGROUND_SERVICE` が quota-free threshold になる。
@@ -99,11 +242,11 @@ Compat framework:
 
 <a id="適用条件applicability"></a>
 
-#### 適用条件
+##### 適用条件
 
 <a id="os-アップデート時の挙動os-update-behavior"></a>
 
-##### OS アップデート時の挙動
+###### OS アップデート時の挙動
 
 - Android 16 にアップデートしただけで適用されるか: Yes。JobScheduler quota 管理対象 work を使うアプリは targetSdkVersion 35 のままでも影響し得る。
 - targetSdkVersion に依存しない根拠: `QuotaController` の該当分岐は uid、standby bucket、process state、job type、compat override を見るが、targetSdkVersion を参照しない。
@@ -111,7 +254,7 @@ Compat framework:
 
 <a id="targetsdkversion-36-以上での挙動targetsdkversion-36-behavior"></a>
 
-##### targetSdkVersion 36 以上での挙動
+###### targetSdkVersion 36 以上での挙動
 
 - targetSdkVersion 36 以上で適用されるか: targetSdkVersion 36 は必要条件ではない。
 - Android 16 以外で targetSdkVersion 36 にした場合の挙動: Android 15 platform 上では Android 16 の `QuotaController` policy 変更は存在しない。targetSdkVersion 36 の値だけで Android 16 quota optimization が発生する evidence はない。
@@ -119,7 +262,7 @@ Compat framework:
 
 <a id="その他の条件other-conditions"></a>
 
-##### その他の条件
+###### その他の条件
 
 - API usage: JobScheduler、WorkManager、DownloadManager、regular job、expedited job。
 - アプリ・プロセス状態の条件: standby bucket、top / visible state、foreground service 同時実行、user-initiated job。
@@ -127,9 +270,9 @@ Compat framework:
 
 <a id="期待挙動マトリクスexpected-behavior-matrix"></a>
 
-### 期待挙動の比較
+#### 期待挙動の比較
 
-#### OS / targetSdkVersion
+##### OS / targetSdkVersion
 
 | シナリオ | 期待挙動 |
 | --- | --- |
@@ -137,7 +280,7 @@ Compat framework:
 | Android 16 / targetSdkVersion 36 | targetSdkVersion 35 と同様に適用される。targetSdkVersion 36 化だけによる追加 gate は見つからない。 |
 | Android 15 / targetSdkVersion 36 | Android 16 の default quota policy 変更は存在しない。Android 15 tag には feature flag 準備コードがあるため、製品 build / flag 状態による差はあり得るが、Android 16 all-apps 変更そのものではない。 |
 
-#### 詳細シナリオ
+##### 詳細シナリオ
 
 | シナリオ | 期待挙動 / 確認結果 |
 | --- | --- |
@@ -169,11 +312,11 @@ Compat framework:
 
 <a id="影響分析impact-analysis"></a>
 
-### 影響分析
+#### 影響分析
 
 <a id="影響を受けるアプリaffected-apps"></a>
 
-#### 影響を受けるアプリ
+##### 影響を受けるアプリ
 
 - JobScheduler を直接使うアプリ。
 - WorkManager を使うアプリ。
@@ -189,7 +332,7 @@ Compat framework:
 
 <a id="影響を受けないまたは影響が小さいケースnon-affected--lower-impact-apps"></a>
 
-#### 影響を受けない、または影響が小さいケース
+##### 影響を受けない、または影響が小さいケース
 
 - JobScheduler / WorkManager / DownloadManager など quota-managed work を使わないアプリ。
 - job が quota 内で短時間に完了するアプリ。
@@ -199,25 +342,25 @@ Compat framework:
 
 <a id="顧客影響customer-impact"></a>
 
-### 顧客影響
+#### 顧客影響
 
 <a id="影響度impact-level"></a>
 
-#### 影響度
+##### 影響度
 
 - 要確認。長時間 background work / data transfer を JobScheduler 系 API で行うアプリでは Medium 以上になり得る。
 
-#### 顧客向け説明
+##### 顧客向け説明
 
 Android 16 へ OS アップデートすると、JobScheduler の実行時間 quota がより厳密に適用されます。これは targetSdkVersion 36 に上げた時だけの変更ではありません。targetSdkVersion 35 のままでも、Android 16 端末上で JobScheduler / WorkManager / DownloadManager を通じた長時間 work を実行する場合は、quota により job が停止または待機になる可能性があります。
 
 特に、ユーザーが画面を見ている間に開始した job が画面から離れた後も走り続けるケースや、foreground service と job を併用しているケースでは、Android 16 で quota 対象になる点に注意が必要です。ユーザーが明示的に開始した長時間データ転送は、ordinary job ではなく user-initiated data transfer job を検討してください。
 
-## 対応と検証
+### 対応と検証
 
 <a id="推奨対応候補recommended-action-candidates"></a>
 
-### 対応候補
+#### 対応候補
 
 - JobScheduler / WorkManager / DownloadManager 経由の long-running work を棚卸しする。
 - `JobParameters#getStopReason()` を `onStopJob()` 内でログ化する。
@@ -229,7 +372,7 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 
 <a id="テスト観点test-matrix"></a>
 
-### 検証観点
+#### 検証観点
 
 | 観点 | 検証内容 |
 | --- | --- |
@@ -253,15 +396,15 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 | logs / metrics / user-visible failure / retry behavior | ユーザーに見える失敗、重複 retry、通知の有無を確認。 |
 | battery optimization settings との相互作用 | battery saver / background restriction と quota reason の違いを確認。 |
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="公式ドキュメント確認original-documentation"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 <a id="原文statement"></a>
 
-#### 原文
+##### 原文
 
 公式文書では、Android 16 から regular / expedited job の runtime quota を以下の要素に基づいて調整すると説明している。
 
@@ -276,17 +419,17 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 
 <a id="解釈interpretation"></a>
 
-#### 解釈
+##### 解釈
 
 この項目は targetSdkVersion 36 化の挙動変更ではなく、Android 16 OS / JobScheduler module 側の quota policy 変更である。既存コードが「active bucket なら実質的に長時間走れる」「visible 中に開始した job は invisible 後も quota-free」「FGS と併用すれば job quota を回避できる」といった前提を置いている場合、Android 16 で stop / reschedule / pending が増える可能性がある。
 
 <a id="aosp-調査aosp-investigation"></a>
 
-### AOSP 調査
+#### AOSP 調査
 
 <a id="関連ファイルrelated-files"></a>
 
-#### 関連ファイル
+##### 関連ファイル
 
 - `frameworks-base/apex/jobscheduler/service/java/com/android/server/job/controllers/QuotaController.java`
 - `frameworks-base/apex/jobscheduler/service/aconfig/job.aconfig`
@@ -300,7 +443,7 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 
 <a id="確認したソース文脈source-context-reviewed"></a>
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 | ファイル / シンボル | Android 15 の基準挙動（baseline） | Android 16 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
@@ -321,7 +464,7 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 
 <a id="差分解釈diff-interpretation"></a>
 
-#### 差分解釈
+##### 差分解釈
 
 | 確認した差分 | 解釈 | Behavior Change との関係 | 信頼度 |
 | --- | --- | --- | --- |
@@ -340,7 +483,7 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - 公式文書は `behavior-changes-all` ページに本項目を掲載しており、Android 16 実行時の all apps 変更として説明している。
 - AOSP `QuotaController` には `OVERRIDE_QUOTA_ENFORCEMENT_TO_FGS_JOBS = 341201311` と `OVERRIDE_QUOTA_ENFORCEMENT_TO_TOP_STARTED_JOBS = 374323858` が定義され、いずれも `@Disabled` / `@Overridable`。
@@ -354,7 +497,7 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - Android 15 tag の `QuotaController` には top-started / FGS enforcement を feature flag で切り替える準備コードが存在した。Android 16 ではその feature flag 分岐が整理され、default policy と compat override に寄せられている。
 - 公式文書の testing command は `am compat enable` で override を有効化するが、これは新制限を有効化するのではなく、新制限を無効化する方向で働く。テスト手順で誤解しやすい。
@@ -364,7 +507,7 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - WorkManager が JobScheduler backend を使う構成では、Android 16 の JobScheduler quota policy による stop reason が WorkManager の stop reason に反映される可能性が高い。ただし Jetpack library version による API availability / mapping は別途確認が必要。
 - DownloadManager の長時間 download は、JobScheduler 経由で管理される場合に quota policy の影響を受ける可能性がある。ただし built-in exempted app / proxy job policy による緩和がある可能性があるため、実機検証が必要。
@@ -372,7 +515,7 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 本件の primary classification は `OS_UPDATE_ALL_APPS`。
 - Android 16 OS 上で JobScheduler quota 管理対象 work を実行するアプリに影響し得る。targetSdkVersion 36 は必要条件ではない。
@@ -382,7 +525,7 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 
 <a id="適用ゲート根拠applicability-gate-evidence"></a>
 
-#### 適用ゲート根拠
+##### 適用ゲート根拠
 
 - targetSdkVersionによる適用条件: 見つからない。
 - CompatChanges.isChangeEnabled / ChangeId:
@@ -402,15 +545,15 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 - Gate conclusion:
   - Android 16 OS / JobScheduler 実装上の all apps 変更。実際の影響は quota 管理対象 work、standby bucket、process state、job type、compat override に依存する。
 
-## 調査情報と参照
+### 調査情報と参照
 
 <a id="基本情報metadata"></a>
 
-### 基本情報
+#### 基本情報
 
 <a id="調査対象-android-バージョンandroid-versions"></a>
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-15.0.0_r36
@@ -428,7 +571,7 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 
 <a id="behavior-change-文書behavior-change-source"></a>
 
-#### Behavior Change 文書
+##### Behavior Change 文書
 
 文書:
 - https://developer.android.com/about/versions/16/behavior-changes-all#job-quota-opt
@@ -447,13 +590,13 @@ Subsection:
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 2026-07-04
 
 <a id="信頼度confidence"></a>
 
-#### 信頼度
+##### 信頼度
 
 - High
 
@@ -463,7 +606,7 @@ Subsection:
 - targetSdkVersion gate は見つからず、compat override の Change ID / default state を AOSP annotation で確認した。
 - WorkManager と DownloadManager は公式文書上の影響対象だが、WorkManager は Jetpack 側、DownloadManager の実装詳細は `frameworks-base` 外にもまたがるため、直接 evidence と間接 evidence を分けて記録する。
 
-## 所有者の判断
+### 所有者の判断
 
 <a id="human-decision-placeholder"></a>
 
@@ -477,19 +620,19 @@ Subsection:
 判断メモ:
 - 本調査は evidence と影響条件を整理したもの。最終的な顧客通知優先度、severity、release readiness は repository owner が判断する。
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date-1"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -498,10 +641,10 @@ Subsection:
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -515,7 +658,7 @@ Subsection:
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -524,7 +667,7 @@ Subsection:
 
 <a id="事実facts-1"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -532,38 +675,38 @@ Subsection:
 
 <a id="観察observations-1"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses-1"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions-1"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/all/core-functionality/jobscheduler-quota-optimizations-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
 <a id="対象target"></a>
 
-### 対象
+#### 対象
 
 Android 16 Behavior Change:
 - JobScheduler quota optimizations
@@ -578,7 +721,7 @@ Android 16 Behavior Change:
 
 <a id="早見マトリクスat-a-glance-matrix"></a>
 
-### 早見表
+#### 早見表
 
 | シナリオ | 影響 |
 | --- | --- |
@@ -592,7 +735,7 @@ Android 16 Behavior Change:
 
 <a id="テストマトリクスtest-matrix"></a>
 
-### 検証の比較表
+#### 検証の比較表
 
 | 端末 OS（Device OS） | targetSdkVersion | 期待挙動 |
 | --- | --- | --- |
@@ -618,7 +761,7 @@ Android 16 Behavior Change:
 
 <a id="顧客向け説明explanation-for-customers"></a>
 
-### 顧客向け説明
+#### 顧客向け説明
 
 Android 16 へ OS アップデートすると、JobScheduler の実行時間 quota がより厳密に適用されます。これは targetSdkVersion 36 に上げた時だけの変更ではなく、targetSdkVersion 35 のままでも Android 16 端末上では影響し得ます。
 
@@ -626,7 +769,7 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 
 <a id="根拠evidence"></a>
 
-### 根拠
+#### 根拠
 
 - 公式文書: https://developer.android.com/about/versions/16/behavior-changes-all#job-quota-opt
 - AOSP files:
@@ -649,9 +792,11 @@ Android 16 へ OS アップデートすると、JobScheduler の実行時間 quo
 - Gate conclusion:
   - targetSdkVersion gate なし。Android 16 OS / JobScheduler 実装上の all apps 変更。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](jobscheduler-quota-optimizations.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

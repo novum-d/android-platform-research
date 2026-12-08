@@ -4,6 +4,156 @@
 
 ## 結論と対応
 
+信頼・権限を持つvirtual device ownerが端末上のアプリを外部表示へ投影し設定を上書きできる。 基礎owner API/WM分岐はr36にも存在する。r4でAndroid16固有のall-apps案内と結びつけるが、API追加時期を単純diffから断定しない。
+
+- 主分類: OS_UPDATE_ALL_APPS
+- 信頼度: Medium-High
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- app が companion app streaming / virtual device projection / external display use case に入るか棚卸しする。
+- `screenOrientation`、`resizeableActivity=false`、min/max aspect ratio、custom display metrics assumptions を棚卸しする。
+- portrait-only / phone-only layout を large screen / landscape / desktop-class bounds で確認する。
+
+### 主な未確認・制約
+
+- 当初調査ではAOSPのframework・servicesを中心に確認しており、製品ビルドのフラグ既定値やPixel・OEMの投影UIまでは確定していない。Android 15にも関連APIがあるため、コードの存在だけで導入時点を断定しない。
+- 製品flag/投影UI・Windows/VR/車載/Chromebookでの実表示は未観測。References節自体は追加runtime変更を意味しない。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16上のowner管理仮想デバイス。target36専用とは書かれていない。 vdmForceAppUniversalResizableApi flag、owner指定、VIRTUAL_DISPLAY_FLAG_TRUSTED、Display.TYPE_VIRTUALとappのorientation property例外。確認経路にtarget36 gateなし。
+
+### OS更新・targetSdkVersion・Compat条件
+
+vdmForceAppUniversalResizableApi flag、owner指定、VIRTUAL_DISPLAY_FLAG_TRUSTED、Display.TYPE_VIRTUALとappのorientation property例外。確認経路にtarget36 gateなし。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- app が companion app streaming / virtual device projection / external display use case に入るか棚卸しする。
+- `screenOrientation`、`resizeableActivity=false`、min/max aspect ratio、custom display metrics assumptions を棚卸しする。
+- portrait-only / phone-only layout を large screen / landscape / desktop-class bounds で確認する。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android 15 r36にもVirtualDisplayConfigの制約無視設定と、信頼された仮想ディスプレイへ適用するDisplayManager／WindowManagerの経路がある。有効なフラグとowner設定の下では、固定方向・縦横比・リサイズ制約を無視できる。コードの存在だけで製品版の提供開始時期は確定しない。
+- 比較先・旧target（35）の期待挙動: Android 16 r4／targetSdkVersion 35でも、ownerが制約無視を要求し、フラグ・trusted virtual display等の条件を満たす投影先で、固定方向などの実効policyが変わる。通常の物理画面へ無条件に適用される変更ではなく、per-appのorientation property例外もある。
+- 比較先・新target（36）の期待挙動: Android 16 r4／targetSdkVersion 36でも35と同じ仮想ディスプレイ条件を使う。target36の大画面規則とは別のowner／display経路であり、target36化だけで投影や制約無視を開始しない。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 当初調査ではAOSPのframework・servicesを中心に確認しており、製品ビルドのフラグ既定値やPixel・OEMの投影UIまでは確定していない。Android 15にも関連APIがあるため、コードの存在だけで導入時点を断定しない。
+- 製品flag/投影UI・Windows/VR/車載/Chromebookでの実表示は未観測。References節自体は追加runtime変更を意味しない。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [Virtual device owner overrides](https://developer.android.com/about/versions/16/behavior-changes-all#virtual-device-owner-overrides)
+- 検証対象の説明: 信頼・権限を持つvirtual device ownerが端末上のアプリを外部表示へ投影し設定を上書きできる。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/frameworks/base` / `core/java/android/hardware/display/VirtualDisplayConfig.java` — `isIgnoreActivitySizeRestrictions|setIgnoreActivitySizeRestrictions|VIRTUAL_DISPLAY_FLAG_TRUSTED`。privileged/flagged owner APIとtrusted display条件。
+- `platform/frameworks/base` / `services/core/java/com/android/server/display/DisplayManagerService.java` — `virtualDisplayConfig.isIgnoreActivitySizeRestrictions|setIgnoreActivitySizeRestrictionsOnDisplay`。信頼されるvirtual displayへだけsize制約無視を設定。
+- `platform/frameworks/base` / `services/core/java/com/android/server/wm/AppCompatUtils.java` — `isDisplayIgnoreActivitySizeRestrictions|isChangeEnabled`。display override下ではper-app compat overridesをバイパス。
+- `platform/frameworks/base` / `services/core/java/com/android/server/wm/AppCompatOrientationPolicy.java` — `shouldIgnoreActivitySizeRestrictionsForDisplay|SCREEN_ORIENTATION_USER`。投影先のorientation overrideを実行する。
+- `platform/frameworks/base` / `services/core/java/com/android/server/wm/AppCompatAspectRatioOverrides.java` — `shouldIgnoreActivitySizeRestrictionsForDisplay|hasFullscreenOverride`。orientation property例外、aspect/fullscreen経路との接続。
+
+### 差分解釈
+
+基礎owner API/WM分岐はr36にも存在する。r4でAndroid16固有のall-apps案内と結びつけるが、API追加時期を単純diffから断定しない。
+
+比較元で確認した挙動: Android 15 r36にもVirtualDisplayConfigの制約無視設定と、信頼された仮想ディスプレイへ適用するDisplayManager／WindowManagerの経路がある。有効なフラグとowner設定の下では、固定方向・縦横比・リサイズ制約を無視できる。コードの存在だけで製品版の提供開始時期は確定しない。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「vdmForceAppUniversalResizableApi flag、owner指定、VIRTUAL_DISPLAY_FLAG_TRUSTED、Display.TYPE_VIRTUALとappのorientation property例外。確認経路にtarget36 gateなし。」であり、分類 `OS_UPDATE_ALL_APPS` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+当初調査ではAOSPのframework・servicesを中心に確認しており、製品ビルドのフラグ既定値やPixel・OEMの投影UIまでは確定していない。Android 15にも関連APIがあるため、コードの存在だけで導入時点を断定しない。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+信頼・権限を持つvirtual device ownerが端末上のアプリを外部表示へ投影し設定を上書きできる。 基礎owner API/WM分岐はr36にも存在する。r4でAndroid16固有のall-apps案内と結びつけるが、API追加時期を単純diffから断定しない。 信頼度はMedium-High。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [仮想デバイス所有者による設定の上書き 調査レポートの要約](../../../summaries/all/device-form-factors/virtual-device-owner-overrides-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/frameworks/base`
+
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: `frameworks-base`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- core/java/android/hardware/display/VirtualDisplayConfig.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/display/DisplayManagerService.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/wm/AppCompatUtils.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/wm/AppCompatOrientationPolicy.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- services/core/java/com/android/server/wm/AppCompatAspectRatioOverrides.java
+```
+
+## 所有者の判断
+
+最終優先度:
+- Critical / High / Medium / Low
+
+顧客通知要否（Customer Communication）:
+- Required / Recommended / Not required
+
+Release readiness 判断:
+- Blocker / Non-blocker / Needs more testing / N/A
+
+補足:
+- 最終優先度、顧客通知要否、release readiness は repository owner が判断する。
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `OS_UPDATE_ALL_APPS` → `OS_UPDATE_ALL_APPS`。信頼度: Medium-High → Medium-High。
+- 今回の差分解釈: 基礎owner API/WM分岐はr36にも存在する。r4でAndroid16固有のall-apps案内と結びつけるが、API追加時期を単純diffから断定しない。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 Android 16 では、trusted / privileged virtual device owner が管理する select virtual device 上でアプリを実行し、PC、VR device、car infotainment、Chromebook などの remote / external display に投影する場合に、アプリの orientation、aspect ratio、resizability 制限を virtual device owner 側で無視できる。
 
 この変更は targetSdkVersion 36 化の影響ではなく、Android 16 OS 上で virtual device owner projection 経路に乗る場合の条件付き影響である。通常の phone local display 実行では、本件の override は適用されない。
@@ -13,7 +163,7 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 - 主分類: `OS_UPDATE_ALL_APPS`
 - 信頼度: Medium-High
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - app が companion app streaming / virtual device projection / external display use case に入るか棚卸しする。
 
@@ -22,15 +172,15 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 - portrait-only / phone-only layout を large screen / landscape / desktop-class bounds で確認する。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 当初調査ではAOSPのframework・servicesを中心に確認しており、製品ビルドのフラグ既定値やPixel・OEMの投影UIまでは確定していない。Android 15にも関連APIがあるため、コードの存在だけで導入時点を断定しない。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="分類スナップショットclassification-snapshot"></a>
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - `OS_UPDATE_ALL_APPS`
@@ -52,11 +202,11 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 
 <a id="適用条件applicability"></a>
 
-### 適用条件
+#### 適用条件
 
 <a id="適用される条件applies-when"></a>
 
-#### 適用される条件
+##### 適用される条件
 
 - Androidバージョン: Android 16。
 - Page type: all apps。
@@ -68,7 +218,7 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 
 <a id="適用されないまたは低リスクの条件non-impact--lower-impact"></a>
 
-#### 適用されない、または低リスクの条件
+##### 適用されない、または低リスクの条件
 
 - local physical display 上で通常実行されるアプリ。
 - virtual device owner projection 経路に乗らないアプリ。
@@ -78,7 +228,7 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 
 <a id="compat--flag--api-surface"></a>
 
-#### 互換性設定・フラグ・API定義
+##### 互換性設定・フラグ・API定義
 
 - Direct compat Change ID: 本件の virtual device owner override 自体を直接 toggle する compat framework Change ID は確認できない。
 - Related compat entries:
@@ -90,11 +240,11 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 
 <a id="期待挙動マトリクスexpected-behavior-matrix"></a>
 
-### 期待挙動の比較
+#### 期待挙動の比較
 
 <a id="os--targetsdkversion-matrix"></a>
 
-#### OS・targetSdkVersionによる比較
+##### OS・targetSdkVersionによる比較
 
 | シナリオ | 期待挙動 |
 | --- | --- |
@@ -106,7 +256,7 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 
 <a id="projection--owner--display-matrix"></a>
 
-#### 投影・所有者・ディスプレイの条件別比較
+##### 投影・所有者・ディスプレイの条件別比較
 
 | シナリオ | 期待挙動 |
 | --- | --- |
@@ -121,7 +271,7 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 
 <a id="restriction-matrix"></a>
 
-#### 制限の条件別比較
+##### 制限の条件別比較
 
 | シナリオ | 期待挙動 |
 | --- | --- |
@@ -140,7 +290,7 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 
 <a id="migration-matrix"></a>
 
-#### 移行方法の比較
+##### 移行方法の比較
 
 | シナリオ | 期待挙動 |
 | --- | --- |
@@ -149,7 +299,7 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 
 <a id="影響対象affected-apps"></a>
 
-### 影響対象
+#### 影響対象
 
 影響を受けやすいアプリ:
 
@@ -174,7 +324,7 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 
 <a id="顧客向け説明customer-facing-explanation"></a>
 
-### 顧客向け説明
+#### 顧客向け説明
 
 この変更は、Android 16 に OS アップデートしたすべての通常起動で即座に画面制限が無視される、という意味ではありません。影響が出るのは、trusted / privileged virtual device owner がアプリを virtual device 上で実行し、PC、VR device、car infotainment、Chromebook などの remote / external display に投影する場合です。
 
@@ -182,11 +332,11 @@ Android 16 では、trusted / privileged virtual device owner が管理する se
 
 targetSdkVersion 36 へ上げたこと自体が本件の直接条件ではありません。Android 16 / targetSdkVersion 35 のままでも、projection 条件を満たせば影響し得ます。対応としては、orientation lock や aspect ratio restriction を最終防衛線にせず、WindowMetrics / adaptive layout / large screen QA で UI を成立させる必要があります。
 
-## 対応と検証
+### 対応と検証
 
 <a id="テスト観点test-points"></a>
 
-### 検証観点
+#### 検証観点
 
 必須確認:
 
@@ -218,7 +368,7 @@ targetSdkVersion 36 へ上げたこと自体が本件の直接条件ではあり
 
 <a id="推奨対応候補recommended-action-candidates"></a>
 
-### 対応候補
+#### 対応候補
 
 - app が companion app streaming / virtual device projection / external display use case に入るか棚卸しする。
 - `screenOrientation`、`resizeableActivity=false`、min/max aspect ratio、custom display metrics assumptions を棚卸しする。
@@ -228,22 +378,22 @@ targetSdkVersion 36 へ上げたこと自体が本件の直接条件ではあり
 - SDK / libraryが固定方向や固定aspect ratioを前提にしていないか確認する。
 - virtual device owner / privileged companion app と連携する場合、どの virtual display に override が有効か契約・仕様として確認する。
 
-### Evidence gaps / 注意点
+#### Evidence gaps / 注意点
 
 - `android-15.0.0_r36` にも関連 API / flag が存在するため、AOSP tag diff だけで Android 16 新規挙動と断定しない。
 - Android 16 production build での aconfig flag default、OEM / product build、virtual device owner 実装により実際の投影 behavior は差が出る可能性がある。
 - PC / VR / car / Chromebook は公式文書上の例であり、AOSP framework evidence と product-specific implementation evidence は分けて扱う。
 - 本調査では AOSP framework / services を中心に確認した。Pixel / OEM companion app streaming 実装の具体的 UX は別途実機確認が必要。
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="公式ドキュメント確認original-documentation"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 <a id="原文要旨statements"></a>
 
-#### 原文要旨
+##### 原文要旨
 
 公式文書は以下を述べている。
 
@@ -255,23 +405,23 @@ targetSdkVersion 36 へ上げたこと自体が本件の直接条件ではあり
 - Android 16 behavior は car displays や Chromebooks など large screen form factors 上の UI、特に small portrait display 向け layout に影響し得る。
 - adaptive layouts への対応を参照するよう案内している。
 
-#### 公式本文との差分確認
+##### 公式本文との差分確認
 
 調査開始時点で公式 URL の該当セクションを再確認した。依頼に含まれる Original statements / Applicability details と公式本文の主旨は一致している。
 
 <a id="解釈interpretation"></a>
 
-#### 解釈
+##### 解釈
 
 この項目は、通常の app launch や local phone display の挙動変更ではない。virtual device owner が投影対象の virtual display を作成・管理し、その display に対して activity size restrictions を無視する設定を適用した場合に、アプリ側の manifest / app compatibility restrictions が projection 上で期待どおり尊重されない可能性がある、という変更である。
 
 <a id="aosp-調査aosp-investigation"></a>
 
-### AOSP 調査
+#### AOSP 調査
 
 <a id="aosp-checkout-hygiene"></a>
 
-#### AOSPチェックアウトの状態確認
+##### AOSPチェックアウトの状態確認
 
 - `frameworks-base` working tree: clean。
 - `android-15.0.0_r36` tag: present。
@@ -280,11 +430,11 @@ targetSdkVersion 36 へ上げたこと自体が本件の直接条件ではあり
 
 <a id="source-context-reviewed"></a>
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 <a id="virtual-display-api--trusted-display-gate"></a>
 
-##### 仮想ディスプレイAPIと信頼済みディスプレイの判定条件
+###### 仮想ディスプレイAPIと信頼済みディスプレイの判定条件
 
 Files / symbols:
 - `frameworks-base/core/java/android/hardware/display/VirtualDisplayConfig.java`
@@ -302,7 +452,7 @@ Relevant behavior:
 
 <a id="displaymanagerservice-enforcement"></a>
 
-##### DisplayManagerServiceによる制約の適用
+###### DisplayManagerServiceによる制約の適用
 
 Files / symbols:
 - `frameworks-base/services/core/java/com/android/server/display/DisplayManagerService.java`
@@ -318,7 +468,7 @@ Relevant behavior:
 
 <a id="windowmanager-display-setting"></a>
 
-##### WindowManagerのディスプレイ設定
+###### WindowManagerのディスプレイ設定
 
 Files / symbols:
 - `frameworks-base/services/core/java/com/android/server/wm/WindowManagerInternal.java`
@@ -337,7 +487,7 @@ Relevant behavior:
 
 <a id="orientation--aspect-ratio--resizability-override-path"></a>
 
-##### 画面向き・アスペクト比・サイズ変更可否の上書き経路
+###### 画面向き・アスペクト比・サイズ変更可否の上書き経路
 
 Files / symbols:
 - `frameworks-base/services/core/java/com/android/server/wm/AppCompatOrientationPolicy.java`
@@ -356,7 +506,7 @@ Relevant behavior:
 
 <a id="virtual-device-owner--projection-path"></a>
 
-##### 仮想デバイス所有者と投影の処理経路
+###### 仮想デバイス所有者と投影の処理経路
 
 Files / symbols:
 - `frameworks-base/core/java/android/companion/virtual/VirtualDeviceManager.java`
@@ -377,7 +527,7 @@ Relevant behavior:
 
 <a id="permission--privilege-evidence"></a>
 
-##### 権限・特権の根拠
+###### 権限・特権の根拠
 
 Files / symbols:
 - `frameworks-base/core/res/AndroidManifest.xml`
@@ -396,7 +546,7 @@ Relevant behavior:
 
 <a id="app-compatibility-properties"></a>
 
-##### アプリ互換性のプロパティ
+###### アプリ互換性のプロパティ
 
 Files / symbols:
 - `frameworks-base/core/java/android/view/WindowManager.java`
@@ -411,11 +561,11 @@ Relevant behavior:
 
 <a id="facts--observations--hypotheses--conclusions"></a>
 
-### 事実・観察・仮説・調査上の結論
+#### 事実・観察・仮説・調査上の結論
 
 <a id="facts"></a>
 
-#### 事実
+##### 事実
 
 - 公式文書は Android 16 all apps ページの Device form factors に本項目を掲載している。
 - 公式文書は virtual device owner を trusted / privileged app と説明している。
@@ -428,7 +578,7 @@ Relevant behavior:
 
 <a id="observations"></a>
 
-#### 観察
+##### 観察
 
 - 影響範囲は「all apps」ではあるが、すべての通常起動アプリに常時適用されるわけではない。virtual device owner projection という強い条件がある。
 - `android-15.0.0_r36` でも関連 API / flag は存在するため、From/To diff だけで単純な新規実装とは言い切れない。
@@ -437,7 +587,7 @@ Relevant behavior:
 
 <a id="hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - Android 16 production builds では、virtual device owner / companion app streaming / OEM privileged projection flows がこの API を使うことで、従来 letterbox / restricted bounds だった一部アプリが external display 上でより大きい window / landscape / arbitrary aspect ratio として起動される可能性がある。
 - PC、VR、car infotainment、Chromebook などの product-specific projection implementation は AOSP framework と OEM / privileged app 実装の組み合わせであり、実際の見え方は製品ごとに異なる可能性がある。
@@ -445,22 +595,22 @@ Relevant behavior:
 
 <a id="conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - Primary classification は `OS_UPDATE_ALL_APPS`。ただし runtime condition として virtual device owner projection / selected trusted virtual display / override enabled が必要。
 - targetSdkVersion 36 化の影響として説明してはいけない。Android 16 / targetSdkVersion 35 でも projection 条件を満たせば同様に影響し得る。
 - local physical display の通常実行影響として説明してはいけない。
 - 顧客向けには、projection / companion app streaming / external display / large screen / car / Chromebook / VR で使われるアプリに対し、orientation、aspect ratio、resizability 制限へ依存しない adaptive layout 対応を推奨する。
 
-## 調査情報と参照
+### 調査情報と参照
 
 <a id="基本情報metadata"></a>
 
-### 基本情報
+#### 基本情報
 
 <a id="調査対象-android-バージョンandroid-versions"></a>
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-15.0.0_r36
@@ -478,7 +628,7 @@ Relevant behavior:
 
 <a id="behavior-change-文書behavior-change-source"></a>
 
-#### Behavior Change 文書
+##### Behavior Change 文書
 
 文書:
 - https://developer.android.com/about/versions/16/behavior-changes-all#virtual-device-owner-overrides
@@ -499,13 +649,13 @@ Subsections:
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 2026-07-05
 
 <a id="信頼度confidence"></a>
 
-#### 信頼度
+##### 信頼度
 
 - Medium-High
 
@@ -515,7 +665,7 @@ Subsections:
 - targetSdkVersion 36 gate が該当経路にないことを確認した。
 - ただし `VirtualDisplayConfig#setIgnoreActivitySizeRestrictions()` と aconfig flag は `android-15.0.0_r36` 側にも存在するため、From/To tag 差分だけで「Android 16 で完全新規追加」とは言えない。公式 Android 16 behavior change としての顧客影響は確認できるが、Android 15 tag 内の feature-flagged / product-enabled 状態は別途実機・build config 確認が必要。
 
-## 所有者の判断
+### 所有者の判断
 
 <a id="human-decision-placeholder"></a>
 
@@ -532,19 +682,19 @@ Release readiness 判断:
 補足:
 - 最終優先度、顧客通知要否、release readiness は repository owner が判断する。
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date-1"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -553,10 +703,10 @@ Release readiness 判断:
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -570,7 +720,7 @@ Release readiness 判断:
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -579,7 +729,7 @@ Release readiness 判断:
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -587,38 +737,38 @@ Release readiness 判断:
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/all/device-form-factors/virtual-device-owner-overrides-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
 <a id="対象target"></a>
 
-### 対象
+#### 対象
 
 Android 16 Behavior Change:
 - Virtual device owner overrides
@@ -633,7 +783,7 @@ Android 16 Behavior Change:
 
 <a id="早見マトリクスat-a-glance-matrix"></a>
 
-### 早見表
+#### 早見表
 
 | シナリオ | 影響 |
 | --- | --- |
@@ -650,7 +800,7 @@ Android 16 Behavior Change:
 
 <a id="テストマトリクスtest-matrix"></a>
 
-### 検証の比較表
+#### 検証の比較表
 
 | 端末 OS / 実行条件 | targetSdkVersion | 期待挙動 |
 | --- | --- | --- |
@@ -674,7 +824,7 @@ Android 16 Behavior Change:
 
 <a id="根拠evidence"></a>
 
-### 根拠
+#### 根拠
 
 - 公式文書: https://developer.android.com/about/versions/16/behavior-changes-all#virtual-device-owner-overrides
 - Official compat framework reference: https://developer.android.com/about/versions/16/reference/compat-framework-changes
@@ -695,9 +845,11 @@ Android 16 Behavior Change:
   - WindowManager が display setting として保持し、orientation / aspect ratio / resizability policy で参照する。
   - virtual device owner API は owner UID / internal-role permission / trusted display permission で制限される。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](virtual-device-owner-overrides.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

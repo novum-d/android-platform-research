@@ -1,87 +1,39 @@
-<a id="temporary-opt-out---1ページ要約one-page-summary"></a>
-
-<a id="temporary-opt-out---1ページ要約"></a>
-
-# 大画面対応の一時的な適用除外 - 1ページ要約
+# 大画面対応の一時的な適用除外 調査レポート：要約
 
 ## 結論
 
-`Temporary opt-out` は、Android 16 adaptive layouts の base behavior を一時的に抑止する manifest property mechanism である。
-`PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY=true` を `<application>` に置くと全 activity、`<activity>` に置くと該当 activity が opt-out される。
-AOSP では `AppCompatResizeOverrides` が application-level property を先に読み、true でなければ activity-level property を読む。true の場合、`ActivityRecord#isUniversalResizeable()` が false になり、base behavior から外れる。
+PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY=trueをactivity/applicationに設定して一時的に従来表示へ戻せる。 条件追加・opt-out追加。baselineにもuniversal resizable準備実装があるが、r4ではapplication/activity propertyとDeviceConfig追加制御を含む。実効orientation/aspect/resizability policyを判定する。
 
-- 主分類: `TARGET_SDK_36_CONDITIONAL`
+- 主分類: TARGET_SDK_36_CONDITIONAL
 - 信頼度: High
 
 ## 必要な対応
 
-- 必須対応: targetSdkVersion 36 化する large screen 対応対象アプリで、base behavior により UI が崩れる場合。
-- 推奨: application-level opt-out より先に activity-level opt-out で最小範囲に限定できるか検討する。
-- 要確認: property false / 未指定では opt-out されない。
-- 要確認: manifest merge 後の final manifest に property が期待通り入っているか確認する。
-- 恒久対応: API 37 以降に向け、adaptive layout、window metrics、multi-window / desktop windowing、state preservation に対応する。
+- targetSdkVersion 36 化前に、large screen で崩れる activity を特定し、temporary opt-out の必要範囲を application-level ではなく activity-level から検討する。
+- application-level opt-out は全 activity に効くため、対応済み activity まで previous behavior に戻す影響を評価する。
+- property false は opt-out にならないため、manifest merge 後の final manifest を確認する。
 
 ## 対象条件
 
-<a id="適用条件applicability"></a>
+- Android16/target36で大画面制約無視に備える一時策。 357141415は@EnabledAfter(VANILLA_ICE_CREAM)、sw600dp以上、universalResizableByDefault/display policy。game、user aspect設定、restricted-resizability propertyは例外。DeviceConfigによるtarget外overrideは標準targetゲートと区別。
 
-### 適用条件
-
-- 主分類: `TARGET_SDK_36_CONDITIONAL`
-- OS アップデート / 全アプリ（OS update / all apps）: No。Android 16 へ OS アップデートしただけで targetSdkVersion 35 以下の全アプリに既定適用されるとは判断しない。
-- targetSdkVersion 36 以上: Yes。`UNIVERSAL_RESIZABLE_BY_DEFAULT` / 357141415 が targetSdkVersion 36 以上で default enabled。
-- その他の必須条件（Other required conditions）: Android 16 以上、display `sw >= 600dp`、game ではない、user aspect ratio setting exception なし。
-- 一時回避設定: `android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY=true` を application または activity property として指定。
-- Compat Change ID: `UNIVERSAL_RESIZABLE_BY_DEFAULT` / 357141415
-- Compat既定状態: Android 16 / API level 36 以上を target するアプリで enabled。
-- Future scope: 公式文書は API level 37 target では opt-out が適用されないと説明。AOSP に SDK 37 removal TODO がある。
-
-<a id="顧客影響customer-impact"></a>
-
-### 顧客影響
-
-- 要確認
-
-理由:
-- opt-out は Android 16 / targetSdkVersion 36 / large screen で base behavior が問題になる場合の一時策。
-- application-level opt-out は全 activity に効くため、対応済み activity まで previous behavior に戻す可能性がある。
-- API 37 以降は使えない前提で、adaptive layout 対応が必要。
-
-<a id="影響対象who-is-affected"></a>
-
-### 影響対象
-
-- temporary opt-out を検討しているアプリ。
-- Application-level opt-out を指定するアプリ。
-- Activity-level opt-out を指定するアプリ。
-- mixed opt-out strategy を使うアプリ。
-- portrait / landscape 固定に依存するアプリ。
-- `resizeableActivity=false` に依存するアプリ。
-- `minAspectRatio` / `maxAspectRatio` に依存するアプリ。
-- pillarboxing / compatibility mode に依存するアプリ。
-- large screen / tablet / foldable / desktop windowing 対応が未完了のアプリ。
-- games。
-- Compose UI / View UI のどちらも対象。
+357141415は@EnabledAfter(VANILLA_ICE_CREAM)、sw600dp以上、universalResizableByDefault/display policy。game、user aspect設定、restricted-resizability propertyは例外。DeviceConfigによるtarget外overrideは標準targetゲートと区別。
 
 ## 検証と未確認
 
 - 一時的な適用除外で従来の互換表示側へ戻しても、端末設定やユーザー設定によって見え方は変わり得る。API 37以降への恒久策ではなく、Android 16の調査時点の回避方法として扱う。
+- 宣言値/getter値の保持と実効window policyは別。画面崩れ・状態喪失はアプリ依存であり実機未実施。target37のopt-out廃止は17側の別証拠として扱う。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/device-form-factors/temporary-opt-out-adaptive-layouts.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/device-form-factors/temporary-opt-out-adaptive-layouts.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/device-form-factors/temporary-opt-out-adaptive-layouts.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/device-form-factors/temporary-opt-out-adaptive-layouts.md#要約の補足記録)を参照する。
+- 公式説明: [Opt out temporarily](https://developer.android.com/about/versions/16/behavior-changes-16#temporary-opt-out)
+- 主レポート: [大画面対応の一時的な適用除外 調査レポート](../../../behavior-changes/target/device-form-factors/temporary-opt-out-adaptive-layouts.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄human-decision"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 未判断
-
-判断（Decision）:
-- 未判断
-
-所有者のメモ:
-- 最終優先度、severity、release readiness、顧客 communication priority は repository owner が判断する。
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。条件追加・opt-out追加。baselineにもuniversal resizable準備実装があるが、r4ではapplication/activity propertyとDeviceConfig追加制御を含む。実効orientation/aspect/resizability policyを判定する。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

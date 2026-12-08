@@ -1,58 +1,38 @@
-<a id="messagequeue-の新しい-lock-free-実装---1ページ要約"></a>
-
-# MessageQueueの新しいロックフリー実装 - 1ページ要約
+# MessageQueueの新しいロックフリー実装：要約
 
 ## 結論
 
-Android 17 では、targetSdkVersion 37 以上のアプリに新しい lock-free `android.os.MessageQueue` 実装が適用される、と公式文書は説明している。通常の public API 利用よりも、private field / private method への reflection が互換性リスクになる。
+Android17ではtarget37以上を基本条件としてMessageQueueの新しい並行実装が選ばれる。r2は従来のuseConcurrentMessageQueueInApps overrideを削除する一方、Deli実装にはenableDeliqueueForAllApps overrideを持つため、旧targetは必ずlegacyとは断定しない。
 
 - 主分類: TARGET_SDK_37
 - 信頼度: High
 
 ## 必要な対応
 
-- 必須対応: `MessageQueue` private field / private method への reflection 利用を棚卸しする。
-- 対応候補: 該当箇所を public API ベースに移行し、SDK を Android 17 対応版に更新する。Espresso は 3.7.0 以上、Robolectric は 4.17 以上に更新し、`@LooperMode(LEGACY)` は `@LooperMode(PAUSED)` へ移行する。
-- 不要: public API のみを使っており、関連 SDK も private reflection していないことを確認できる場合は、互換性対応は限定的。
+- 自社・SDKのMessageQueue非公開reflectionを調べ、公開APIへ移行する。
+- target36/37と実際のqueue実装・flagを区別して検証する。
 
 ## 対象条件
 
-### 適用条件
+- USE_NEW_MESSAGEQUEUEのtarget37 default gate、ビルドが採用するCombined/Deli実装、core process/feature override。
+- 非公開field/methodへのreflection依存は新実装と分けて評価。
 
-- 主分類: TARGET_SDK_37
-- OS アップデート / 全アプリ: No。AOSP の `USE_NEW_MESSAGEQUEUE` は targetSdkVersion 37 以上で デフォルト有効。
-- targetSdkVersion 37 以上: Yes。`@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)` により Android 16 / API 36 より後で有効。
-- その他の必須条件: `MessageQueue` private field / private method への reflection が互換性リスク条件。
-- Compat Change ID: `421623328` / `USE_NEW_MESSAGEQUEUE`
-- Compat既定状態: targetSdkVersion 36 では デフォルト無効、targetSdkVersion 37 以上で デフォルト有効
-
-### 顧客影響
-
-- 要確認
-
-### 影響対象
-
-- 対象アプリ: targetSdkVersion 37 への更新を予定している Android アプリ。
-- 対象機能: main thread monitoring、message queue instrumentation、ANR / jank monitoring、performance diagnostics。
-- 対象条件: 自社コードまたは SDK が `MessageQueue` の private implementation detail に reflection している場合。
+421623328、@EnabledAfter(BAKLAVA)。Combined.computeUseConcurrent=Compat OR coreUID（hostテスト除く）。Deli.computeUseDeliQueue=enableDeliqueueForAllApps OR Compat。
 
 ## 検証と未確認
 
-- `Flags.useConcurrentMessageQueueInApps()`の端末設定の既定値がOEM imageでどう設定されるかと、非公開構造へのreflectionに依存するSDKごとの実害は未確認。
-- 2026-08-22の再検証では、実機観測を新規実施していない。
+- OEMで採用されるqueue実装/flag既定値とSDKごとの実害は未確認。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/core-functionality/messagequeue-lock-free.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/core-functionality/messagequeue-lock-free.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/core-functionality/messagequeue-lock-free.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/core-functionality/messagequeue-lock-free.md#要約の補足記録)を参照する。
+- 公式説明: [New lock-free implementation of MessageQueue](https://developer.android.com/about/versions/17/behavior-changes-17#lock-free-messagequeue)
+- 主レポート: [MessageQueueの新しいロックフリー実装](../../../behavior-changes/target/core-functionality/messagequeue-lock-free.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 人間による判断が必要
-
-判断（Decision）:
-- 人間による判断が必要
+`android-16.0.0_r4` → `android-17.0.0_r2` を比較した。両CombinedでuseConcurrentMessageQueueInApps ORを削除。DeliにenableDeliqueueForAllAppsを追加、setUseDeliQueue(false)も当flagが有効ならfalseを固定しない。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

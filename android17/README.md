@@ -6,14 +6,14 @@
 
 現在の状況:
 - Android 17 の公式ドキュメントと release tag は公開済み。
-- AOSP 根拠は、`android-16.0.0_r4` と `android-17.0.0_r1` の明示的なタグ比較で確認する。
-- この組み合わせは、2026-08-22 に [AOSP `platform/frameworks/base` の公式 refs](https://android.googlesource.com/platform/frameworks/base/+refs) で確認した Android 16 / 17 の最新通常リリースタグである。新規調査と既存調査の更新開始時には、ルート `AGENTS.md` の tag freshness rule に従って再確認する。
+- AOSP 根拠は、`android-16.0.0_r4` と `android-17.0.0_r2` の明示的なタグ比較で確認する。
+- この組み合わせは、2026-12-08 に [AOSP `platform/frameworks/base` の公式 refs](https://android.googlesource.com/platform/frameworks/base/+refs) で確認した Android 16 / 17 の最新通常リリースタグである。新規調査と既存調査の更新開始時には、ルート `AGENTS.md` の tag freshness rule に従って再確認する。
 
 比較元:
 - android-16.0.0_r4
 
 比較先:
-- android-17.0.0_r1
+- android-17.0.0_r2
 
 主な targetSdkVersion:
 - targetSdkVersion 37
@@ -77,3 +77,5 @@ Android 16 調査結果は上書きしない。
 
 結論・対応候補・対象条件・信頼度と未確認を先に確認する。詳細な根拠と検証条件は主レポート、
 最初の判断材料は要約から読む。[共通書式](../docs/workflow/REPORT_FORMAT.md)に従い、書式更新と技術的な再検証は区別する。
+
+- [全項目の技術的再検証（2026-12-08）](analysis/REVALIDATION_2026-12-08.md)

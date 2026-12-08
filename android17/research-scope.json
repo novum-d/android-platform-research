@@ -8,7 +8,7 @@
     "target_sdk": 36
   },
   "target": {
-    "aosp_tag": "android-17.0.0_r1",
+    "aosp_tag": "android-17.0.0_r2",
     "target_sdk": 37,
     "codename": "CINNAMON_BUN"
   },
@@ -18,17 +18,17 @@
     "all_apps": {
       "url": "https://developer.android.com/about/versions/17/behavior-changes-all",
       "availability": "published",
-      "checked_at": "2026-08-22"
+      "checked_at": "2026-12-08"
     },
     "target_sdk": {
       "url": "https://developer.android.com/about/versions/17/behavior-changes-17",
       "availability": "published",
-      "checked_at": "2026-08-22"
+      "checked_at": "2026-12-08"
     },
     "compat_framework": {
       "url": "https://developer.android.com/about/versions/17/reference/compat-framework-changes",
       "availability": "unpublished",
-      "checked_at": "2026-08-22",
+      "checked_at": "2026-12-08",
       "fallback": "Use AOSP ChangeId annotations until the page is published."
     }
   },

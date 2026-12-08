@@ -1,69 +1,47 @@
-<a id="background-audio-hardening---1ページ要約"></a>
-
-# バックグラウンド音声の制限強化 - 1ページ要約
-
-> 役割メモ:
-> この要約は Background audio hardening の Android 17 全アプリ共通制限を中心に扱う。
-> targetSdkVersion 37 追加条件は [target/media/background-audio-hardening-summary.md](../../target/media/background-audio-hardening-summary.md) も参照する。
+# バックグラウンド音声の制限強化：要約
 
 ## 結論
 
-Android 17 では、background からの audio playback、audio focus request、volume / ringer mode API が audio hardening の対象になる。AOSP では `HardeningEnforcer`、`AudioService`、AppOps、foreground audio control capability の連携が確認できる。
-
-公式の全アプリ向けページと targetSdkVersion 37 向けページの両方に、同じ変更が掲載される二層構造である。全アプリ向けの共通条件として、ユーザーに表示されている Activity、または `SHORT_SERVICE` 以外の実行中の FGS が必要になる。targetSdkVersion 37 以上では、バックグラウンドの FGS に WIU capability があること、または exact alarm permission と `USAGE_ALARM` の例外を満たすことが追加で求められる。
+Android17では音声フォーカスと音量操作のpartial制限が旧targetにも残る。一方、r2のnative再生制御はUID内の最高targetが37未満なら通常NONEとなるため、再生・focus・volumeを全targetで同一条件とは扱わない。
 
 - 主分類: OS_UPDATE_ALL_APPS
 - 信頼度: Medium
 
 ## 必要な対応
 
-- 必須対応: playback、audio focus、volume / ringer mode API の background 利用箇所を棚卸しする。
-- 対応候補: Media3 `MediaSessionService` または user-initiated な `mediaPlayback` FGS flow を使う。
-- 実装確認: audio focus result code、`AudioHardening` log、`dumpsys audio` を確認する。
+- background audio開始・focus・volume操作を棚卸しし、利用者操作とlifecycleを結び付ける。
+- 音声focusの失敗と無音/no-opを明示的に観測する。
 
 ## 対象条件
 
-### 適用条件
+- 共通focus/volumeのlifecycle・AppOps制限と、target37以上のstrict条件を分ける。
+- 再生はnative UID最高target<37の通常免除、system/privileged・exact-alarm・Bluetooth・overrideをAPI別に確認する。
+- 対象アプリtrackはAfPlaybackCommonを使用し、通常patch/internal redirectionではなく、skipOpsForUid対象でない。
+- Hardening overrideが通常の場合、highestTargetSdkForUid>=37で新native control制限へ進む。
+- FULLならOP_CONTROL_AUDIO、PARTIALならOP_CONTROL_AUDIO_PARTIALが拒否されるとrestricted。
+- mixer/fast/direct/offload経路はrestricted trackをvolume0、MMAPはactive track全件がcontrol-restrictedならvolume0。
+- ENABLE/THROW強制はFULL、DISABLEはNONEでtarget/permission免除より先に評価。
+- system usage/virtual source、MODIFY_AUDIO_ROUTINGまたはMODIFY_PHONE_STATE権限はNONE。
+- target<37はNONE、USAGE_ALARM かつ（SCHEDULE_EXACT_ALARM または USE_EXACT_ALARM）はPARTIAL、BLUETOOTH_CONNECTありもPARTIAL。
+- 新control制限がNONEでも既存OP_PLAY_AUDIO等の別制限はあり得る。
 
-- 主分類: OS_UPDATE_ALL_APPS
-- OS アップデート / 全アプリ（OS update / all apps）: Android 17 上で background audio interaction を行い、audio AppOps / lifecycle / FGS capability 条件を満たせない場合に影響する。
-- targetSdkVersion 37 以上: 共通制限の必須条件ではない。target 37 では strict level の追加条件がある。
-- その他の必須条件（Other required conditions）: audio playback、audio focus request、volume / ringer mode API を background で利用すること。
-- Compat Change ID: 確認できず
-- Compat既定状態: audio flags / AppOps / AudioPolicy hardening override に依存
-- 信頼度: Medium
-
-### 顧客影響
-
-- background から audio focus を取得する処理は `AUDIOFOCUS_REQUEST_FAILED` を受ける可能性がある。
-- background から volume / ringer mode を変更する処理は例外なしで no-op になる可能性がある。
-- playback は native AudioPolicy / audioserver 側で mute され、framework には `AudioHardening background playback ... muted` event が通知される。
-
-<a id="影響対象who-is-affected"></a>
-
-### 影響対象
-
-- 対象アプリ: music、radio、podcast、audiobook、video streaming、alarm、timer、reminder、background sound、通話、ナビゲーション。
-- 対象機能: background playback、audio focus request、volume / ringer mode change、boot / scheduled work からの audio interaction。
-- 対象条件: visible activity または適切な foreground service / foreground audio control capability なしに background audio interaction を行う場合。
+HardeningEnforcer.blockVolumeMethod()/blockFocusMethod()はAppOpsを評価。target<CINNAMON_BUNはpartial、37以上はfullを基本とする。
 
 ## 検証と未確認
 
-- Java framework側は確認済みだが、native AudioPolicy / audioserver側にもまたがる再生ミュートの最終条件は、このcheckoutだけでは完全には確認できていない。
-- 2026-08-22の再検証では、実機観測を新規実施していない。
+- 16r4にmute infrastructureが既にあり、製品でのhardening_strict/partial flag状態は未確認。17r2をmute機構そのものの初追加とは説明しない。
+- 公式all-appsの共通制限に対し、新native control muteはtarget<37をNONEにする。旧OP_PLAY_AUDIO等の別経路が共通制限を完全実装するかは未確認。
+- nativeのBLUETOOTH_CONNECT→PARTIAL、system usage/privileged permission→NONE等、公式entrypointより細かい例外がある。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/all/media/background-audio-hardening.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/all/media/background-audio-hardening.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/all/media/background-audio-hardening.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/all/media/background-audio-hardening.md#要約の補足記録)を参照する。
+- 公式説明: [Background audio hardening](https://developer.android.com/about/versions/17/behavior-changes-all#bg-audio)
+- 主レポート: [バックグラウンド音声の制限強化](../../../behavior-changes/all/media/background-audio-hardening.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄human-decision"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 人間による判断が必要
-
-判断（Decision）:
-- 未判断
+`android-16.0.0_r4` → `android-17.0.0_r2` を比較した。hardeningPartialVolume()/hardeningStrict()による緩和branchが撤去。OomAdjusterImplはprocState>BFGSのFOREGROUND_AUDIO_CONTROL剥奪をhardeningBfgs flagなしで行う。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

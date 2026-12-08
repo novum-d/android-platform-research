@@ -4,6 +4,168 @@
 
 ## 結論と対応
 
+ACTION_KEY_MISSINGが来る場合はlink切断/ボンド保持、来ないOEMでは従来のbond loss処理を継続する。 条件変更と通知/API追加。r36のBR/EDR incoming pairingにあったボンド削除・ペアリング継続と、r4の非暗号化bond済み検出→key missing→切断を再比較した。LE経路の前提をBR/EDRから一般化しない。
+
+- 主分類: OS_UPDATE_ALL_APPS
+- 信頼度: Medium
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- `ACTION_KEY_MISSING` を受信した場合は bond loss の primary signal とし、ユーザーに remote device 側の bond / range / re-pairing 状態確認を促す。
+- `ACTION_KEY_MISSING` 後の自動 reconnect は、remote device が system と bonded ではない可能性を考慮して抑制または user confirmation を挟む。
+- `ACTION_KEY_MISSING` が来ない端末では、従来の `ACTION_BOND_STATE_CHANGED`、ACL disconnect、connection failure、app protocol error による bond loss detection を使い続ける。
+
+### 主な未確認・制約
+
+- 公式文書の対象SDKに関する表現と、確認したAOSP経路に対象SDKゲートがないことの関係には解釈を含む。通知・切断・ボンド保持の順序はOEMやBluetooth実装に依存し、AOSPと同一とは限らない。
+- OEMのボンド削除・UI・モジュール配信状態と、flagged reason/count APIの製品SDK/flag状態は実機未確認。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16のBluetooth remote bond loss時。OEMごとに実装/送信が異なる。 確認したnative/RemoteDevices経路にtarget36 gateはない。BLUETOOTH_CONNECT、bond済み状態、Bluetooth flags、IOP例外とSettings flagは別条件。
+
+### OS更新・targetSdkVersion・Compat条件
+
+確認したnative/RemoteDevices経路にtarget36 gateはない。BLUETOOTH_CONNECT、bond済み状態、Bluetooth flags、IOP例外とSettings flagは別条件。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- `ACTION_KEY_MISSING` を受信した場合は bond loss の primary signal とし、ユーザーに remote device 側の bond / range / re-pairing 状態確認を促す。
+- `ACTION_KEY_MISSING` 後の自動 reconnect は、remote device が system と bonded ではない可能性を考慮して抑制または user confirmation を挟む。
+- `ACTION_KEY_MISSING` が来ない端末では、従来の `ACTION_BOND_STATE_CHANGED`、ACL disconnect、connection failure、app protocol error による bond loss detection を使い続ける。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android15 r36にもKEY_MISSING／ENCRYPTION_CHANGEのflagged通知定義と鍵喪失処理がある。BR/EDR着信ペアリングのボンド削除経路もあり、OEMやフラグ状態を無視して「全端末が同じ通知順・同じボンド削除」を前提にはできない。
+- 比較先・旧target（35）の期待挙動: Android16 r4／targetSdkVersion 35でもKEY_MISSING、認証失敗、GATT／profile切断、ボンド状態を組み合わせて回復を判断する。通常は鍵喪失でもローカルボンドを保持するがIOP削除例外があり、OEM UIや通知順の実測は未確認。
+- 比較先・新target（36）の期待挙動: Android16 r4／targetSdkVersion 36でも35と同じ確認範囲で、target36だけを条件にボンド削除・回復方式が切り替わるゲートはない。OEM別の切断・通知・利用者操作を個別に検証する。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 公式文書の対象SDKに関する表現と、確認したAOSP経路に対象SDKゲートがないことの関係には解釈を含む。通知・切断・ボンド保持の順序はOEMやBluetooth実装に依存し、AOSPと同一とは限らない。
+- OEMのボンド削除・UI・モジュール配信状態と、flagged reason/count APIの製品SDK/flag状態は実機未確認。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [Adapting to varying OEM implementations](https://developer.android.com/about/versions/16/behavior-changes-16#bond-loss-oem-impletations)
+- 検証対象の説明: ACTION_KEY_MISSINGが来る場合はlink切断/ボンド保持、来ないOEMでは従来のbond loss処理を継続する。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/packages/modules/Bluetooth` / `system/stack/btm/btm_sec.cc` — `btm_sec_report_bond_loss|BREDR_INCOMING_PAIRING|LE_ENCRYPT_FAILURE`。BR/EDR/LEのkey missing検出→通知→切断。比較元のremove+pair継続と区別。
+- `platform/packages/modules/Bluetooth` / `android/app/src/com/android/bluetooth/btservice/RemoteDevices.java` — `keyMissingCallback|BOND_BONDED|EXTRA_BOND_LOSS_REASON|updateKeyMissingCount|bondLossIopFixNeeded|ACTION_ENCRYPTION_CHANGE`。アプリ可視broadcast、bond保持・例外IOP削除、成功時カウントreset。
+- `platform/packages/modules/Bluetooth` / `framework/java/android/bluetooth/BluetoothDevice.java` — `ACTION_KEY_MISSING =|ACTION_ENCRYPTION_CHANGE =|FLAG_ADD_BOND_LOSS_REASON|getKeyMissingCount|BAKLAVA`。public/flagged APIとBLUETOOTH_CONNECT条件。
+- `platform/packages/modules/Bluetooth` / `framework/tests/bumble/src/android/bluetooth/pairing/BondLossTest.java` — `getBondedDevices|ACTION_KEY_MISSING|testBondBredrBondLoss`。既存テストソースはbond保持をassertする。テストを実行した証拠ではない。
+- `platform/packages/apps/Settings` / `src/com/android/settings/bluetooth/BluetoothKeyMissingReceiver.java` — `getKeyMissingCount|keyMissingFirstTime|enableBluetoothKeyMissingDialog|shouldShowDialog`。Settingsはflag+初回/表示状態でdialog/notification/toastへ分岐。OEM保証ではない。
+
+### 差分解釈
+
+条件変更と通知/API追加。r36のBR/EDR incoming pairingにあったボンド削除・ペアリング継続と、r4の非暗号化bond済み検出→key missing→切断を再比較した。LE経路の前提をBR/EDRから一般化しない。
+
+比較元で確認した挙動: Android15 r36にもKEY_MISSING／ENCRYPTION_CHANGEのflagged通知定義と鍵喪失処理がある。BR/EDR着信ペアリングのボンド削除経路もあり、OEMやフラグ状態を無視して「全端末が同じ通知順・同じボンド削除」を前提にはできない。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「確認したnative/RemoteDevices経路にtarget36 gateはない。BLUETOOTH_CONNECT、bond済み状態、Bluetooth flags、IOP例外とSettings flagは別条件。」であり、分類 `OS_UPDATE_ALL_APPS` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+公式文書の対象SDKに関する表現と、確認したAOSP経路に対象SDKゲートがないことの関係には解釈を含む。通知・切断・ボンド保持の順序はOEMやBluetooth実装に依存し、AOSPと同一とは限らない。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+ACTION_KEY_MISSINGが来る場合はlink切断/ボンド保持、来ないOEMでは従来のbond loss処理を継続する。 条件変更と通知/API追加。r36のBR/EDR incoming pairingにあったボンド削除・ペアリング継続と、r4の非暗号化bond済み検出→key missing→切断を再比較した。LE経路の前提をBR/EDRから一般化しない。 信頼度はMedium。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [ボンド喪失処理におけるOEM実装差への対応 調査レポートの要約](../../../summaries/target/connectivity/adapting-to-varying-oem-implementations-bond-loss-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/packages/modules/Bluetooth`
+
+- 公式リモートURL: https://android.googlesource.com/platform/packages/modules/Bluetooth
+- チェックアウト先: `tmp/aosp-checkouts/Bluetooth`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `810eacb8454c957255fec9328e6e41b30a054033`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `5323f31677c7dfa04de2e6e9fce1012ef4edaff2`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C tmp/aosp-checkouts/Bluetooth diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- system/stack/btm/btm_sec.cc
+git -C tmp/aosp-checkouts/Bluetooth diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- android/app/src/com/android/bluetooth/btservice/RemoteDevices.java
+git -C tmp/aosp-checkouts/Bluetooth diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- framework/java/android/bluetooth/BluetoothDevice.java
+git -C tmp/aosp-checkouts/Bluetooth diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- framework/tests/bumble/src/android/bluetooth/pairing/BondLossTest.java
+```
+
+#### `platform/packages/apps/Settings`
+
+- 公式リモートURL: https://android.googlesource.com/platform/packages/apps/Settings
+- チェックアウト先: `tmp/aosp-checkouts/Settings`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `d56148b315549a7f9759e32565cff83cc9bcc3c1`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `f6ec09afb00fb635e247687e032c39ed0c1ec21b`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C tmp/aosp-checkouts/Settings diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- src/com/android/settings/bluetooth/BluetoothKeyMissingReceiver.java
+```
+
+## 所有者の判断
+
+最終優先度:
+- 未判断
+
+判断:
+- Human decision required
+
+確認事項:
+- 対象アプリが bonded Bluetooth device と reconnect / re-pairing flow を持つか
+- `ACTION_KEY_MISSING` が届かない端末での fallback があるか
+- 顧客向けに OEM 差分をどの程度説明するか
+- 複数 OEM / chipset の実機テストを必須にするか
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `OS_UPDATE_ALL_APPS` → `OS_UPDATE_ALL_APPS`。信頼度: Medium → Medium。
+- 今回の差分解釈: 条件変更と通知/API追加。r36のBR/EDR incoming pairingにあったボンド削除・ペアリング継続と、r4の非暗号化bond済み検出→key missing→切断を再比較した。LE経路の前提をBR/EDRから一般化しない。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 Android 16 では remote bond loss 検出時に `ACTION_KEY_MISSING` を broadcast し、ACL link を切断しつつ local bond information を保持する AOSP path が追加・整理されている。一方、公式文書は OEM によってこの intent の実装・broadcast が異なる可能性を明記している。
 
 この項目の要点は、新 intent の追加そのものではなく、`ACTION_KEY_MISSING` が届く場合と届かない場合の両方に対応する必要がある点である。`ACTION_KEY_MISSING` が届く場合は primary signal として扱い、届かない場合は Android 15 と同様に `ACTION_BOND_STATE_CHANGED`、ACL disconnect、connection failure など既存の bond loss handling を継続する。
@@ -13,7 +175,7 @@ Android 16 では remote bond loss 検出時に `ACTION_KEY_MISSING` を broadca
 - 主分類: `OS_UPDATE_ALL_APPS`
 - 信頼度: Medium
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - `ACTION_KEY_MISSING` を受信した場合は bond loss の primary signal とし、ユーザーに remote device 側の bond / range / re-pairing 状態確認を促す。
 
@@ -22,13 +184,13 @@ Android 16 では remote bond loss 検出時に `ACTION_KEY_MISSING` を broadca
 - `ACTION_KEY_MISSING` が来ない端末では、従来の `ACTION_BOND_STATE_CHANGED`、ACL disconnect、connection failure、app protocol error による bond loss detection を使い続ける。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 公式文書の対象SDKに関する表現と、確認したAOSP経路に対象SDKゲートがないことの関係には解釈を含む。通知・切断・ボンド保持の順序はOEMやBluetooth実装に依存し、AOSPと同一とは限らない。
 
-## 対象条件と影響
+### 対象条件と影響
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - `OS_UPDATE_ALL_APPS`
@@ -45,11 +207,11 @@ Android 16 では remote bond loss 検出時に `ACTION_KEY_MISSING` を broadca
 | 追加の実行時条件があるか | Yes | bonded Bluetooth device、remote bond loss、OEM が `ACTION_KEY_MISSING` を broadcast するか、receiver / permission 条件。 |
 | Compat Change ID が関係するか | No | Bluetooth `ChangeIds.java` と公式 compat framework で該当 Change ID なし。 |
 
-### 変更内容
+#### 変更内容
 
 <a id="aosp-defined-behavior"></a>
 
-#### AOSPで定義された挙動
+##### AOSPで定義された挙動
 
 - Android 16 `btm_sec_report_bond_loss()` は remote bond loss を検出すると `bta_dm_remote_key_missing()` を呼び、その後 HCI disconnect を送る。
 - Android 16 `RemoteDevices.keyMissingCallback(byte[] address, int reason)` は、対象 device が `BOND_BONDED` である場合に `BluetoothDevice.ACTION_KEY_MISSING` を作成し、`BLUETOOTH_CONNECT` permission の ordered broadcast として送信する。
@@ -58,7 +220,7 @@ Android 16 では remote bond loss 検出時に `ACTION_KEY_MISSING` を broadca
 
 <a id="oem--implementation-dependent-behavior"></a>
 
-#### OEM・実装に依存する挙動
+##### OEM・実装に依存する挙動
 
 - 公式文書は、Android 16 が新 intent を導入しても implementation / broadcasting は OEM により異なる可能性があると明記している。
 - AOSP には `ACTION_KEY_MISSING` が broadcast される標準 path があるが、OEM が同じ path を完全に採用する保証は AOSP だけでは確認できない。
@@ -66,28 +228,28 @@ Android 16 では remote bond loss 検出時に `ACTION_KEY_MISSING` を broadca
 
 <a id="android-15-baseline"></a>
 
-#### Android 15の基準動作
+##### Android 15の基準動作
 
 - Android 15 tag では `ACTION_KEY_MISSING` / `ACTION_ENCRYPTION_CHANGE` は `@FlaggedApi` 付き API surface として存在する。
 - Android 15 `RemoteDevices.keyMissingCallback()` は flags により `BLUETOOTH_CONNECT` broadcast または `BLUETOOTH_CONNECT` + `BLUETOOTH_PRIVILEGED` broadcast に分岐する。
 - Android 15 LE encryption failure path では `HCI_ERR_KEY_MISSING` 等で LE link key flag と key type を削除する分岐がある。これは公式文書が説明する「ACTION_KEY_MISSING が来ない場合は Android 15 と同様に bond information が removed」の baseline と整合する。
 
-### 適用条件
+#### 適用条件
 
-#### OS アップデート時の挙動
+##### OS アップデート時の挙動
 
 - Android 16 の Bluetooth stack に更新されると、AOSP-defined path では remote bond loss 時に `ACTION_KEY_MISSING` broadcast と ACL disconnect が行われる。
 - この path に `targetSdkVersion >= 36` gate は見つからない。
 - したがって、targetSdkVersion 35 のアプリでも、action string を直接扱い、receiver と permission が適切なら、Android 16 端末上で broadcast を受信する可能性がある。
 - ただし実際には OEM implementation、Bluetooth event、receiver visibility、`BLUETOOTH_CONNECT` permission に依存する。
 
-#### targetSdkVersion 36 以上での挙動
+##### targetSdkVersion 36 以上での挙動
 
 - targetSdkVersion 36 以上にしたこと自体で `ACTION_KEY_MISSING` broadcast path が有効化される AOSP gate は確認できない。
 - targetSdkVersion / compile SDK 36 では `BluetoothDevice.ACTION_KEY_MISSING` と `ACTION_ENCRYPTION_CHANGE` が flag なし public API として参照できるため、新 signal を正式 API として実装しやすくなる。
 - Android 15 端末上で targetSdkVersion 36 にしても、Android 16 の標準 bond loss handling は保証されない。
 
-#### その他の条件
+##### その他の条件
 
 - Bluetooth bonded device を扱う。
 - remote device 側の bond loss、key missing、encryption failure、または bonded unencrypted pairing request が発生する。
@@ -97,7 +259,7 @@ Android 16 では remote bond loss 検出時に `ACTION_KEY_MISSING` を broadca
 
 <a id="期待挙動マトリクス"></a>
 
-### 期待挙動の比較
+#### 期待挙動の比較
 
 | シナリオ | 期待挙動 |
 | --- | --- |
@@ -105,7 +267,7 @@ Android 16 では remote bond loss 検出時に `ACTION_KEY_MISSING` を broadca
 | Android 16 / targetSdkVersion 36 | `ACTION_KEY_MISSING` / `ACTION_ENCRYPTION_CHANGE` を public API として実装可能。OEM implementation により受信有無は変動し得る。 |
 | Android 15 / targetSdkVersion 36 | Android 16 の AOSP-defined bond loss path はない。Android 15 tag では flagged / flags dependent path と legacy key removal path が中心。 |
 
-#### 詳細マトリクス
+##### 詳細マトリクス
 
 | 条件 | 期待挙動 |
 | --- | --- |
@@ -122,7 +284,7 @@ Android 16 では remote bond loss 検出時に `ACTION_KEY_MISSING` を broadca
 | Android 16 / targetSdkVersion 36 / app handles only `ACTION_BOND_STATE_CHANGED` | Android 16 の primary signal を取りこぼす可能性がある。 |
 | Android 16 / targetSdkVersion 36 / app handles `ACTION_KEY_MISSING` and `ACTION_ENCRYPTION_CHANGE` | Android 16 path と bond restored path を扱える。fallback は残す。 |
 
-### 影響対象
+#### 影響対象
 
 - bonded Bluetooth device を扱うアプリ
 - BLE / Classic Bluetooth peripheral と reconnect するアプリ
@@ -135,7 +297,7 @@ Android 16 では remote bond loss 検出時に `ACTION_KEY_MISSING` を broadca
 - Companion Device Manager と Bluetooth bonding を併用するアプリ
 - OEM device 差を吸収する必要がある Bluetooth アプリ
 
-### Compat framework
+#### Compat framework
 
 - Change ID: 該当なし
 - 変更名: 該当なし
@@ -146,17 +308,17 @@ Android 16 では remote bond loss 検出時に `ACTION_KEY_MISSING` を broadca
 - Bluetooth module の `android/app/change-ids/com/android/bluetooth/ChangeIds.java` には `ENFORCE_CONNECT = 211757425L` のみで、この behavior 専用 Change ID はない。
 - Android 16 compat framework 公式ページで `KEY_MISSING` / `ENCRYPTION_CHANGE` / Bluetooth bond loss に一致する entry は確認できなかった。
 
-### 顧客向け説明
+#### 顧客向け説明
 
 Android 16 では、remote device の bond loss を検出した場合に `ACTION_KEY_MISSING` を通知し、system が ACL link を切断しながら local bond information を保持する path が用意されています。この intent が届く端末では、アプリはそれを bond loss の primary signal として扱うべきです。
 
 ただし、公式文書は OEM によって implementation / broadcasting が異なる可能性を明記しています。`ACTION_KEY_MISSING` が届かない端末では、Android 15 と同様に bond information が削除される path があり得るため、既存の bond state / disconnect / reconnect failure handling を残してください。Android 16 への OS update の影響と、targetSdkVersion 36 で新 API を採用する影響は分けて説明する必要があります。
 
-## 対応と検証
+### 対応と検証
 
 <a id="推奨対応候補"></a>
 
-### 対応候補
+#### 対応候補
 
 - `ACTION_KEY_MISSING` を受信した場合は bond loss の primary signal とし、ユーザーに remote device 側の bond / range / re-pairing 状態確認を促す。
 - `ACTION_KEY_MISSING` 後の自動 reconnect は、remote device が system と bonded ではない可能性を考慮して抑制または user confirmation を挟む。
@@ -166,7 +328,7 @@ Android 16 では、remote device の bond loss を検出した場合に `ACTION
 
 <a id="テスト観点"></a>
 
-### 検証観点
+#### 検証観点
 
 - Android 15 端末上の targetSdkVersion 35
 - Android 16 端末上の targetSdkVersion 35
@@ -187,13 +349,13 @@ Android 16 では、remote device の bond loss を検出した場合に `ACTION
 - receiver manifest / runtime registration の違い
 - permission requirement / Bluetooth runtime permission の確認
 
-## 調査の根拠
+### 調査の根拠
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 <a id="original-statements"></a>
 
-#### 検証する公式記述
+##### 検証する公式記述
 
 - Android 16 は新 intent を導入するが、implementation / broadcasting は OEM によって異なる可能性がある。
 - アプリは bond loss handling をこれらの variation に適応できるよう設計すべきである。
@@ -203,20 +365,20 @@ Android 16 では、remote device の bond loss を検出した場合に `ACTION
 - `ACTION_KEY_MISSING` が broadcast されない場合、ACL link は接続されたまま、bond information は Android 15 と同様に削除される。
 - その場合、以前の Android release と同様の既存 bond loss handling を続けるべきである。
 
-#### 公式本文との差分
+##### 公式本文との差分
 
 - 調査開始時点の公式 HTML はユーザー提示の statements と一致していた。
 - 公式 anchor は `bond-loss-oem-impletations` であり、綴りは公式 URL のまま記録する。
 - 公式ページの Last updated は 2026-06-24 UTC。
 
-### AOSP 調査
+#### AOSP 調査
 
-#### 使用 checkout
+##### 使用 checkout
 
 - `frameworks-base`: clean。`android-15.0.0_r36` と `android-16.0.0_r4` tag を確認済み。
 - `tmp/aosp-checkouts/Bluetooth`: clean。`android-15.0.0_r36` と `android-16.0.0_r4` tag を確認済み。
 
-#### 関連ファイル
+##### 関連ファイル
 
 - `packages/modules/Bluetooth/framework/api/current.txt`
 - `packages/modules/Bluetooth/framework/java/android/bluetooth/BluetoothDevice.java`
@@ -228,7 +390,7 @@ Android 16 では、remote device の bond loss を検出した場合に `ACTION
 - `packages/modules/Bluetooth/android/app/change-ids/com/android/bluetooth/ChangeIds.java`
 - `frameworks/base/core/res/AndroidManifest.xml`
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 | ファイル / シンボル | Android 15 の基準挙動 | Android 16 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
@@ -247,7 +409,7 @@ Unrelated / excluded code paths:
 - Bluetooth socket、A2DP、LE subrate など同じ Bluetooth API diff に含まれる変更は、bond loss OEM variation の適用条件判断に直接関係しないため除外した。
 - DevicePolicyManager の `THROW_EXCEPTION_WHEN_KEY_MISSING` は Bluetooth bond loss intent ではないため除外した。
 
-### 差分解釈
+#### 差分解釈
 
 | 確認した差分 | 解釈 | Behavior Change との関係 | 信頼度 |
 | --- | --- | --- | --- |
@@ -260,7 +422,7 @@ Unrelated / excluded code paths:
 
 <a id="facts"></a>
 
-### 事実
+#### 事実
 
 - 公式文書は、`ACTION_KEY_MISSING` / `ACTION_ENCRYPTION_CHANGE` の implementation / broadcasting が OEM によって異なる可能性を明記している。
 - Android 16 AOSP には `ACTION_KEY_MISSING` を broadcast する path がある。
@@ -272,7 +434,7 @@ Unrelated / excluded code paths:
 
 <a id="observations"></a>
 
-### 観察
+#### 観察
 
 - 公式文書が示す `ACTION_KEY_MISSING` あり / なしの二分岐は、AOSP-defined path と legacy path の両方をアプリが考慮すべきという実装指針として読める。
 - AOSP-defined path では `ACTION_KEY_MISSING` が先に出て、ACL disconnect は system 側で行われる。したがって disconnect だけを bond loss と扱う実装は、Android 16 では signal の解釈順序を見直す必要がある。
@@ -281,7 +443,7 @@ Unrelated / excluded code paths:
 
 <a id="hypotheses"></a>
 
-### 仮説
+#### 仮説
 
 - 公式文書の targetSdkVersion 36 applicability は API 36 で public constants として実装できることを主に指し、runtime broadcast gate を意味していない可能性が高い。
 - OEM が `ACTION_KEY_MISSING` を broadcast しない場合、Android 15 と同様の bond removal / reconnect failure sequence が観測される可能性がある。
@@ -289,18 +451,18 @@ Unrelated / excluded code paths:
 
 <a id="conclusions"></a>
 
-### 調査上の結論
+#### 調査上の結論
 
 - この項目の primary classification は `OS_UPDATE_ALL_APPS`。ただし実影響は Bluetooth bonded device を扱い、remote bond loss handling を実装しているアプリに限定される。
 - `ACTION_KEY_MISSING` が broadcast される場合は primary signal として扱うべきだが、全端末で必ず届く前提にしてはいけない。
 - `ACTION_KEY_MISSING` が来ない場合に備え、Android 15 と同様の existing bond loss handling を残す必要がある。
 - 顧客向け説明では、Android 16 への OS update で Bluetooth stack behavior が変わる可能性と、targetSdkVersion 36 で新 API を正式利用できることを分離する。
 
-## 調査情報と参照
+### 調査情報と参照
 
-### 基本情報
+#### 基本情報
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-15.0.0_r36
@@ -310,7 +472,7 @@ Unrelated / excluded code paths:
 
 調査範囲の補足:
 
-#### Behavior Change 文書
+##### Behavior Change 文書
 
 文書:
 - https://developer.android.com/about/versions/16/behavior-changes-16#bond-loss-oem-impletations
@@ -324,11 +486,11 @@ Parent section:
 カテゴリ:
 - Connectivity
 
-#### 調査日
+##### 調査日
 
 2026-07-03
 
-#### 信頼度
+##### 信頼度
 
 - Medium
 
@@ -336,7 +498,7 @@ Parent section:
 - AOSP の `ACTION_KEY_MISSING` broadcast path、ACL disconnect path、Android 15 legacy key removal path、`ACTION_ENCRYPTION_CHANGE` restoration path は確認できた。
 - ただし OEM / vendor / controller 実装差は AOSP では完全に検証できないため、OEM variability の範囲は公式文書と AOSP の境界整理に留まる。
 
-## 所有者の判断
+### 所有者の判断
 
 <a id="human-decision"></a>
 
@@ -353,19 +515,19 @@ Parent section:
 - 顧客向けに OEM 差分をどの程度説明するか
 - 複数 OEM / chipset の実機テストを必須にするか
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -374,10 +536,10 @@ Parent section:
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -389,7 +551,7 @@ Parent section:
 - 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
 
 
-##### `platform/packages/modules/Bluetooth`
+###### `platform/packages/modules/Bluetooth`
 
 - AOSPプロジェクト: `platform/packages/modules/Bluetooth`
 - 公式リモートURL: `https://android.googlesource.com/platform/packages/modules/Bluetooth`
@@ -403,7 +565,7 @@ Parent section:
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -412,7 +574,7 @@ Parent section:
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -420,36 +582,36 @@ Parent section:
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision-1"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/target/connectivity/adapting-to-varying-oem-implementations-bond-loss-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
-### 対象
+#### 対象
 
 Android 16 Behavior Change
 
@@ -464,7 +626,7 @@ Android 16 Behavior Change
 
 <a id="早見マトリクス"></a>
 
-### 早見表
+#### 早見表
 
 | シナリオ | 影響 |
 | --- | --- |
@@ -474,7 +636,7 @@ Android 16 Behavior Change
 
 <a id="テストマトリクス"></a>
 
-### 検証の比較表
+#### 検証の比較表
 
 | 端末 OS | targetSdkVersion | 期待挙動 |
 | --- | --- | --- |
@@ -493,13 +655,13 @@ Android 16 Behavior Change
 - background receiver と runtime receiver
 - `BLUETOOTH_CONNECT` permission
 
-### 顧客向け説明
+#### 顧客向け説明
 
 Android 16 では、remote bond loss 検出時に `ACTION_KEY_MISSING` が届く場合があります。この場合、アプリはそれを primary signal として扱い、すぐに自動 reconnect するのではなく、ユーザーに remote device 側の bond 状態確認や re-pair を案内するのが安全です。
 
 ただし、すべての OEM/device で `ACTION_KEY_MISSING` が届くとは限りません。届かない場合に備えて、Android 15 と同様の `ACTION_BOND_STATE_CHANGED`、ACL disconnect、connection failure による fallback handling を残す必要があります。
 
-### 根拠
+#### 根拠
 
 - 公式文書: Android 16 target apps / Connectivity / Adapting to varying OEM implementations
 - AOSP files: `BluetoothDevice.java`, `RemoteDevices.java`, `btm_sec.cc`, `framework/api/current.txt`, `ChangeIds.java`
@@ -509,7 +671,7 @@ Android 16 では、remote bond loss 検出時に `ACTION_KEY_MISSING` が届く
 
 <a id="facts--observations--hypotheses--conclusions"></a>
 
-### 事実・観察・仮説・調査上の結論
+#### 事実・観察・仮説・調査上の結論
 
 事実:
 - 公式文書は OEM により implementation / broadcasting が異なる可能性を明記。
@@ -528,9 +690,11 @@ Android 16 では、remote bond loss 検出時に `ACTION_KEY_MISSING` が届く
 - New intent を primary signal として使いつつ、legacy fallback を必ず残すべき。
 - OS update 影響と targetSdkVersion 36 化による API 採用を分けて説明する。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](adapting-to-varying-oem-implementations-bond-loss.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

@@ -6,6 +6,143 @@
 
 ## 結論と対応
 
+Android16以降/target36以上で予測型戻るのsystem animationが既定有効、onBackPressed/KEYCODE_BACK配信が変わる。 既定条件変更。r36のpredictiveBackDefaultEnableSdk36 flagを外し、r4はtarget>35でmanifest default true。ViewRootImplのKEYCODE_BACK forwarding抑止は別flag依存。
+
+- 主分類: TARGET_SDK_36_CONDITIONAL
+- 信頼度: Medium
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- `onBackPressed`, `KEYCODE_BACK`, `dispatchKeyEvent`, `onKeyDown`, `onKeyUp` の back handling 利用箇所を棚卸しする。
+- Android 16 / targetSdkVersion 36 で back-to-home、cross-task、cross-activity、dialog、nested navigation の挙動を確認する。
+- back event を intercept している箇所は `OnBackInvokedCallback` または AndroidX の supported back navigation APIs に移行する。
+
+### 主な未確認・制約
+
+- 当初調査ではpredictive_back_stop_keycode_back_forwardingの製品版での既定状態を、ソース検索だけでは完全に追跡できていない。公式説明と確認済みのManifest既定値の根拠を、全製品ビルドの実測保証と区別する。
+- 同flagの製品既定値とOEM/SystemUI/AndroidX/Composeの実表示は未検証。Mediumを維持する。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16以降でtarget36以上。 target36 default true、application/activity enableOnBackInvokedCallback=falseは明示opt-out。key forwardingはpredictiveBackStopKeycodeBackForwarding状態にも依存。
+
+### OS更新・targetSdkVersion・Compat条件
+
+target36 default true、application/activity enableOnBackInvokedCallback=falseは明示opt-out。key forwardingはpredictiveBackStopKeycodeBackForwarding状態にも依存。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- `onBackPressed`, `KEYCODE_BACK`, `dispatchKeyEvent`, `onKeyDown`, `onKeyUp` の back handling 利用箇所を棚卸しする。
+- Android 16 / targetSdkVersion 36 で back-to-home、cross-task、cross-activity、dialog、nested navigation の挙動を確認する。
+- back event を intercept している箇所は `OnBackInvokedCallback` または AndroidX の supported back navigation APIs に移行する。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android15 r36ではmanifest未指定時のenableOnBackInvokedCallbackはtarget>35に加えpredictiveBackDefaultEnableSdk36フラグに依存する。明示true／false指定は保持され、Backをcallbackへ流す準備経路もあるため、比較元を常にlegacy入力だけとはしない。
+- 比較先・旧target（35）の期待挙動: Android16 r4／targetSdkVersion 35ではmanifest未指定時は既定無効で、明示有効化していなければtarget36既定有効化の変更は受けない。明示trueの場合は予測型戻る経路となり、KEYCODE_BACKのforwardingは別フラグにも依存する。
+- 比較先・新target（36）の期待挙動: Android16 r4／targetSdkVersion 36ではmanifest未指定時はrolloutフラグを条件とせず既定有効となる。application／activityの明示falseは一時opt-outとして残る。callback処理とKEYCODE_BACK配信抑止はpredictiveBackStopKeycodeBackForwarding等の実効状態にも依存し、製品での配信結果は未測定。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 当初調査ではpredictive_back_stop_keycode_back_forwardingの製品版での既定状態を、ソース検索だけでは完全に追跡できていない。公式説明と確認済みのManifest既定値の根拠を、全製品ビルドの実測保証と区別する。
+- 同flagの製品既定値とOEM/SystemUI/AndroidX/Composeの実表示は未検証。Mediumを維持する。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [Migration or opt-out required for predictive back](https://developer.android.com/about/versions/16/behavior-changes-16#predictive-back)
+- 検証対象の説明: Android16以降/target36以上で予測型戻るのsystem animationが既定有効、onBackPressed/KEYCODE_BACK配信が変わる。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/frameworks/base` / `core/java/com/android/internal/pm/pkg/parsing/ParsingPackageUtils.java` — `setOnBackInvokedCallbackEnabled|targetSdk > Build.VERSION_CODES.VANILLA_ICE_CREAM`。manifest未指定時のtarget36既定true。
+- `platform/frameworks/base` / `core/java/android/window/WindowOnBackInvokedDispatcher.java` — `isOnBackInvokedCallbackEnabled|isOnBackInvokedCallbackEnabled\(\)`。application/activityの指定値を実windowで判定。
+- `platform/frameworks/base` / `core/java/android/view/ViewRootImpl.java` — `doOnBackKeyEvent|predictiveBackStopKeycodeBackForwarding|FINISH_HANDLED|FINISH_NOT_HANDLED`。back callback選択と従来KEYCODE_BACK forwarding抑止。
+
+### 差分解釈
+
+既定条件変更。r36のpredictiveBackDefaultEnableSdk36 flagを外し、r4はtarget>35でmanifest default true。ViewRootImplのKEYCODE_BACK forwarding抑止は別flag依存。
+
+比較元で確認した挙動: Android15 r36ではmanifest未指定時のenableOnBackInvokedCallbackはtarget>35に加えpredictiveBackDefaultEnableSdk36フラグに依存する。明示true／false指定は保持され、Backをcallbackへ流す準備経路もあるため、比較元を常にlegacy入力だけとはしない。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「target36 default true、application/activity enableOnBackInvokedCallback=falseは明示opt-out。key forwardingはpredictiveBackStopKeycodeBackForwarding状態にも依存。」であり、分類 `TARGET_SDK_36_CONDITIONAL` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+当初調査ではpredictive_back_stop_keycode_back_forwardingの製品版での既定状態を、ソース検索だけでは完全に追跡できていない。公式説明と確認済みのManifest既定値の根拠を、全製品ビルドの実測保証と区別する。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+Android16以降/target36以上で予測型戻るのsystem animationが既定有効、onBackPressed/KEYCODE_BACK配信が変わる。 既定条件変更。r36のpredictiveBackDefaultEnableSdk36 flagを外し、r4はtarget>35でmanifest default true。ViewRootImplのKEYCODE_BACK forwarding抑止は別flag依存。 信頼度はMedium。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [予測型「戻る」への移行または適用除外が必要 - 調査レポートの要約](../../../summaries/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/frameworks/base`
+
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: `frameworks-base`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- core/java/com/android/internal/pm/pkg/parsing/ParsingPackageUtils.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- core/java/android/window/WindowOnBackInvokedDispatcher.java
+git -C frameworks-base diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- core/java/android/view/ViewRootImpl.java
+```
+
+## 所有者の判断
+
+- この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
+- 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `TARGET_SDK_36_CONDITIONAL` → `TARGET_SDK_36_CONDITIONAL`。信頼度: Medium → Medium。
+- 今回の差分解釈: 既定条件変更。r36のpredictiveBackDefaultEnableSdk36 flagを外し、r4はtarget>35でmanifest default true。ViewRootImplのKEYCODE_BACK forwarding抑止は別flag依存。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 Android 16 では、targetSdkVersion 36 以上のアプリで Predictive Back のシステムアニメーションが既定で有効になる。
 この状態では、従来の `onBackPressed()` は呼ばれず、`KEYCODE_BACK` も通常はアプリへ通知されない。そのため、Back イベントを独自に処理しているアプリは、`OnBackInvokedCallback` などの対応 API へ移行する必要がある。
 一時的な回避策として、`android:enableOnBackInvokedCallback="false"` を application または activity に指定できる。
@@ -14,7 +151,7 @@ OS アップデートだけで targetSdkVersion 35 以下のアプリへ同じ�
 - 主分類: `TARGET_SDK_36_CONDITIONAL`
 - 信頼度: Medium
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - `onBackPressed`, `KEYCODE_BACK`, `dispatchKeyEvent`, `onKeyDown`, `onKeyUp` の back handling 利用箇所を棚卸しする。
 
@@ -23,15 +160,15 @@ OS アップデートだけで targetSdkVersion 35 以下のアプリへ同じ�
 - back event を intercept している箇所は `OnBackInvokedCallback` または AndroidX の supported back navigation APIs に移行する。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 当初調査ではpredictive_back_stop_keycode_back_forwardingの製品版での既定状態を、ソース検索だけでは完全に追跡できていない。公式説明と確認済みのManifest既定値の根拠を、全製品ビルドの実測保証と区別する。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="分類スナップショットclassification-snapshot"></a>
 
-### 分類スナップショット
+#### 分類スナップショット
 
 主分類:
 - `TARGET_SDK_36_CONDITIONAL`
@@ -47,7 +184,7 @@ OS アップデートだけで targetSdkVersion 35 以下のアプリへ同じ�
 
 <a id="適用条件分類applicability-classification"></a>
 
-### 適用条件分類
+#### 適用条件分類
 
 適用される条件:
 - [ ] OS update / all apps on Android 16 regardless of targetSdkVersion
@@ -81,7 +218,7 @@ Compat framework:
 
 <a id="変更内容what-changed"></a>
 
-### 変更内容
+#### 変更内容
 
 - Android 16 では、targetSdkVersion 36 以上の application について `enableOnBackInvokedCallback` の default が true になる。
 - predictive back enabled の場合、Back key / back gesture は `OnBackInvokedCallback` に置き換えられ、legacy `onBackPressed()` / `KEYCODE_BACK` dispatch に依存した処理は呼ばれない。
@@ -90,11 +227,11 @@ Compat framework:
 
 <a id="適用条件applicability"></a>
 
-#### 適用条件
+##### 適用条件
 
 <a id="os-アップデート時の挙動os-update-behavior"></a>
 
-##### OS アップデート時の挙動
+###### OS アップデート時の挙動
 
 - Android 16 にアップデートしただけで適用されるか: 原則 No。
 - targetSdkVersion に依存しない根拠: なし。AOSP の application default は `targetSdk > VANILLA_ICE_CREAM`。
@@ -102,7 +239,7 @@ Compat framework:
 
 <a id="targetsdkversion-36-以上での挙動targetsdkversion-36-behavior"></a>
 
-##### targetSdkVersion 36 以上での挙動
+###### targetSdkVersion 36 以上での挙動
 
 - targetSdkVersion 36 以上で適用されるか: Yes。Android 16 以上の端末上で適用される。
 - Android 16 以外で targetSdkVersion 36 にした場合の挙動: 公式文書の適用条件外。Android 15 では default enable が flag 依存であるため、Android 16 と同じとは扱わない。
@@ -110,7 +247,7 @@ Compat framework:
 
 <a id="その他の条件other-conditions"></a>
 
-##### その他の条件
+###### その他の条件
 
 - 端末・形態: 特定条件なし。
 - permission: 権限条件なし。
@@ -120,11 +257,11 @@ Compat framework:
 
 <a id="影響分析impact-analysis"></a>
 
-### 影響分析
+#### 影響分析
 
 <a id="影響を受けるアプリaffected-apps"></a>
 
-#### 影響を受けるアプリ
+##### 影響を受けるアプリ
 
 - `Activity.onBackPressed()` / `Dialog.onBackPressed()` を override して back navigation を処理しているアプリ。
 - View / Activity / Dialog で `KEYCODE_BACK` dispatch を直接受ける前提の実装を持つアプリ。
@@ -133,7 +270,7 @@ Compat framework:
 
 <a id="影響を受けないアプリnon-affected-apps"></a>
 
-#### 影響を受けないアプリ
+##### 影響を受けないアプリ
 
 - targetSdkVersion 35 以下のまま Android 16 端末上で動作するアプリ。
 - Android 15 端末上で動作する targetSdkVersion 36 アプリ。ただし Android 15 の flag 状態により挙動が変わる可能性はあるため、Android 16 と同一扱いしない。
@@ -142,11 +279,11 @@ Compat framework:
 
 <a id="顧客影響customer-impact"></a>
 
-### 顧客影響
+#### 顧客影響
 
 <a id="影響度impact-level"></a>
 
-#### 影響度
+##### 影響度
 
 - Medium
 
@@ -154,17 +291,17 @@ Compat framework:
 
 <a id="ビジネス影響business-impact"></a>
 
-#### ビジネス影響
+##### ビジネス影響
 
 - ユーザー影響: back 操作時の遷移 animation が変わり、legacy back handler が呼ばれないことで画面遷移、確認 dialog、未保存データ確認が期待通り動かない可能性がある。
 - 運用影響: targetSdkVersion 36 対応時に back navigation の回帰テストが必要になる。
 - 開発影響: `onBackPressed` / `KEYCODE_BACK` 依存を supported back navigation APIs に移行する必要がある。
 
-## 対応と検証
+### 対応と検証
 
 <a id="対応候補required-actions"></a>
 
-### 対応候補
+#### 対応候補
 
 実装例:
 - [Predictive back implementation examples](../../implementation-examples/migration-or-opt-out-required-for-predictive-back-implementation-examples.md)
@@ -173,7 +310,7 @@ Compat framework:
 
 <a id="必須対応must"></a>
 
-#### 必須対応
+##### 必須対応
 
 - `onBackPressed`, `KEYCODE_BACK`, `dispatchKeyEvent`, `onKeyDown`, `onKeyUp` の back handling 利用箇所を棚卸しする。
 - Android 16 / targetSdkVersion 36 で back-to-home、cross-task、cross-activity、dialog、nested navigation の挙動を確認する。
@@ -197,7 +334,7 @@ onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
 
 <a id="推奨対応recommended"></a>
 
-#### 対応候補
+##### 対応候補
 
 - 一時回避が必要な Activity には `android:enableOnBackInvokedCallback="false"` を限定的に設定し、移行計画と削除予定を記録する。
 - UI test / manual test に 3-button navigation と gesture navigation の両方を含める。
@@ -213,17 +350,17 @@ onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
 
 <a id="任意対応optional"></a>
 
-#### 任意対応
+##### 任意対応
 
 - aconfig flag や system property の状態を debuggable build で確認し、`KEYCODE_BACK` 転送停止の挙動を isolated test する。
 
 <a id="検証方法verification-method"></a>
 
-### 検証方法
+#### 検証方法
 
 <a id="検証マトリクスmatrix"></a>
 
-#### 検証マトリクス
+##### 検証マトリクス
 
 | 端末 OS（Device OS） | targetSdkVersion | Compat flag | 期待挙動 |
 | --- | --- | --- | --- |
@@ -235,7 +372,7 @@ onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
 
 <a id="手順steps"></a>
 
-#### 手順
+##### 手順
 
 - targetSdk変更: 同一 app で targetSdkVersion 35 と 36 の build variant を用意する。
 - compat framework command: 該当 Change ID は未確認。`adb shell am compat` ではなく manifest opt-out を主な検証手段にする。
@@ -243,15 +380,15 @@ onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
 - 再現手順: Activity A -> Activity B、別 task、home 遷移、dialog 表示中、nested navigation の各状態で back gesture / back button を実行する。
 - 期待結果: Android 16 / targetSdkVersion 36 / default では supported back callback path が使われ、legacy `onBackPressed` / `KEYCODE_BACK` 依存処理は呼ばれない。
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="公式ドキュメント確認original-documentation"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 <a id="原文statement"></a>
 
-#### 原文
+##### 原文
 
 検証対象 statement:
 
@@ -269,7 +406,7 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="解釈interpretation"></a>
 
-#### 解釈
+##### 解釈
 
 この変更は Android 16 の `behavior-changes-16` に掲載されているため、初期分類は targetSdkVersion 36 以上向けである。
 ただし、targetSdkVersion 36 以上であることに加えて、Android 16 以上の端末上で実行され、アプリが従来方式の Back 処理に依存している場合に、実質的な影響が出る。
@@ -277,11 +414,11 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="aosp-調査aosp-investigation"></a>
 
-### AOSP 調査
+#### AOSP 調査
 
 <a id="関連ファイルrelated-files"></a>
 
-#### 関連ファイル
+##### 関連ファイル
 
 - `core/java/com/android/internal/pm/pkg/parsing/ParsingPackageUtils.java`
 - `core/java/com/android/internal/pm/pkg/component/ParsedActivityUtils.java`
@@ -296,7 +433,7 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="確認したソース文脈source-context-reviewed"></a>
 
-#### 確認したソース文脈
+##### 確認したソース文脈
 
 | ファイル / シンボル | Android 15 の基準挙動（baseline） | Android 16 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
@@ -317,7 +454,7 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="差分解釈diff-interpretation"></a>
 
-#### 差分解釈
+##### 差分解釈
 
 | 確認した差分 | 解釈 | Behavior Change との関係 | 信頼度 |
 | --- | --- | --- | --- |
@@ -335,7 +472,7 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="事実evidence"></a>
 
-#### 事実
+##### 事実
 
 - 公式文書は、Android 16 / targetSdkVersion 36 以上 / Android 16 以上端末で predictive back system animations が default enabled と述べている。
 - Android 16 AOSP の `ParsingPackageUtils` は `enableOnBackInvokedCallback` default を `targetSdk > Build.VERSION_CODES.VANILLA_ICE_CREAM` にしている。
@@ -347,7 +484,7 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - `android:enableOnBackInvokedCallback="false"` は application または activity に設定でき、activity-level が明示されると activity の設定が優先される。
 - `KEYCODE_BACK` 転送停止は compat Change ID ではなく aconfig flag `predictive_back_stop_keycode_back_forwarding` の実装として見える。
@@ -355,13 +492,13 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - Android 16 release build では `predictive_back_stop_keycode_back_forwarding` が有効であるため公式文書の `KEYCODE_BACK is not dispatched anymore` と一致すると考えられる。ただし aconfig flag の release default は今回の source grep だけでは完全には追跡していない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 主分類は `TARGET_SDK_36_CONDITIONAL`。
 - Android 16 / targetSdkVersion 35 では、OS アップデートだけで本変更が適用されるとは判断しない。
@@ -369,7 +506,7 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="適用ゲート根拠applicability-gate-evidence"></a>
 
-#### 適用ゲート根拠
+##### 適用ゲート根拠
 
 - targetSdkVersionによる適用条件: `targetSdk > Build.VERSION_CODES.VANILLA_ICE_CREAM`。
 - CompatChanges.isChangeEnabled / ChangeId: 該当 Change ID は見つからない。
@@ -384,21 +521,21 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="結論conclusion"></a>
 
-### 結論
+#### 結論
 
 この変更は、Android 16 端末上で targetSdkVersion 36 以上にしたアプリに対し、Predictive Back を既定で有効にする。
 従来の `onBackPressed` / `KEYCODE_BACK` に依存する Back 処理は呼ばれなくなるため、対応する Back navigation API への移行が必要である。
 顧客向けには、OS アップデートだけの影響ではなく、targetSdkVersion 36 化に伴う条件付き影響として説明する。
 
-## 調査情報と参照
+### 調査情報と参照
 
 <a id="基本情報metadata"></a>
 
-### 基本情報
+#### 基本情報
 
 <a id="調査対象-android-バージョンandroid-versions"></a>
 
-#### 調査対象 Android バージョン
+##### 調査対象 Android バージョン
 
 比較元:
 - android-15.0.0_r36
@@ -410,7 +547,7 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="behavior-change-文書behavior-change-source"></a>
 
-#### Behavior Change 文書
+##### Behavior Change 文書
 
 文書:
 - https://developer.android.com/about/versions/16/behavior-changes-16#predictive-back
@@ -420,13 +557,13 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 2026-06-30
 
 <a id="信頼度confidence"></a>
 
-#### 信頼度
+##### 信頼度
 
 - Medium
 
@@ -436,11 +573,11 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="参照references"></a>
 
-### 参照
+#### 参照
 
 <a id="ドキュメントdocumentation"></a>
 
-#### ドキュメント
+##### ドキュメント
 
 - https://developer.android.com/about/versions/16/behavior-changes-16#predictive-back
 - https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture
@@ -450,7 +587,7 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 - https://developer.android.com/reference/android/view/KeyEvent#KEYCODE_BACK
 - https://developer.android.com/about/versions/16/reference/compat-framework-changes
 
-#### AOSP
+##### AOSP
 
 - `core/java/com/android/internal/pm/pkg/parsing/ParsingPackageUtils.java`
 - `core/java/com/android/internal/pm/pkg/component/ParsedActivityUtils.java`
@@ -463,19 +600,19 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 - `packages/SystemUI/src/com/android/systemui/flags/Flags.kt`
 - `services/core/java/com/android/server/wm/BackNavigationController.java`
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date-1"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -484,10 +621,10 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -501,7 +638,7 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -510,7 +647,7 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -518,38 +655,38 @@ For apps targeting Android 16 (API level 36) or higher and running on an Android
 
 <a id="観察observations-1"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses-1"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions-1"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
 <a id="対象target"></a>
 
-### 対象
+#### 対象
 
 Android 16 Behavior Change
 
@@ -563,7 +700,7 @@ Android 16 Behavior Change
 
 <a id="早見マトリクスat-a-glance-matrix"></a>
 
-### 早見表
+#### 早見表
 
 | シナリオ | 影響 |
 | --- | --- |
@@ -573,7 +710,7 @@ Android 16 Behavior Change
 
 <a id="テストマトリクスtest-matrix"></a>
 
-### 検証の比較表
+#### 検証の比較表
 
 | 端末 OS（Device OS） | targetSdkVersion | 期待挙動 |
 | --- | --- | --- |
@@ -585,7 +722,7 @@ Android 16 Behavior Change
 
 <a id="顧客向け説明explanation-for-customers"></a>
 
-### 顧客向け説明
+#### 顧客向け説明
 
 Android 16 で targetSdkVersion を 36 以上にすると、Predictive Back が標準で有効になります。
 そのため、従来の `onBackPressed()` や `KEYCODE_BACK` を前提にした戻る処理は呼ばれなくなり、`OnBackInvokedCallback` や対応する AndroidX の Back navigation API への移行が必要です。
@@ -593,7 +730,7 @@ Android 16 で targetSdkVersion を 36 以上にすると、Predictive Back が�
 
 <a id="根拠evidence"></a>
 
-### 根拠
+#### 根拠
 
 - 公式文書: https://developer.android.com/about/versions/16/behavior-changes-16#predictive-back
 - AOSP files: `ParsingPackageUtils.java`, `ParsedActivityUtils.java`, `ApplicationInfo.java`, `ActivityInfo.java`, `WindowOnBackInvokedDispatcher.java`, `ViewRootImpl.java`, `Activity.java`, `windowing_frontend.aconfig`
@@ -601,9 +738,11 @@ Android 16 で targetSdkVersion を 36 以上にすると、Predictive Back が�
 - 差分解釈: changed condition / changed default / removed legacy dispatch。Android 15 の flag 依存 default から Android 16 の targetSdkVersion 36 default enable へ変わる。
 - Gate conclusion: Android 16 以上かつ targetSdkVersion 36 以上で適用。実質影響は legacy back handling に依存するアプリに限定される。
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](migration-or-opt-out-required-for-predictive-back.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

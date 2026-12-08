@@ -2,6 +2,13 @@
 
 # Android 17 コア機能 対応例
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。
+
+- メモリ制限の現行設定はsystem配置。終了理由のQPR別条件と手動サイズの単位差は主レポートを参照する。
+- target37のCompatに加え、プロセス種別・DeliQueueの全アプリflag等の条件があるため、旧targetが必ず旧queueになるとは扱わない。
+
 ## 位置づけ
 
 このファイルは、Android 17のcore functionality変更をアプリ実装と試験へ落とすための
@@ -59,13 +66,17 @@ fun recentExitDiagnostics(context: Context): List<ExitDiagnostic> {
                 reason = exit.reason,
                 description = exit.description,
                 timestampMillis = exit.timestamp,
-                // reasonだけで判定しない。現在のAOSPではdescriptionも診断signalになる。
+                // 新しい終了理由と、旧buildの説明文による診断を両方扱う。
                 memoryLimiterRelated =
-                    exit.description?.contains("MemoryLimiter", ignoreCase = true) == true,
+                    exit.reason == ApplicationExitInfo.REASON_MEMORY_LIMITER ||
+                        (exit.reason == ApplicationExitInfo.REASON_OTHER &&
+                            exit.description?.contains("MemoryLimiter:AnonSwap") == true),
             )
         }
 }
 ```
+
+`REASON_MEMORY_LIMITER`は対応する公開SDK（公式ではAPI37.2/QPR2）でのcompileを前提とする。この例は未コンパイル・実機未確認。旧SDKでは新定数を参照しない版の診断処理が必要となる。
 
 `description`は診断用signalであり、アプリのbusiness logicを切り替える安定APIとして扱わない。
 取得した履歴には必要最小限のmetadataだけを残し、user dataや機密情報を加えない。
@@ -99,12 +110,12 @@ class PreviewCache(maxBytes: Int) {
 ```bash
 adb shell am memory-limiter status
 adb shell pidof com.example.app
-adb shell am memory-limiter manual <pid> 25
+adb shell am memory-limiter manual <pid> 30MB
 adb shell dumpsys activity exit-info com.example.app
 adb shell am memory-limiter manual <pid> none
 ```
 
-`manual`の値は端末のtotal RAMに対する1〜99のpercentageであり、上の`25`は検証例である。
+`manual`はr2ではサイズ指定で、例は`30MB`のように単位を明示する。公式の無suffix値はMBという説明と、r2の無suffix値はbytes（20未満のみ旧MB互換）という実装には相違がある。割合指定として扱わない。実機では未実行。
 利用可否と現在のsyntaxは対象buildのcommand helpでも確認する。
 process終了後に、保存済みnavigation state、編集中data、再送可能な処理が復元できることを確認する。
 

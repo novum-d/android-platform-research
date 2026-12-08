@@ -1,5 +1,11 @@
 # 決済サービスの顧客別アプリ・機能別アプリ分割に関するリスク評価
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。 主レポートは`android-16.0.0_r4` → `android-17.0.0_r2`で再検証した。以下に記載した当初のアプリ調査タグ・調査日は保持し、今回はその条件訂正を反映した。
+
+- メモリ制限の現行設定はsystem配置。終了理由のQPR別条件と手動サイズの単位差は主レポートを参照する。
+
 ## 結論と推奨構成
 
 ### 結論
@@ -11,7 +17,7 @@
 - 1 回の決済状態が複数プロセス・複数 UID・複数タスクへ分散し、状態の正本、タイムアウト、再試行、二重実行、プロセス終了後の復旧をプロトコルとして実装する必要がある。
 - 各サービスアプリは、機能アプリから返る成功・失敗・取消・権限拒否・タイムアウト・バージョン不一致・応答なしを画面状態へ変換する必要がある。
 - 顧客別アプリ数を `N`、機能別アプリ数を `F` とすると、連携契約は最大 `N × F` 本になる。OS、targetSdkVersion、機能アプリ版、権限状態、foreground / background、process death を加えると、試験組合せはさらに乗算で増える。
-- Android 16 では、アプリをまたぐ ordered broadcast の priority 順序を保証できず、nested Intent の転送も強化される。Android 17 では、PendingIntent / IntentSender 経由の background Activity 起動条件が厳格化される。分割構成が依存しやすい連携方式そのものが、直近 OS の変更対象になっている。
+- Android 16の公式文書はprocess間priority順序への依存を避けるよう案内する。確認したAOSP gateはunordered枝であり、ordered=trueの逐次配信が消えたという証拠ではない。分割構成の順序契約は明示IPC等で設計・検証する。Android 17のPendingIntent/IntentSenderによるbackground Activity起動条件も別に確認する。
 - UI、権限、監視、障害解析、段階配信、後方互換性、セキュリティ境界をアプリ数分だけ維持する必要がある。
 
 機能別アプリが独立したセキュリティ境界、別主体による配布、端末管理上の隔離、独立インストールという必須要件を持たない限り、アプリ分割の費用対効果は低いと判断する。
@@ -160,7 +166,7 @@ potential compatibility combinations
 
 | 優先度 | OS / 変更 | 適用条件 | 分割構成で増幅する理由 | 対応候補 |
 | --- | --- | --- | --- | --- |
-| Critical | Android 16: ordered broadcast priority scope | OS update / all apps | 別 process・別 app 間の priority 順序は保証されない。状態遷移や初期化順を ordered broadcast に依存できない | 明示的 IPC と request / response、永続 state machine に置換 |
+| Critical | Android 16: ordered broadcast priority scope | OS update / all apps | 公式のprocess間priority非保証指針に従う。AOSP gateはunordered枝。orderedの逐次結果伝搬は別試験とする | 明示的 IPC と request / response、永続 state machine に置換 |
 | Critical | Android 17: Activity Security | targetSdkVersion 37 + 起動条件 | background の service / receiver や trampoline から機能画面・結果画面を開く flow が制限対象になり得る | ユーザー操作から Activity PendingIntent へ直接接続し、background 自動起動を前提にしない |
 | High | Android 16: Intent redirection hardening | OS update / nested Intent forwarding | サービスアプリが外部入力や nested Intent を機能アプリへそのまま転送する router 構成ほど block / exception / security risk が増える | explicit destination、allowlist、caller・action・data・flags・ClipData・grant の検証 |
 | High | Android 17: implicit URI grant 移行 | Android 17 は検出、公式文書上 Android 18 から自動 grant 停止予定 | カメラ撮影、画像共有、本人確認画像を package 間で渡す箇所が増える | read / write URI grant を明示し、Android 17 StrictMode で先行検出 |

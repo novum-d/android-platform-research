@@ -64,3 +64,5 @@ git -C frameworks-base diff <from-tag> <to-tag> -- <path>
 ## 再検証台帳
 
 - [全項目再検証台帳（2026-08-22）](REVALIDATION_2026-08-22.md)
+
+- [全項目の技術的再検証（2026-12-08）](REVALIDATION_2026-12-08.md)

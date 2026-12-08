@@ -6,6 +6,151 @@
 
 ## 結論と対応
 
+Android 16のローカルネットワーク保護は明示的にcompatを有効化する検証段階であり、OS更新やtargetSdkVersion 36への変更だけでは適用されない。AOSP r4のRESTRICT_LOCAL_NETWORK=365139289は@Disabledで、既存の@EnabledAfter(targetSdkVersion = 36)という説明を訂正する。
+
+- 主分類: OPT_IN_ONLY
+- 信頼度: High
+- 再検証日: 2026-12-08（公式文書・明示タグ間のソース比較）
+
+### 最初に確認する対応候補
+
+- LAN / local network 宛先を prefix ごとに棚卸しする。
+- IPv4 private address だけでなく、CGNAT、link-local、multicast、broadcast、IPv6 link-local、directly-connected IPv6 prefix、Thread / Matter 系の stub network を確認する。
+- `RESTRICT_LOCAL_NETWORK` を enable した Android 16 25Q2 以降相当 build で、`NEARBY_WIFI_DEVICES` granted / denied / revoked の差を確認する。
+
+### 主な未確認・制約
+
+- 当初調査では、携帯網・VPNの除外、broadcast対応interfaceの判定、Ethernet・Thread固有の経路は十分に確認できていない。IPv6の複数サブネットも当時の公式説明では未確定として記録されている。
+- EPERM/ECONNABORTEDは公式例で、packet dropから個別API例外まで実測していない。IPv6 Thread/multiple subnet最終意味・製品flag/OEM状態とsystem picker連携は別確認。将来target37の実装はAndroid17の別調査で確認する。
+
+全条件は[対象条件と影響](#対象条件と影響)、対応候補と未実施項目は[対応と検証](#対応と検証)を参照する。
+
+## 対象条件と影響
+
+- Android16 LNP opt-inで通信制限を有効にした場合の宛先分類。 365139289 RESTRICT_LOCAL_NETWORKは@Disabled。target35/36どちらもSDK更新だけでは有効化されない。25Q2+明示compat enable+reboot+NEARBY_WIFI_DEVICES未許可時にUID block mapへ追加。
+- Android16のopt-in試験はアプリ自身の通信が対象。NsdManager等のアプリ外プロセス経由の操作は、このopt-in制限の影響を受けないという公式の範囲を維持する。
+
+### OS更新・targetSdkVersion・Compat条件
+
+365139289 RESTRICT_LOCAL_NETWORKは@Disabled。target35/36どちらもSDK更新だけでは有効化されない。25Q2+明示compat enable+reboot+NEARBY_WIFI_DEVICES未許可時にUID block mapへ追加。
+
+主分類は条件を満たす場合の整理であり、全端末での発現を保証しない。権限、端末・モジュール構成、利用API、プロセス状態の条件を上記と合わせて確認する。
+
+## 対応と検証
+
+- LAN / local network 宛先を prefix ごとに棚卸しする。
+- IPv4 private address だけでなく、CGNAT、link-local、multicast、broadcast、IPv6 link-local、directly-connected IPv6 prefix、Thread / Matter 系の stub network を確認する。
+- `RESTRICT_LOCAL_NETWORK` を enable した Android 16 25Q2 以降相当 build で、`NEARBY_WIFI_DEVICES` granted / denied / revoked の差を確認する。
+
+### 検証候補と期待結果
+
+同じアプリビルド、targetSdkVersion、端末の役割、初期状態、操作をそろえて比較する。targetSdkVersionを変更する検証はOS更新の比較と分ける。
+
+- 比較元 `android-15.0.0_r36` の期待挙動: Android15 r36には本保護の365139289とUID別LAN制御の接続がない。既存のIPアドレス・経路や他のLAN機能と、r4で保護の対象を決めるlocal_net_access LPM mapの役割を混同しない。
+- 比較先・旧target（35）の期待挙動: Android16／targetSdkVersion 35でも対象判定にはIPv4 private／link-local／CGNAT、multicast／broadcast、interface-aware prefix等を使う。ただし定義への該当だけでは遮断せず、明示opt-in・権限・UID block mapの条件が必要。DNSへの許可規則もある。
+- 比較先・新target（36）の期待挙動: Android16／targetSdkVersion 36でも35と同じ宛先判定と既定無効条件。IPv6 prefixのmap投入は確認したが、Threadや複数subnetの最終的な全挙動は未確認であり、SDK値だけからローカル通信の合否を断定しない。
+- 条件別確認: 上記の適用条件、例外、Compat/flag状態を記録し、成功・失敗とアプリに届く通知を区別する。
+- 観測結果: 未実施。端末・アプリのビルド結果、テスト成功、出荷flagの既定状態を推定しない。
+
+### 残る未確認
+
+- 当初調査では、携帯網・VPNの除外、broadcast対応interfaceの判定、Ethernet・Thread固有の経路は十分に確認できていない。IPv6の複数サブネットも当時の公式説明では未確定として記録されている。
+- EPERM/ECONNABORTEDは公式例で、packet dropから個別API例外まで実測していない。IPv6 Thread/multiple subnet最終意味・製品flag/OEM状態とsystem picker連携は別確認。将来target37の実装はAndroid17の別調査で確認する。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+- 原文の参照先: [Local Network Definition](https://developer.android.com/about/versions/16/behavior-changes-16#local-network-definition)
+- 検証対象の説明: LANはWi-Fi/Ethernet等のbroadcast可能interface、私有IPv4/CGNAT/link-localとIPv6直結等、multicast/broadcastを含む。
+- 公式ページ更新日: 2026-12-04
+- 確認日: 2026-12-08。現行セクションを読み直した。過去ページの保存版との逐語差分ではなく、既存レポートの主張と現在の説明を比較した。
+
+### 確認したソース文脈
+
+- `platform/packages/modules/Connectivity` / `framework/src/android/net/connectivity/ConnectivityCompatChanges.java` — `RESTRICT_LOCAL_NETWORK|@Disabled|ToDo: Update the target`。訂正:365139289は@Disabled。@EnabledAfter(targetSdkVersion=36)は別Change IDであり本件ではない。
+- `platform/packages/modules/Connectivity` / `service/src/com/android/server/connectivity/PermissionMonitor.java` — `shouldEnforceLocalNetRestrictions|setLocalNetworkPermissions|NEARBY_WIFI_DEVICES|RESTRICT_LOCAL_NETWORK`。25Q2+compat enableとNEARBY_WIFI_DEVICESによるUID block mapの追加/削除。
+- `platform/packages/modules/Connectivity` / `bpf/progs/netd.c` — `should_block_local_network_packets|local_net_blocked_uid_map_lookup_elem|local_net_access_map_lookup_elem|if \(is_system_uid|BPFLOADER_MAINLINE_25Q2_VERSION`。UID/宛先/interface/protocol/portでpacket drop。API layerやerrnoを直接決めるコードではない。
+- `platform/packages/modules/Connectivity` / `staticlibs/framework/com/android/net/module/util/NetworkStackConstants.java` — `IPV4_LOCAL_PREFIXES|MULTICAST_AND_BROADCAST_PREFIXES|new IpPrefix`。IPv4 private/link-local/CGNATとmulticast/broadcastの定数。
+- `platform/packages/modules/Connectivity` / `service/src/com/android/server/ConnectivityService.java` — `updateLocalNetworkAddresses|prefixLengthConstant|addLocalDnsesToBpfMap|IPPROTO_TCP, 853`。interface-aware LPM mapとlocal DNS TCP/UDP53/DoT853の許可例外。
+
+### 差分解釈
+
+機能追加だが既定状態の既存説明を訂正。r36には365139289定義がなくr4へ@Disabledとして追加される。@EnabledAfter(36)はNETWORK_BLOCKED_WITHOUT_INTERNET_PERMISSION=333340911のannotationを誤帰属していた。
+
+比較元で確認した挙動: Android15 r36には本保護の365139289とUID別LAN制御の接続がない。既存のIPアドレス・経路や他のLAN機能と、r4で保護の対象を決めるlocal_net_access LPM mapの役割を混同しない。
+
+### 事実
+
+公式説明、上記のファイル・symbol、明示タグ比較を確認した。適用条件は「365139289 RESTRICT_LOCAL_NETWORKは@Disabled。target35/36どちらもSDK更新だけでは有効化されない。25Q2+明示compat enable+reboot+NEARBY_WIFI_DEVICES未許可時にUID block mapへ追加。」であり、分類 `OPT_IN_ONLY` の根拠として用いる。
+
+### 観察
+
+ソース取得・比較の結果を、project別の解決済みコミットとコマンドに対応付けた。ソース上の条件分岐の観察であり、実機上のObservedではない。
+
+### 仮説
+
+当初調査では、携帯網・VPNの除外、broadcast対応interfaceの判定、Ethernet・Thread固有の経路は十分に確認できていない。IPv6の複数サブネットも当時の公式説明では未確定として記録されている。 ソースだけでは確定できない製品挙動は、端末条件を記録した追加検証で確認する。
+
+### 調査上の結論
+
+Android 16のローカルネットワーク保護は明示的にcompatを有効化する検証段階であり、OS更新やtargetSdkVersion 36への変更だけでは適用されない。AOSP r4のRESTRICT_LOCAL_NETWORK=365139289は@Disabledで、既存の@EnabledAfter(targetSdkVersion = 36)という説明を訂正する。 信頼度はHigh。最終優先度、重大度、リリース可否は所有者の判断を待つ。
+
+## 調査情報と参照
+
+- 調査日: 2026-12-08（技術的再検証）。当初の調査日・過去の根拠は末尾の履歴に保持した。
+- 調査対象: Android 15 → Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 要約: [ローカルネットワーク権限 - ローカルネットワークの定義の要約](../../../summaries/target/privacy/local-network-permission-local-network-definition-summary.md)
+- 詳細な再検証記録: [全件台帳](../../../analysis/REVALIDATION_2026-12-08.md)、[コマンド・出力指紋](../../../analysis/REVALIDATION_2026-12-08.json)
+
+### AOSP証拠ワークスペース
+
+ローカル作業ツリーを証拠には使用せず、以下の明示タグを使用した。パスが移管された場合はprojectをまたいだ比較を分けて記録する。
+
+#### `platform/packages/modules/Connectivity`
+
+- 公式リモートURL: https://android.googlesource.com/platform/packages/modules/Connectivity
+- チェックアウト先: `tmp/aosp-checkouts/Connectivity`
+- 比較元タグ・解決済みコミット: `android-15.0.0_r36` → `64cd443febd3ee0fd5c90b47089d82b96850c1e9`
+- 比較先タグ・解決済みコミット: `android-16.0.0_r4` → `f930245ec39a510f37a9a7dfaded96d287491a61`
+- 作業ツリーの変更リスク: 確認時clean。タグを明示し、作業ツリー差分を証拠に混ぜていない。
+- 比較コマンド:
+
+```sh
+git -C tmp/aosp-checkouts/Connectivity diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- framework/src/android/net/connectivity/ConnectivityCompatChanges.java
+git -C tmp/aosp-checkouts/Connectivity diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- service/src/com/android/server/connectivity/PermissionMonitor.java
+git -C tmp/aosp-checkouts/Connectivity diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- bpf/progs/netd.c
+git -C tmp/aosp-checkouts/Connectivity diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- staticlibs/framework/com/android/net/module/util/NetworkStackConstants.java
+git -C tmp/aosp-checkouts/Connectivity diff --no-ext-diff --unified=4 android-15.0.0_r36 android-16.0.0_r4 -- service/src/com/android/server/ConnectivityService.java
+```
+
+## 所有者の判断
+
+- 最終優先度: 未判断
+- Final severity: 未判断
+- リリース可否: 未判断
+- 顧客説明の優先度: 未判断
+- Decision: 未判断
+
+## 更新・再検証履歴
+
+### 再検証記録（2026-12-08）
+
+- 公式セクション、比較元・先のソース文脈、targetSdk/Compat/flag条件を再確認した。単なる日付・タグの置換ではない。
+- 分類: `OPT_IN_ONLY` → `OPT_IN_ONLY`。信頼度: High → High。
+- 今回の差分解釈: 機能追加だが既定状態の既存説明を訂正。r36には365139289定義がなくr4へ@Disabledとして追加される。@EnabledAfter(36)はNETWORK_BLOCKED_WITHOUT_INTERNET_PERMISSION=333340911のannotationを誤帰属していた。
+- 実機観測と対象アプリのビルドは未実施。所有者の判断は更新していない。
+- 過去の記録は以下に保持する。過去のタグ・条件・未確認は、その調査日時点の記録であり、現在の結論は冒頭から上記の再検証を参照する。
+
+<details>
+<summary>前回までの調査記録（技術的再検証前の本文）</summary>
+
+### 結論と対応
+
 - Local Network Definition のうち、IPv4 listed ranges、IPv4/IPv6 multicast、IPv4 broadcast は AOSP r4 の定数・BPF map population・unit test により確認できた。
 - IPv6 は `LinkAddress` の prefix length を使う実装であり、link-local / directly-connected route / stub network という公式説明と概ね整合する。ただし Thread 固有・multiple-subnets の final semantics は未確定。
 - Local network 判定は address-prefix だけでなく interface index と protocol / remote port を含む BPF longest-prefix match で扱われる。
@@ -15,7 +160,7 @@
 - 主分類: `OPT_IN_ONLY`
 - 信頼度: High
 
-### 最初に確認する対応候補
+#### 最初に確認する対応候補
 
 - LAN / local network 宛先を prefix ごとに棚卸しする。
 
@@ -24,15 +169,15 @@
 - `RESTRICT_LOCAL_NETWORK` を enable した Android 16 25Q2 以降相当 build で、`NEARBY_WIFI_DEVICES` granted / denied / revoked の差を確認する。
 
 適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
-### 主な未確認・制約
+#### 主な未確認・制約
 
 - 当初調査では、携帯網・VPNの除外、broadcast対応interfaceの判定、Ethernet・Thread固有の経路は十分に確認できていない。IPv6の複数サブネットも当時の公式説明では未確定として記録されている。
 
-## 対象条件と影響
+### 対象条件と影響
 
 <a id="expected-behavior-matrix"></a>
 
-### 期待挙動の比較
+#### 期待挙動の比較
 
 | 条件 | 期待挙動 |
 |---|---|
@@ -74,7 +219,7 @@
 
 <a id="customer-impact"></a>
 
-### 顧客への影響
+#### 顧客への影響
 
 この項目の主な価値は、アプリがアクセスしている宛先が将来の Local Network Permission 対象になるかを棚卸しするための definition を明確にすることにある。Android 16 へ OS アップデートしただけ、または targetSdkVersion 36 にしただけで current stage の制限が default 適用されるとは説明しない。
 
@@ -87,7 +232,7 @@
 
 <a id="affected-apps"></a>
 
-### 影響を受けるアプリ
+#### 影響を受けるアプリ
 
 - LAN device discovery を行うアプリ
 - mDNS / SSDP を使うアプリ
@@ -107,7 +252,7 @@
 
 <a id="non-affected-or-lower-risk-cases"></a>
 
-### 影響がない、またはリスクが低いケース
+#### 影響がない、またはリスクが低いケース
 
 - Public Internet destination のみへ接続するアプリ。
 - Cellular / VPN のみを使い、公式 definition 上の local network に接続しないアプリ。ただし今回の AOSP evidence では WWAN / VPN exclusion path は未確証なので、実機確認は必要。
@@ -116,11 +261,11 @@
 - Current opt-in phase で `RESTRICT_LOCAL_NETWORK` を enable していないアプリ。
 - Current opt-in phase で `RESTRICT_LOCAL_NETWORK` enabled でも `NEARBY_WIFI_DEVICES` が granted のアプリ。
 
-## 対応と検証
+### 対応と検証
 
 <a id="recommended-action-candidates"></a>
 
-### 対応候補
+#### 対応候補
 
 - LAN / local network 宛先を prefix ごとに棚卸しする。
 - IPv4 private address だけでなく、CGNAT、link-local、multicast、broadcast、IPv6 link-local、directly-connected IPv6 prefix、Thread / Matter 系の stub network を確認する。
@@ -132,7 +277,7 @@
 
 <a id="test-focus"></a>
 
-### 検証観点
+#### 検証観点
 
 - Android 15 端末上の targetSdkVersion 35
 - Android 16 端末上の targetSdkVersion 35
@@ -168,7 +313,7 @@
 
 <a id="missing-evidence--residual-risk"></a>
 
-### 不足している根拠と残るリスク
+#### 不足している根拠と残るリスク
 
 - Broadcast-capable interface 判定の explicit code path は今回確認できていない。
 - Cellular WWAN / VPN exclusion の explicit enforcement path は今回確認できていない。
@@ -178,11 +323,11 @@
 - Output Switcher exception の UI / routing flow 全体は今回の Local Network Definition 調査では深掘りしていない。
 - Future `ACCESS_LOCAL_NETWORK` permission の default UX / targetSdkVersion gate / release timing は未確定。
 
-## 調査の根拠
+### 調査の根拠
 
 <a id="official-documentation-review"></a>
 
-### 公式ドキュメント確認
+#### 公式ドキュメント確認
 
 2026-07-03 に公式ドキュメントの `#local-network-definition` 周辺を再確認した。対象ページは `Last updated 2026-07-01 UTC` と表示されていた。
 
@@ -202,7 +347,7 @@
 
 <a id="aosp-evidence-scope"></a>
 
-### AOSP証拠の範囲
+#### AOSP証拠の範囲
 
 Primary evidence:
 
@@ -227,7 +372,7 @@ Compat official page:
 
 <a id="original-statements-verification"></a>
 
-### 公式記述の検証
+#### 公式記述の検証
 
 | Original statement | 検証 |
 |---|---|
@@ -241,9 +386,9 @@ Compat official page:
 
 <a id="facts"></a>
 
-### 事実
+#### 事実
 
-#### Current opt-in gate は targetSdkVersion 36 default ではない
+##### Current opt-in gate は targetSdkVersion 36 default ではない
 
 Reviewed source:
 
@@ -268,7 +413,7 @@ Source context:
 - Diff kind: added behavior / changed gate / current opt-in.
 - Applicability support: targetSdkVersion 36 だけでは current default enforcement にならない。
 
-#### Current opt-in restore access は `NEARBY_WIFI_DEVICES` grant に依存する
+##### Current opt-in restore access は `NEARBY_WIFI_DEVICES` grant に依存する
 
 Reviewed source:
 
@@ -285,7 +430,7 @@ Reviewed source:
 - Android 16 current opt-in phase では future new permission ではなく `NEARBY_WIFI_DEVICES` が access restore に使われる。
 - `NEARBY_WIFI_DEVICES` denied / missing の状態で `RESTRICT_LOCAL_NETWORK` を enable すると、local network と定義された宛先への app UID traffic が fail し得る。
 
-#### Local network IPv4 prefix は AOSP 定数で明示されている
+##### Local network IPv4 prefix は AOSP 定数で明示されている
 
 Reviewed source:
 
@@ -307,7 +452,7 @@ Reviewed source:
 - 比較元: Android 15 r36 では同名定数を確認できない。
 - Behavior Change relation: 公式の IPv4 range list と一致する。
 
-#### Multicast / broadcast prefix は AOSP 定数と test で確認できる
+##### Multicast / broadcast prefix は AOSP 定数と test で確認できる
 
 Reviewed source:
 
@@ -327,7 +472,7 @@ Reviewed source:
 - 公式の multicast / IPv4 broadcast statement は AOSP evidence で高く裏付けられる。
 - Prefix は interface name / ifindex と組み合わせて BPF LPM trie に入る。
 
-#### IPv6 は prefix length が 0 でない LinkAddress を local prefix として扱う
+##### IPv6 は prefix length が 0 でない LinkAddress を local prefix として扱う
 
 Reviewed source:
 
@@ -343,7 +488,7 @@ Reviewed source:
 - Thread stub networks は `LinkProperties.getStackedLinks()` と `TRANSPORT_THREAD` の存在から関連が推定できるが、Thread 固有の判定条件は未確証。
 - Multiple-subnets は公式文書上も TBD であり、final behavior としては未確定。
 
-#### Local network rule は interface index と remote endpoint による longest-prefix match で評価される
+##### Local network rule は interface index と remote endpoint による longest-prefix match で評価される
 
 Reviewed source:
 
@@ -368,7 +513,7 @@ IPv4 は IPv4-mapped IPv6 として保存される。`ConnectivityService.addLoc
 - Local network definition は単純な app-level string / API 判定ではなく、interface index、remote IP prefix、protocol、port の LPM rule として実装されている。
 - 「どのアドレスが local network と判定されるか」と「permission denial 時に packet が drop されるか」は、この BPF map population と UID block map の組み合わせで決まる。
 
-#### DNS local server exception は local network definition より具体的な allow rule として入る
+##### DNS local server exception は local network definition より具体的な allow rule として入る
 
 Reviewed source:
 
@@ -386,7 +531,7 @@ Reviewed source:
 - AOSP r4 では TCP 853 も allow されている。
 - DNS exception は local network ではないと再分類するのではなく、local network prefix 内の特定 protocol / port を allow rule で上書きする実装と解釈できる。
 
-#### `ACCESS_LOCAL_NETWORK` は future permission infrastructure として存在するが current default enforcement は未確定
+##### `ACCESS_LOCAL_NETWORK` は future permission infrastructure として存在するが current default enforcement は未確定
 
 Reviewed source:
 
@@ -404,7 +549,7 @@ Android 16 r4 API surface には `android.permission.ACCESS_LOCAL_NETWORK` が `
 
 <a id="observations"></a>
 
-### 観察
+#### 観察
 
 - 公式文書の IPv4 prefix list と AOSP `IPV4_LOCAL_PREFIXES` は一致する。
 - 公式文書の multicast / broadcast list と AOSP `MULTICAST_AND_BROADCAST_PREFIXES` は一致する。
@@ -415,7 +560,7 @@ Android 16 r4 API surface には `android.permission.ACCESS_LOCAL_NETWORK` が `
 
 <a id="hypotheses"></a>
 
-### 仮説
+#### 仮説
 
 - Wi-Fi / Ethernet は `LinkProperties` と broadcast-capable interface として local prefix map population の主対象になる可能性が高い。
 - Cellular WWAN / VPN は ConnectivityService の network selection / interface population / NetworkCapabilities 側で local network address registration 対象から外される可能性があるが、今回の証拠だけでは explicit gate としては未確証。
@@ -425,7 +570,7 @@ Android 16 r4 API surface には `android.permission.ACCESS_LOCAL_NETWORK` が `
 
 <a id="applicability-gate-evidence"></a>
 
-### 適用ゲートの根拠
+#### 適用ゲートの根拠
 
 | Gate | 根拠 | 結論 |
 |---|---|---|
@@ -438,11 +583,11 @@ Android 16 r4 API surface には `android.permission.ACCESS_LOCAL_NETWORK` が `
 
 <a id="facts--observations--hypotheses--conclusions"></a>
 
-### 事実・観察・仮説・調査上の結論
+#### 事実・観察・仮説・調査上の結論
 
 <a id="facts-1"></a>
 
-#### 事実
+##### 事実
 
 - 公式文書は current stage を opt-in feature と説明している。
 - AOSP Android 16 r4 には `RESTRICT_LOCAL_NETWORK = 365139289L` が追加されている。
@@ -454,7 +599,7 @@ Android 16 r4 API surface には `android.permission.ACCESS_LOCAL_NETWORK` が `
 
 <a id="observations-1"></a>
 
-#### 観察
+##### 観察
 
 - Local network definition は address-prefix と interface index を組み合わせた BPF LPM rule として実装される。
 - Current opt-in impact は `RESTRICT_LOCAL_NETWORK` enabled、25Q2 相当 build、permission denied / missing、app UID traffic の組み合わせで発生する。
@@ -463,7 +608,7 @@ Android 16 r4 API surface には `android.permission.ACCESS_LOCAL_NETWORK` が `
 
 <a id="hypotheses-1"></a>
 
-#### 仮説
+##### 仮説
 
 - Future enforcement では `ACCESS_LOCAL_NETWORK` が current opt-in の `NEARBY_WIFI_DEVICES` を置き換える。
 - Cellular / VPN exclusion は ConnectivityService より前後の network eligibility / interface registration path で担保される可能性がある。
@@ -471,16 +616,16 @@ Android 16 r4 API surface には `android.permission.ACCESS_LOCAL_NETWORK` が `
 
 <a id="conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - IPv4 range、multicast、broadcast の definition は AOSP evidence で確認済み。
 - IPv6 definition は AOSP の broad IPv6 prefix handling と整合するが、Thread 固有・multiple-subnets は追加確認が必要。
 - Android 16 OS update と targetSdkVersion 36 化だけを Local Network Permission current impact として説明してはいけない。
 - 顧客説明では、local network に分類される address / interface と、実際に access failure が起きる opt-in / permission 条件を分ける。
 
-## 調査情報と参照
+### 調査情報と参照
 
-### 調査メタデータ
+#### 調査メタデータ
 
 - Androidバージョン: Android 16
 - Version directory: `android16`
@@ -499,7 +644,7 @@ Android 16 r4 API surface には `android.permission.ACCESS_LOCAL_NETWORK` が `
 
 Classification note: Local Network DefinitionはAndroid 16 targeting appsページにあるが、Local Network Permission全体はcurrent stageでopt-in featureと説明されている。AOSP `android-16.0.0_r4`の`RESTRICT_LOCAL_NETWORK`は`@EnabledAfter(targetSdkVersion = 36)`であり、targetSdkVersion 36ではdefault-enabledではない。現時点で実際に影響が発生するかどうかは`RESTRICT_LOCAL_NETWORK` force-enableとpermission stateに依存するため、`OPT_IN_ONLY`をprimary labelとし、current opt-in / future enforcement / local network definition / address-prefix classificationを追加条件として記録する。
 
-## 所有者の判断
+### 所有者の判断
 
 <a id="human-decision-placeholder"></a>
 
@@ -510,19 +655,19 @@ Classification note: Local Network DefinitionはAndroid 16 targeting appsペー�
 - 顧客説明の優先度: 未判断
 - Decision: 未判断
 
-## 更新・再検証履歴
+### 更新・再検証履歴
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 <a id="調査日investigation-date"></a>
 
-#### 調査日
+##### 調査日
 
 - 2026-08-22
 
 <a id="公式ドキュメント再確認original-documentation-recheck"></a>
 
-#### 公式ドキュメント再確認
+##### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
@@ -531,10 +676,10 @@ Classification note: Local Network DefinitionはAndroid 16 targeting appsペー�
 
 <a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-#### AOSP 証拠ワークスペース
+##### AOSP 証拠ワークスペース
 
 
-##### `platform/frameworks/base`
+###### `platform/frameworks/base`
 
 - AOSPプロジェクト: `platform/frameworks/base`
 - 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
@@ -546,7 +691,7 @@ Classification note: Local Network DefinitionはAndroid 16 targeting appsペー�
 - 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
 
 
-##### `platform/packages/modules/Connectivity`
+###### `platform/packages/modules/Connectivity`
 
 - AOSPプロジェクト: `platform/packages/modules/Connectivity`
 - 公式リモートURL: `https://android.googlesource.com/platform/packages/modules/Connectivity`
@@ -560,7 +705,7 @@ Classification note: Local Network DefinitionはAndroid 16 targeting appsペー�
 
 <a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
 
-#### ソース文脈・差分解釈の再確認
+##### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
@@ -569,7 +714,7 @@ Classification note: Local Network DefinitionはAndroid 16 targeting appsペー�
 
 <a id="事実facts"></a>
 
-#### 事実
+##### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
@@ -577,36 +722,36 @@ Classification note: Local Network DefinitionはAndroid 16 targeting appsペー�
 
 <a id="観察observations"></a>
 
-#### 観察
+##### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
 <a id="仮説hypotheses"></a>
 
-#### 仮説
+##### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
 <a id="結論conclusions"></a>
 
-#### 調査上の結論
+##### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
 <a id="human-decision"></a>
 
-#### 所有者の判断
+##### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
 
-## 要約の補足記録
+### 要約の補足記録
 
 [関連要約](../../../summaries/target/privacy/local-network-permission-local-network-definition-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
 
-### 対象
+#### 対象
 
 - Androidバージョン: Android 16
 - 比較元タグ: `android-15.0.0_r36`
@@ -620,7 +765,7 @@ Classification note: Local Network DefinitionはAndroid 16 targeting appsペー�
 
 <a id="facts-2"></a>
 
-### 事実
+#### 事実
 
 - `IPV4_LOCAL_PREFIXES` は `169.254.0.0/16`、`100.64.0.0/10`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`。
 - `MULTICAST_AND_BROADCAST_PREFIXES` は `224.0.0.0/4`、`ff00::/8`、`255.255.255.255/32`。
@@ -631,7 +776,7 @@ Classification note: Local Network DefinitionはAndroid 16 targeting appsペー�
 
 <a id="observations-2"></a>
 
-### 観察
+#### 観察
 
 - Local network definition は address-prefix だけでなく interface にも依存する。
 - Current impact は `RESTRICT_LOCAL_NETWORK` enabled、25Q2 相当 build、reboot、permission denied / missing、app UID local traffic の組み合わせで発生する。
@@ -640,13 +785,13 @@ Classification note: Local Network DefinitionはAndroid 16 targeting appsペー�
 
 <a id="hypotheses-2"></a>
 
-### 仮説
+#### 仮説
 
 - Future enforcement では `ACCESS_LOCAL_NETWORK` が `NEARBY_WIFI_DEVICES` を置き換える可能性が高い。
 - Cellular / VPN exclusion は network eligibility / interface registration path で担保される可能性がある。
 - Thread / Matter 系 network は stacked link / IPv6 prefix path で local network として扱われる可能性が高い。
 
-### 期待挙動
+#### 期待挙動
 
 | 条件 | 期待挙動 |
 |---|---|
@@ -664,7 +809,7 @@ Classification note: Local Network DefinitionはAndroid 16 targeting appsペー�
 
 <a id="test-focus-1"></a>
 
-### 検証観点
+#### 検証観点
 
 - Android 16 / targetSdkVersion 35 vs 36
 - 25Q2 Beta 3 以降相当 build
@@ -678,9 +823,11 @@ Classification note: Local Network DefinitionはAndroid 16 targeting appsペー�
 - mDNS / SSDP / NsdManager / WebView / native socket / managed socket
 - local network address 判定と socket error の対応
 
-### 再検証記録（2026-08-22）
+#### 再検証記録（2026-08-22）
 
 - Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
 - 対応する[主レポート](local-network-permission-local-network-definition.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
 - 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
 - 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+</details>

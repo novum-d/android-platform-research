@@ -1,58 +1,40 @@
-<a id="local-network-permission---developer-guidance-opt-in-summary"></a>
-
-<a id="ローカルネットワーク権限---developer-guidance-opt-in-summary"></a>
-
-# ローカルネットワーク権限 - 明示的有効化の開発者向け手順 - 1ページ要約
+# ローカルネットワーク権限 - 明示的有効化の開発者向け手順：要約
 
 ## 結論
 
-Developer Guidance (Opt-in) は、Android 16 current stage で Local Network Permission の将来 enforcement に備えるための testing workflow である。Android 16 / targetSdkVersion 36 だけで local network restriction が default で有効になるわけではない。
+Android 16のローカルネットワーク保護は明示的にcompatを有効化する検証段階であり、OS更新やtargetSdkVersion 36への変更だけでは適用されない。AOSP r4のRESTRICT_LOCAL_NETWORK=365139289は@Disabledで、既存の@EnabledAfter(targetSdkVersion = 36)という説明を訂正する。
 
-Current testing impact は、25Q2 以降相当 build で app を install し、`adb shell am compat enable RESTRICT_LOCAL_NETWORK <package>` を実行し、reboot した後、`NEARBY_WIFI_DEVICES` が未許可の app が local network traffic を行う場合に発生し得る。Current restore access は `NEARBY_WIFI_DEVICES` grant で行われる。
-
-- 主分類: `OPT_IN_ONLY`
+- 主分類: OPT_IN_ONLY
 - 信頼度: High
 
 ## 必要な対応
 
-- 公式手順どおり、app install、compat flag enable、reboot の順で testing する。
+- 公式手順どおり、25Q2 Beta 3 以降相当 build、app install、compat flag enable、reboot の順で testing する。
 - `NEARBY_WIFI_DEVICES` declared / granted / denied / revoked の差を確認する。
-- Compat flag disable 後の挙動は reboot / app reinstall / permission change と組み合わせて確認する。
-- LAN dependency を mDNS / SSDP / NSD / `.local` / LAN IP / UDP multicast / broadcast / TCP server / WebView LAN access で棚卸しする。
-- Future `ACCESS_LOCAL_NETWORK` または new Nearby devices permission の denied / revoked UX に備える。
+- Compat flag disable 後の挙動は、必要に応じて reboot / app reinstall / permission change と組み合わせて確認する。
 
 ## 対象条件
 
-<a id="applicability-classification"></a>
+- Android16 LNPの明示opt-inテスト段階。 365139289 RESTRICT_LOCAL_NETWORKは@Disabled。target35/36どちらもSDK更新だけでは有効化されない。25Q2+明示compat enable+reboot+NEARBY_WIFI_DEVICES未許可時にUID block mapへ追加。
+- Android16のopt-in試験はアプリ自身の通信が対象。NsdManager等のアプリ外プロセス経由の操作は、このopt-in制限の影響を受けないという公式の範囲を維持する。
 
-### 適用条件分類
-
-- 主分類: `OPT_IN_ONLY`
-- 信頼度: High
-
-理由:
-
-- 公式文書は current opt-in testing 手順を説明している。
-- Android 16 r4 AOSP の `RESTRICT_LOCAL_NETWORK` は Change ID `365139289L`。
-- `RESTRICT_LOCAL_NETWORK` は `@EnabledAfter(targetSdkVersion = 36)` で、targetSdkVersion 36 では default-enabled ではない。
-- Future enforcement の `ACCESS_LOCAL_NETWORK` infrastructure はあるが、final release / permission UX / target gate は未確定。
+365139289 RESTRICT_LOCAL_NETWORKは@Disabled。target35/36どちらもSDK更新だけでは有効化されない。25Q2+明示compat enable+reboot+NEARBY_WIFI_DEVICES未許可時にUID block mapへ追加。
 
 ## 検証と未確認
 
 - 当初調査では、互換性フラグを無効化した後の遮断マップ更新の即時性は実機確認事項としている。将来の権限・NsdManager・Output Switcherの経路は、当時の計画と未確認事項であり、後続版の結果と混ぜない。
+- EPERM/ECONNABORTEDは公式例で、packet dropから個別API例外まで実測していない。IPv6 Thread/multiple subnet最終意味・製品flag/OEM状態とsystem picker連携は別確認。将来target37の実装はAndroid17の別調査で確認する。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/privacy/local-network-permission-developer-guidance-opt-in.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/privacy/local-network-permission-developer-guidance-opt-in.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/privacy/local-network-permission-developer-guidance-opt-in.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/privacy/local-network-permission-developer-guidance-opt-in.md#要約の補足記録)を参照する。
+- 公式説明: [Developer Guidance (Opt-in)](https://developer.android.com/about/versions/16/behavior-changes-16#developer-guidance-opt-in)
+- 主レポート: [ローカルネットワーク権限 - 明示的有効化の開発者向け手順](../../../behavior-changes/target/privacy/local-network-permission-developer-guidance-opt-in.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="human-decision-placeholder"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-- 所有者の判断: 未判断
-- 優先度: 未判断
-- 深刻度: 未判断
-- リリース可否: 未判断
-- 顧客説明の優先度: 未判断
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。機能追加だが既定状態の既存説明を訂正。r36には365139289定義がなくr4へ@Disabledとして追加される。@EnabledAfter(36)はNETWORK_BLOCKED_WITHOUT_INTERNET_PERMISSION=333340911のannotationを誤帰属していた。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

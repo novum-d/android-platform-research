@@ -2,6 +2,10 @@
 
 # Android 16 → 17 UI・入力・端末形態 挙動比較
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。
+
 ## 先に結論
 
 Android 17では、configuration change後のIME、pointer capture中のtouchpad、
@@ -13,7 +17,7 @@ CJKV compositionのaccessibility event、大画面opt-outの4箇所でappの既�
 - [比較一覧](README.md)
 - [Android 17対応例](../implementation-examples/ui-input-and-device-form-factors.md)
 - 比較元: Android 16 / `android-16.0.0_r4`
-- 対象: Android 17 / `android-17.0.0_r1`
+- 対象: Android 17 / `android-17.0.0_r2`
 - 観測結果: rotation、keyboard、touchpad、screen reader、large screenとも未実施
 
 ## 項目別比較

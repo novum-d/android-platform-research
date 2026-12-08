@@ -8,7 +8,7 @@
 - android-16.0.0_r4
 
 比較先:
-- android-17.0.0_r1
+- android-17.0.0_r2
 
 ## 公式ドキュメント参照元
 
@@ -136,7 +136,7 @@ Mainline module または Google Play system update で配信され、Android 17
 - 追加条件と例外を記載している。
 - 顧客向け表現で、OS アップデートによる影響と targetSdkVersion 変更による影響を混同していない。
 
-Android 17 AOSP タグは `android-17.0.0_r1` を利用する。High confidence を付ける場合は、このタグと `android-16.0.0_r4` の明示的な比較に基づくこと。
+Android 17 AOSP タグは `android-17.0.0_r2` を利用する。High confidence を付ける場合は、このタグと `android-16.0.0_r4` の明示的な比較に基づくこと。
 
 ## 根拠の記録順
 
@@ -165,4 +165,10 @@ Android 17 AOSP タグは `android-17.0.0_r1` を利用する。High confidence 
 - AOSP 実装が変わっているという理由だけで `OS_UPDATE_ALL_APPS` に分類しない。実装が targetSdkVersion ゲートまたは compat gate の内側にないか確認する。
 - 既存挙動が変わらない限り、新 API 追加だけを Behavior Change として扱わない。
 - opt-out、例外、device form factor、permission 条件を無視しない。
-- 関連AOSP projectの`android-17.0.0_r1`タグ、実装path、または必要なgate evidenceを確認できない状態でHigh confidenceを使わない。
+- 関連AOSP projectの`android-17.0.0_r2`タグ、実装path、または必要なgate evidenceを確認できない状態でHigh confidenceを使わない。
+
+## 将来のtarget条件を伴う準備項目
+
+Android 17に検出・移行準備の説明があり、ソースの既定gateがtargetSdkVersion 38以上を指す場合は、`TARGET_SDK_37_CONDITIONAL`へ含めない。この体系に将来の準備項目専用のラベルがないため、暫定的に`UNKNOWN_NEEDS_MORE_EVIDENCE`とし、何が既知かを必ず説明する。
+
+2026-12-08再検証の暗黙URI付与と`usesCleartextTraffic`廃止計画が該当する。`@EnabledAfter(CINNAMON_BUN)`はtarget > 37を意味し、Android 17 r2にも制限分岐がある。OS 18だけで動くという条件ではない。既知のgate・flag・適用経路と、将来の出荷仕様や未実施検証を区別する。

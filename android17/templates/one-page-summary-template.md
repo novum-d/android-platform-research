@@ -33,7 +33,7 @@
 - 主レポート: `<report-path>`を実際の詳細調査へのリンクへ置換する。
 - 主要な根拠: [公式statement / AOSP gateなど、結論を支える根拠へのリンク]
 - 比較元: android-16.0.0_r4
-- 比較先: android-17.0.0_r1
+- 比較先: android-17.0.0_r2
 - 技術調査日 / 再検証日: [原本の値。書式更新日と分ける]
 - 判断状態: Pending Human Decision
 

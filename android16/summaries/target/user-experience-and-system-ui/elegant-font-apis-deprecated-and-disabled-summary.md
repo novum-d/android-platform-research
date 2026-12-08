@@ -1,74 +1,39 @@
-<a id="elegant-font-apis-deprecated-and-disabled---1ページ要約one-page-summary"></a>
-
-<a id="elegant-font-api-deprecated-and-disabled---1ページ要約"></a>
-
-# Elegant font APIの非推奨化と無効化 - 1ページ要約
+# Elegant font APIの非推奨化と無効化 - 調査レポート：要約
 
 ## 結論
 
-Android 16 target のアプリでは、`elegantTextHeight=false` による compact font / compact metrics への opt-out が無視される。
-影響は targetSdkVersion 36 化と、該当 API / attribute または対象言語 UI への依存が重なった場合に発生する。
+target36でelegantTextHeight属性は無視され、制御対象UI fontは廃止される。 主要gate/false override抑止はr36にも同じで、r4での新規追加とは断定しない。API非推奨とcompact font metricsへ戻せなくなる条件を分ける。
 
-- 主分類: `TARGET_SDK_36_CONDITIONAL`
+- 主分類: TARGET_SDK_36_CONDITIONAL
 - 信頼度: Medium
 
 ## 必要な対応
 
-- 必須対応: false override に依存する箇所があり、targetSdkVersion 36 へ上げる場合は layout 調整が必要。
-- 対応候補: 対象言語で visual regression を実施し、固定高さ container / padding / line spacing を見直す。
-- 不要: `elegantTextHeight` を使っておらず、対象言語の表示にも厳密な寸法依存がない場合。
+- `android:elegantTextHeight="false"`、`setElegantTextHeight(false)`、`Paint#setElegantTextHeight(false)` の利用箇所を棚卸しする。
+- false 指定を layout 調整目的で使っている場合、固定高さ container、line spacing、padding、baseline alignment を見直す。
+- Arabic、Lao、Myanmar、Tamil、Gujarati、Kannada、Malayalam、Odia、Telugu、Thai で visual regression を実施する。
 
 ## 対象条件
 
-<a id="適用条件applicability"></a>
+- Android16上/target36以上、対象言語のTextView等で属性使用。 349519475は@EnabledSince(36)、deprecateElegantTextHeightApi flag有効かつfalse指定時にreturn。279646685はtarget35で既定metrics変更を制御する別gate。
 
-### 適用条件
-
-- 主分類: `TARGET_SDK_36_CONDITIONAL`
-- OS アップデート / 全アプリ（OS update / all apps）: No。Android 16 へ OS アップデートしただけで targetSdkVersion 35 以下の false override が無効化される根拠は確認していない。
-- targetSdkVersion 36 以上: Yes。`DEPRECATE_UI_FONT_ENFORCE` が targetSdkVersion 36 以上で default enabled。
-- その他の必須条件（Other required conditions）: `elegantTextHeight=false`、`TextView#setElegantTextHeight(false)`、`Paint#setElegantTextHeight(false)` の利用、または対象言語の行高・クリッピング・固定高さ UI への依存。
-- Compat Change ID: `DEPRECATE_UI_FONT` / 279646685、`DEPRECATE_UI_FONT_ENFORCE` / 349519475
-- Compat既定状態: 279646685 は targetSdkVersion 35 以上、349519475 は targetSdkVersion 36 以上で default enabled。
-
-<a id="顧客影響customer-impact"></a>
-
-### 顧客影響
-
-- 要確認
-
-理由:
-- 未指定アプリは targetSdkVersion 35 以降で既に default true のため、差分は限定的。
-- false override に依存する UI では、Arabic、Lao、Myanmar、Tamil、Gujarati、Kannada、Malayalam、Odia、Telugu、Thai の表示で行高・baseline・クリッピングが変わる可能性がある。
-
-<a id="影響対象who-is-affected"></a>
-
-### 影響対象
-
-- `android:elegantTextHeight="false"` を指定している TextView / TextAppearance。
-- `TextView#setElegantTextHeight(false)` または `Paint#setElegantTextHeight(false)` を呼ぶコード。
-- 対象言語の文字表示で固定高さ、baseline、line spacing、複数行 clipping を厳密に調整している UI。
-- Compose-only UI は直接影響が小さいが、platform font metrics 依存がある箇所は確認対象。
+349519475は@EnabledSince(36)、deprecateElegantTextHeightApi flag有効かつfalse指定時にreturn。279646685はtarget35で既定metrics変更を制御する別gate。
 
 ## 検証と未確認
 
 - Android 15にも同じ主要ゲートがあるため、targetSdkVersion 36アプリの実行可否と既定適用は端末・SDK条件の追加確認が必要である。Composeのみの画面を含む実表示の差は、原調査のplatform根拠だけで確定しない。
+- Android15/target36製品実行・font/module/flagとCompose実表示は未検証。全字体が常時置換される保証ではない。
+- 今回の再検証では実機・ビルド・unit testを実行していない。提示した挙動は公式/AOSPからのExpectedでありObservedではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled.md#要約の補足記録)を参照する。
+- 公式説明: [Elegant font APIs deprecated and disabled](https://developer.android.com/about/versions/16/behavior-changes-16#elegant-text-height)
+- 主レポート: [Elegant font APIの非推奨化と無効化 - 調査レポート](../../../behavior-changes/target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄human-decision"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 未判断
-
-判断（Decision）:
-- 未判断
-
-所有者のメモ:
-- 最終優先度、severity、release readiness、顧客 communication priority は repository owner が判断する。
+`android-15.0.0_r36` → `android-16.0.0_r4` を比較した。主要gate/false override抑止はr36にも同じで、r4での新規追加とは断定しない。API非推奨とcompact font metricsへ戻せなくなる条件を分ける。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。

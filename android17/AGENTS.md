@@ -11,9 +11,9 @@ From:
 - android-16.0.0_r4
 
 To:
-- android-17.0.0_r1
+- android-17.0.0_r2
 
-Android 17 AOSP evidence must use explicit tag comparisons against `android-17.0.0_r1`.
+Android 17 AOSP evidence must use explicit tag comparisons against `android-17.0.0_r2`.
 
 Machine-readable scope source:
 

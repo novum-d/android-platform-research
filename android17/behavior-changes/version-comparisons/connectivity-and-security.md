@@ -2,6 +2,10 @@
 
 # Android 16 → 17 接続とセキュリティ 挙動比較
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。
+
 ## 先に結論
 
 Android 16のBluetooth bond lossは「local bondを保持してuser-driven recovery」だったが、
@@ -15,7 +19,7 @@ Android 17で直ちに削除されるruntime behaviorとして扱わない。
 - [比較一覧](README.md)
 - [Android 17対応例](../implementation-examples/connectivity-and-security.md)
 - 比較元: Android 16 / `android-16.0.0_r4`
-- 対象: Android 17 / `android-17.0.0_r1`
+- 対象: Android 17 / `android-17.0.0_r2`
 - 観測結果: peripheral、profile、TLS endpoint、work profile、Contacts Providerとも未実施
 
 ## 項目別比較
@@ -55,8 +59,8 @@ app独自の即時`removeBond()` / pairing UIがsystem recoveryと競合しな�
 
 | 観点 | Android 16 / target36 | Android 17 / target37 |
 | --- | --- | --- |
-| System behavior | RFCOMM close / dropをread exceptionとして扱うlegacy path | Java `InputStream` semanticsに合わせEOF `-1` |
-| App signal | `IOException`中心 | `read() == -1` |
+| System behavior | RFCOMM close / dropをread exceptionとして扱うlegacy path | 開いたsocketの最初のEOFは`-1`。既にCLOSEDの再readは`IOException` |
+| App signal | `IOException`中心 | 最初のEOFの`read() == -1`、または既にCLOSED等の`IOException` |
 | 対応 | exceptionだけでloop終了する実装を検出 | `-1`を明示的にdisconnectとして処理 |
 
 <a id="usescleartexttraffic-deprecation-plan"></a>
@@ -139,9 +143,9 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 
 | 観点 | Android 16 | Android 17 / target37 |
 | --- | --- | --- |
-| System behavior | CTはNetwork Security Config等でopt-in | platform TLSでCT default enabled |
+| System behavior | CTはNetwork Security Config等でopt-in | target37以上のplatform TLSで既定有効。明示CT設定優先、user/@raw trust-anchorは既定無効 |
 | App signal | opt-inしない接続はCT要件外 | CT非対応certificate chainでTLS failureになり得る |
-| 対応 | production / staging / private PKIをinventory | certificate chain、pinning、NSC、CT log inclusionを検証 |
+| 対応 | production / staging / private PKIをinventory | 実効NSC・anchor種別・明示CT設定を確定後、必要な接続のchain/CTを検証 |
 
 <a id="safer-native-dcl-c"></a>
 
@@ -190,12 +194,12 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 | 項目 | Android 16 / target36 | Android 17 / target36 | Android 17 / target37 |
 | --- | --- | --- | --- |
 | Bluetooth re-pair | user-driven | autonomous repair | target36と同じ |
-| RFCOMM EOF | exception path | legacy | `-1` |
+| RFCOMM EOF | exception path | legacy | first EOF `-1`、既にCLOSEDの再readは`IOException` |
 | Cleartext / URI grant | legacy | guidance / detection | target36と同じ |
 | Keystore limit |新limitなし | 200k | non-system 50k |
 | Cross-profile loopback |到達し得る | default block | target36と同じ |
 | Activity Security | legacy BAL | compatibility | granular hardening |
-| CT | opt-in | opt-in | default enabled |
+| CT | 明示CT・anchor条件 | 明示CT・anchor条件 | 既定有効。ただしuser/@raw anchorの既定無効と明示設定優先を確認 |
 | Native DCL | writable load可能性 | compatibility | readonly必須 |
 | CP2 PII / SQL | legacy | compatibility | restriction / strict validation |
 
@@ -204,7 +208,8 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 | ケース | Trigger | Expected Android 16 | Expected Android 17 | 観測結果 |
 | --- | --- | --- | --- | --- |
 | S1 | peripheral remote bond loss | key-missing後user recovery | autonomous repairを先行 | 未実施 |
-| S2 | RFCOMM peer close | exception中心 | target37で`-1` | 未実施 |
+| S2a | 開いたRFCOMM socketでpeer close | exception中心 | target37の最初のEOFは`-1` | 未実施 |
+| S2b | local close後の再read | `IOException` | `IOException` | 未実施 |
 | S3 | URI intent without grant flags | implicit grant | log / future warning、現状grant | 未実施 |
 | S4 | profile跨ぎloopback |接続し得る | block | 未実施 |
 | S5 | background PendingIntent launch | broad opt-in可能 | target37でvisible条件 | 未実施 |

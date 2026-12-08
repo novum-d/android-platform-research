@@ -92,10 +92,10 @@ android17/
 
 ```text
 比較元: android-16.0.0_r4
-比較先: android-17.0.0_r1
+比較先: android-17.0.0_r2
 ```
 
-Android 17 の公式 Behavior Change 文書と `android-17.0.0_r1` は公開済み。
+Android 17 の公式 Behavior Change 文書と `android-17.0.0_r2` は公開済み。
 AOSP 根拠は両 tag の明示的な比較を使う。
 
 新しい通常 release tag を比較対象に採用する場合は、リリース固有の以下の項目をまとめて更新する。最新タグの確認方法と既存レポートの移行規則はルート `AGENTS.md` の tag freshness rule を正とする。

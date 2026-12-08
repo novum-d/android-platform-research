@@ -2,6 +2,11 @@
 
 # BC-005: ECHの有効化
 
+## 再検証に伴う確認（2026-12-08）
+
+[主レポート全件の再検証記録](../../../analysis/REVALIDATION_2026-12-08.md)と照合し、今回の条件訂正がこの資料へ影響する箇所を確認した。対象アプリの実装監査・ビルド・実機試験は未実施。個別の適用条件・証拠・信頼度はリンク先の主レポートを正とする。 主レポートは`android-16.0.0_r4` → `android-17.0.0_r2`で再検証した。以下に記載した当初のアプリ調査タグ・調査日は保持し、今回はその条件訂正を反映した。
+
+- r2のECH既定モードはENABLED。非対応サーバーへのGREASEと、明示requiredモードを区別する。NSC実装はConscryptへ移管された。
 
 ## 結論と対応
 
@@ -101,7 +106,7 @@ Confidence の根拠:
 ## AOSP 調査
 
 関連ファイル:
-- `NetworkSecurityConfig.java`
+- `platform/external/conscrypt/nsc/src/android/security/net/config/NetworkSecurityConfig.java`（r2）。旧r1のframeworks-base側の記録と区別し、再検証済み主レポートを参照する。
 - `XmlConfigSource.java`
 - `ApplicationConfig.java`
 - `ConfigNetworkSecurityPolicy.java`
@@ -111,12 +116,12 @@ Confidence の根拠:
 
 | ファイル / シンボル | Android 16 の基準挙動（baseline） | Android 17 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
-| `NetworkSecurityConfig.defaultDomainEncryptionMode()` | default ECH gate なし | 条件を満たす場合に opportunistic mode | TLS 接続の domain encryption policy に直接関係する。 |
+| `NetworkSecurityConfig.defaultDomainEncryptionMode()` | default ECH gate なし | 条件を満たす場合にENABLED mode（ECH/GREASE） | TLS 接続の domain encryption policy に直接関係する。 |
 | `XmlConfigSource` / `<domainEncryption>` | 設定なし | domain encryption parser 追加 | app 側で ECH 方針を制御できる。 |
 
 差分解釈:
 - Added behavior: `<domainEncryption>` parser / API surface。
-- Changed default: targetSdkVersion 37 以上で opportunistic mode。
+- Changed default: targetSdkVersion 37 以上でENABLED mode。
 - Changed condition / gate: Change ID `419020719`。
 
 適用ゲート根拠:
@@ -129,7 +134,7 @@ Confidence の根拠:
 ## 事実・観察・仮説・結論
 
 事実:
-- Android 17 / targetSdkVersion 37 で default domain encryption mode が opportunistic になり得る。
+- Android 17 / targetSdkVersion 37 で default domain encryption mode がENABLEDになる条件を確認した。
 
 観察:
 - ECH は privacy improvement であり、一般ユーザー環境では問題になりにくい可能性がある。

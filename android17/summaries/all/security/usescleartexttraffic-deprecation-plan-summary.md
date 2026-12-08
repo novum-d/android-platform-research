@@ -1,65 +1,39 @@
-<a id="usescleartexttraffic-の-deprecation-plan---1ページ要約"></a>
-
-# usesCleartextTrafficの非推奨化計画 - 1ページ要約
+# usesCleartextTrafficの非推奨化計画：要約
 
 ## 結論
 
-Android 17 の文書は、将来 release で `usesCleartextTraffic` element を deprecate する計画を示している。Android 17 AOSP では `usesCleartextTraffic` attribute が `@Deprecated` / flagged API になり、Network Security Config 側に compat ChangeId `415007211` が追加された。
+usesCleartextTrafficは将来releaseの廃止計画であり、Android17/target37で無条件にHTTPを禁止する変更ではない。r2ではtarget38以降のCompat gateを確認し、必要な平文許可をNetwork Security Configurationへ移行する準備として扱う。
 
-実装上は `deprecate_uses_cleartext_traffic2` feature flag と compat change が両方有効な場合、Network Security Config 未指定アプリの manifest `usesCleartextTraffic` は false に上書きされる。`usesCleartextTraffic` だけに依存せず、Network Security Configuration へ移行する必要がある。
-
-- 主分類: TARGET_SDK_37_CONDITIONAL
+- 主分類: UNKNOWN_NEEDS_MORE_EVIDENCE
 - 信頼度: Medium
 
 ## 必要な対応
 
-- 必須対応: `usesCleartextTraffic` と HTTP endpoint を棚卸しし、`minSdkVersion` を確認する。
-- 対応候補: Network Security Configuration を導入し、必要 domain のみ `cleartextTrafficPermitted="true"` にする。
-- 不要: HTTP cleartext connection を使わないアプリ、HTTPS 化済みのアプリでは直接影響は限定的。
+- HTTP endpointとmanifest依存を棚卸しし、許可domainをNSCに限定して明示する。
+- minSdk<24は旧OS用manifest属性とAPI24以降のNSCを両立する。
 
 ## 対象条件
 
-### 適用条件
+- manifest属性だけに依存し、明示Network Security Configurationがない経路。
+- DEPRECATE_USES_CLEARTEXT_TRAFFICの既定条件はtarget>37。
+- 制限分岐はAndroid17 r2にも存在する。target38条件をOS18専用のgateと解釈しない。将来条件のため、target37分類体系では暫定UNKNOWNとする。
 
-- 主分類: TARGET_SDK_37_CONDITIONAL
-- OS アップデート / 全アプリ（OS update / all apps）: 無条件の即時 runtime change ではない。公式文書は future release の deprecation plan と説明。
-- targetSdkVersion 37 以上: 意図としては該当候補。AOSP の feature flag description は targetSdk C+ で `usesCleartextTraffic` を無視すると説明する。
-- その他の必須条件（Other required conditions）: feature flag と compat change が有効、Network Security Config 未指定、`usesCleartextTraffic` に依存、cleartext HTTP が必要。
-- Compat Change ID: `415007211` (`DEPRECATE_USES_CLEARTEXT_TRAFFIC`)
-- Compat既定状態: source annotation は `@Disabled`。targetSdk 37 default-enabled evidence は追加確認が必要。
-- 信頼度: Medium
-
-### 顧客影響
-
-- legacy HTTP endpoint への接続が、targetSdkVersion 37 以上で失敗する可能性がある。
-- 閉域網、IoT、gateway、partner integration など HTTPS 化が完了していない通信で影響が出る可能性がある。
-- Network Security Configuration に必要 domain を明示していれば影響を避けられる想定。
-
-<a id="影響対象who-is-affected"></a>
-
-### 影響対象
-
-- 対象アプリ: HTTP cleartext connection が必要なアプリ、`usesCleartextTraffic` に依存しているアプリ。
-- 対象機能: legacy HTTP API、閉域網 endpoint、IoT / gateway / partner integration。
-- 対象条件: Network Security Configuration 未導入、または domain-scoped cleartext policy が未整理。
+Conscrypt ManifestConfigSource.DEPRECATE_USES_CLEARTEXT_TRAFFIC=415007211、@EnabledAfter(CINNAMON_BUN)。異UIDを評価する場合はuid指定Compat、例外時target>37 fallback。
 
 ## 検証と未確認
 
-- ChangeIdは`@Disabled`で、targetSdkVersion 37以上での既定有効化はannotationだけでは確認できない。Android 17での即時制限ではなく、将来の非推奨化計画として扱う。
-- 2026-08-22の再検証では、実機観測を新規実施していない。
+- 将来release最終仕様と各network libraryのpolicy反映は別途確認。UNKNOWNはfuture条件の分類上の暫定値。
+- 実機観測・対象アプリのビルド検証は未実施。以下の挙動は公式文書・AOSPからの期待結果であり、観測結果ではない。
 
-詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/all/security/usescleartexttraffic-deprecation-plan.md#要約の補足記録)を参照する。
+期待結果と検証候補は[主レポートの対応と検証](../../../behavior-changes/all/security/usescleartexttraffic-deprecation-plan.md#対応と検証)を参照する。
 
 ## 根拠と判断状態
 
-[主レポート](../../../behavior-changes/all/security/usescleartexttraffic-deprecation-plan.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/all/security/usescleartexttraffic-deprecation-plan.md#要約の補足記録)を参照する。
+- 公式説明: [usesClearTraffic deprecation plan](https://developer.android.com/about/versions/17/behavior-changes-all#uses-clear-traffic-deprecation)
+- 主レポート: [usesCleartextTrafficの非推奨化計画](../../../behavior-changes/all/security/usescleartexttraffic-deprecation-plan.md)
+- 所有者の判断: 主レポートの判断記録を保持。今回の技術再検証で最終優先度・重大度・リリース可否を決めていない。
 
-<a id="人間の判断欄"></a>
+### 再検証記録（2026-12-08）
 
-### 所有者の判断
-
-最終優先度:
-- 人間による判断が必要
-
-判断（Decision）:
-- 未判断
+`android-16.0.0_r4` → `android-17.0.0_r2` を比較した。実装はframeworks/baseからexternal/conscrypt nsc/srcへ移管。deprecate_uses_cleartext_traffic2 flag撤去、@EnabledAfterはBAKLAVAからCINNAMON_BUNへ。NSC指定時はmanifest default sourceとは別。
+詳細なソース文脈、project別hash、比較コマンド、過去の調査記録は主レポートへ記載した。
