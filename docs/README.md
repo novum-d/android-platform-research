@@ -18,7 +18,7 @@ docs/VERSIONING.md
 | `GETTING_STARTED.md` | 初見向けの共通導線 | `GETTING_STARTED.md` |
 | `overview/` | リポジトリの目的、位置づけ、情報源、時系列、用語 | `WHY.md`, `META.md`, `SOURCES.md`, `TIMELINE.md`, `glossary.md` |
 | `workflow/` | 調査手順、プロンプト例、判断基準、レビュー観点、避けるべき進め方 | `PROMPT_USE_CASES.md`, `RESEARCH_PRINCIPLES.md`, `INVESTIGATION_PLAYBOOK.md`, `REVIEW_CHECKLIST.md`, `CONFIDENCE.md`, `ANTI_PATTERNS.md` |
-| `planning/` | 複数 Android バージョンにまたがる将来テーマ | `FUTURE_INVESTIGATIONS.md` |
+| `planning/` | 複数 Android バージョンにまたがる将来テーマ・運用改善案 | `FUTURE_INVESTIGATIONS.md`, [フォーマット改善案](planning/REPORT_FORMAT_IMPROVEMENT_PROPOSAL.md) |
 | `records/` | 完了 findings、人間の判断、学び | `FINDINGS.md`, `DECISIONS.md`, `LESSONS_LEARNED.md` |
 | `knowledge/` | 複数 Android バージョンにまたがる仮説、未解決質問 | `hypotheses.md`, `questions.md` |
 | `translation/` | 調査レポートを日本語化するときの用語、文体、翻訳メモリ | `GLOSSARY.md`, `STYLE_GUIDE.md`, `TRANSLATION_MEMORY.md` |
@@ -36,6 +36,7 @@ docs/VERSIONING.md
 | 目的別のプロンプト例を選ぶ | `workflow/PROMPT_USE_CASES.md` |
 | AOSP checkout の扱いを確認する | `workflow/AOSP_CHECKOUT.md` |
 | 専門担当への委任・独立レビューを行う | [マルチエージェント調査の運用](workflow/MULTI_AGENT_WORKFLOW.md) |
+| レポートの見やすさの改善案・見本を確認する | [フォーマット改善案](planning/REPORT_FORMAT_IMPROVEMENT_PROPOSAL.md) |
 | confidence の基準を確認する | `workflow/CONFIDENCE.md` |
 | やってはいけない進め方を確認する | `workflow/ANTI_PATTERNS.md` |
 | 情報源の優先順位を確認する | `overview/SOURCES.md` |
