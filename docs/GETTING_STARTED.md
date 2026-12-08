@@ -81,6 +81,9 @@ python3 scripts/validate_repository_structure.py
 python3 scripts/validate_repository_structure.py --online
 ```
 
+公式情報の定期確認は[Codexの週次チェック](workflow/OFFICIAL_FRESHNESS_CHECK.md)を参照する。
+本文・適用条件も確認するため、上のコマンドの実行だけで確認完了とはしない。
+
 ## 迷った時
 
 バージョンに依存する内容なら `android<version>/` に置きます。

@@ -129,7 +129,10 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 python3 scripts/validate_repository_structure.py
 ```
 
-新規・更新調査を開始する前は、ネットワークを使う freshness check も実行します。通常の CI は外部状態に依存しない上の検証だけを実行します。
+新規・更新調査を開始する前は、ネットワークを使う鮮度チェックも実行します。
+GitHub Actionsの検証ワークフローは削除し、公式情報の定期確認は
+[Codexの週次チェック](docs/workflow/OFFICIAL_FRESHNESS_CHECK.md)へ移行しました。
+構成・テストの確認は上のコマンドを手動で実行します。
 
 ```bash
 python3 scripts/validate_repository_structure.py --online

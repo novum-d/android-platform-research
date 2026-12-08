@@ -27,6 +27,7 @@
 | UC-13 | 複数API・実装方式のruntime挙動を比較 | 主レポートpath、比較対象 | runtime behavior comparison |
 | UC-14 | このrepositoryの構成をレビュー | review scope、必要なら改善実装の可否 | evidence付き構成レビュー、明示依頼時のみ修正 |
 | UC-15 | Pixel Tablet実機でAndroidアプリの回転・window resize影響を検証 | Android project、package、target 35 / 36 build、画面到達手順 | screenshot、logcat、UI hierarchy、system state、code impact |
+| 定期確認 | [公式情報の鮮度を確認](OFFICIAL_FRESHNESS_CHECK.md) | [確認プロンプト](../../.codex/prompts/check-official-freshness.md) | 公式の更新候補・未反映・取得失敗の報告 |
 
 ## 共通ルール
 
