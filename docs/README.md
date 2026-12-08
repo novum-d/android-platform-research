@@ -35,6 +35,7 @@ docs/VERSIONING.md
 | Codex CLI で AGP 差分調査を実行する | `../build-system/CODEX_CLI_RESEARCH_GUIDE.md` |
 | 目的別のプロンプト例を選ぶ | `workflow/PROMPT_USE_CASES.md` |
 | AOSP checkout の扱いを確認する | `workflow/AOSP_CHECKOUT.md` |
+| 専門担当への委任・独立レビューを行う | [マルチエージェント調査の運用](workflow/MULTI_AGENT_WORKFLOW.md) |
 | confidence の基準を確認する | `workflow/CONFIDENCE.md` |
 | やってはいけない進め方を確認する | `workflow/ANTI_PATTERNS.md` |
 | 情報源の優先順位を確認する | `overview/SOURCES.md` |

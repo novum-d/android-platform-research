@@ -3,6 +3,7 @@ Route Codex CLI research prompts by area:
 - Build System and AGP: build-system/CODEX_CLI_RESEARCH_GUIDE.md
 
 Core rules:
+- Follow root AGENTS.md and docs/workflow/MULTI_AGENT_WORKFLOW.md for specialist delegation and independent review. The orchestrator owns intermediate prompts, integration, checkout mutations, verification, commits and pushes; specialists return findings without editing files or spawning children.
 - When the user supplies an official Behavior Change section URL, accept the URL as sufficient input and follow the URL-only workflow in root AGENTS.md.
 - Analyze the official section, derive version metadata and output paths from the repository, and write the completed intermediate prompt to tmp/research-prompts/.
 - Read the generated prompt back and execute it in the current Codex session without asking the user to paste it again or launching a nested Codex process.

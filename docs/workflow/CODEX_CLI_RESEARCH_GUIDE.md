@@ -16,6 +16,12 @@
 
 ## URL-only workflow
 
+専門担当への委任は[マルチエージェント調査の運用](MULTI_AGENT_WORKFLOW.md)に従います。
+主エージェントが公式解析の結果を確認し、tag freshness確認、metadata補完、中間プロンプトの
+生成・読戻しを担当します。そのプロンプトを現在のセッションで実行し、前提がそろった
+AOSP調査等を専門担当へ委任します。成果物の統合後は作成担当と別のreviewerが確認します。
+子への委任のために別の`codex exec`を起動しません。
+
 ### 人間が入力するもの
 
 原則として、Android Developers の Behavior Change セクション URL 1件だけを入力します。URL fragment がある場合は、その fragment が指すセクションを調査単位とします。

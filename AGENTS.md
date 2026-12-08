@@ -22,6 +22,53 @@ Codex-facing instructions, headings, and checklist item names may be written in 
 - Commit and push repository changes to `origin/main`.
 - If uncommitted changes prevent a safe switch to `main`, stop and ask the repository owner how to proceed.
 
+## Multi-Agent Research Workflow
+
+The primary agent is the research orchestrator. For research creation / updates,
+technical investigation, and document or workflow improvement, select and
+actually start the relevant specialist before doing the specialist work.
+Do not wait for the user to repeat a delegation request. Short factual answers,
+status reports, clipboard output, and routine Git operations may be handled by
+the orchestrator alone. Specialist agents must not spawn further agents.
+
+| Agent | Responsibility | Editing |
+| --- | --- | --- |
+| `docs_researcher` | Official statements, conditions, exceptions, references; document structure proposals | Return findings and proposals only |
+| `platform_researcher` | AOSP evidence, gates, Compat information; Android report proposals | Return findings and proposals only |
+| `build_researcher` | Build System inventory, compatibility, migration and verification proposals | Return findings and proposals only |
+| `reviewer` | Independent review of evidence, classification, confidence, documents and settings | Return findings and proposals only |
+
+The orchestrator owns prompt generation / readback / execution, shared document
+integration, scope metadata, indexes, checkout preparation and mutation,
+write-producing verification, commits and pushes to `origin/main`.
+Use `.codex/agents/` role definitions. If the client cannot select a custom role,
+pass its definition explicitly to a child and report that fallback; do not claim
+automatic custom-role loading was tested. Report actual delegation briefly.
+
+Delegate only work whose prerequisites are satisfied. Read-heavy independent
+tasks may run in parallel after the official entry point is analyzed. Preserve
+the URL-only workflow: the orchestrator generates and reads the intermediate
+prompt, then executes it in the current session with delegated subtasks; never
+launch a nested Codex process to execute research.
+
+After creating or changing research artifacts, documents, or configuration,
+delegate review to a different agent from the author. Integrate and verify fixes
+before completion. Reuse relevant active or completed agents for follow-ups;
+relay new instructions and stop obsolete work. If delegation is unavailable or
+fails, report the limitation and continue useful work within scope; never claim
+independent review occurred when it did not.
+
+Allow at most three concurrently open child threads, subject to the lower
+runtime limit. All agents share the same `main` working tree. Specialists do not
+edit files, change branches, mutate checkouts, or write to external services.
+Model, reasoning effort, permissions and connections inherit from the parent.
+The no-edit rule is an instruction, not a separate read-only sandbox.
+Human decision responsibilities and Research / Decision Complete remain as
+defined below. Do not add approval gates for already authorized work.
+
+Detailed delegation contracts, sequencing, examples, verification and failure
+handling are defined in [the multi-agent workflow](docs/workflow/MULTI_AGENT_WORKFLOW.md).
+
 ## Research Scope
 
 For Android Platform investigations, the primary unit of investigation is a Behavior Change section.

@@ -1,0 +1,5 @@
+# 権限・モデル・推論強度・接続先は親セッションの設定を継承する。
+[agents]
+enabled = true
+# 主エージェントを除く上限。実行環境の上限が小さい場合は順番に実行する。
+max_concurrent_threads_per_session = 3

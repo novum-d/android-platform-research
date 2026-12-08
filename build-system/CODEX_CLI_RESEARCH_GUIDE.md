@@ -16,6 +16,12 @@ AGP Release Notes URL
 
 ## 人間が入力するもの
 
+専門担当への委任は[マルチエージェント調査の運用](../docs/workflow/MULTI_AGENT_WORKFLOW.md)に従う。
+主エージェントがRelease Notes解析と変更一覧を確認し、baseline・channel・purpose・出力先の
+確定、中間プロンプトの生成・読戻しを担当する。同じセッションでそのプロンプトを実行し、
+影響候補の深掘りを委任する。成果物の統合後は作成担当と別のreviewerが確認する。
+子への委任のために別の`codex exec`を起動しない。
+
 原則として、対象 version または release line を一意に識別できる公式 AGP Release Notes URL 1件だけを入力する。
 
 ```text
