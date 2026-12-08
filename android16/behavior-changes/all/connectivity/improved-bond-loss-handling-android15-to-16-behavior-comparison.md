@@ -1,72 +1,13 @@
-# Improved bond loss handling - Android 15 → 16 挙動比較
+<a id="improved-bond-loss-handling---android-15--16-挙動比較"></a>
+
+# ボンド喪失時の処理改善 - Android 15 → 16 挙動比較
 
 このファイルは
 [Android OS バージョン間挙動比較テンプレート](../../../../docs/templates/android-os-version-behavior-comparison-template.md)
 を使い、remote bond loss 後の自動接続、認証失敗、bond 保持、再ペアリングの
 違いを、同じ条件で Android 15 と Android 16 に並べた companion file である。
 
----
-
-## 1. 関連資料と比較範囲
-
-- Behavior Change: Improved bond loss handling
-- [主レポート](improved-bond-loss-handling.md)
-- [1ページ要約](../../../summaries/all/connectivity/improved-bond-loss-handling-summary.md)
-- [新 intent の調査](../../target/connectivity/new-intents-to-handle-bond-loss-and-encryption-changes.md)
-- [OEM 実装差の調査](../../target/connectivity/adapting-to-varying-oem-implementations-bond-loss.md)
-- 比較対象: remote 側だけが bond key を失った後、保存済み bond を使って次の接続または incoming pairing が起きる場合
-- 比較対象外: 初回 pairing、通常の切断、ユーザーが Android 側で「削除」した local unpair
-
-| 項目 | Baseline | Target |
-| --- | --- | --- |
-| Android OS | Android 15 | Android 16 |
-| AOSP tag | `android-15.0.0_r36` | `android-16.0.0_r4` |
-| targetSdkVersion | 35 を主比較条件とする | 35 を主比較条件とする |
-| アプリ build | 同一 build | 同一 build |
-| local bond | `BOND_BONDED`、鍵あり | `BOND_BONDED`、鍵あり |
-| remote bond | factory reset / key deletion 済み | factory reset / key deletion 済み |
-| transport | BR/EDR と LE / GATT を個別確認 | BR/EDR と LE / GATT を個別確認 |
-
-主分類:
-- `OS_UPDATE_ALL_APPS`。主レポートの分類を正とする。
-
-信頼度:
-- High。OEM variation の範囲は Medium。
-
-## 2. 比較契約（Comparison Contract）
-
-比較で固定する条件:
-
-- 同一アプリ build と targetSdkVersion 35
-- `BLUETOOTH_CONNECT` を許可済み
-- 同一 Bluetooth accessory または同等の test peer
-- Android 側は対象 device を `BOND_BONDED` として保持
-- remote 側だけ bond key を削除
-- app、system profile、または peripheral が同じ接続契機を作る
-- AOSP default path を主比較とし、OEM variation は別 scenario に分ける
-
-targetSdkVersion 36 と API 36 の public intent 採用は、OS 差とは別の比較軸にする。
-
-## 3. 用語
-
-| 用語 | この資料での意味 |
-| --- | --- |
-| bond loss | Android と remote の保存済み鍵が一致せず、認証または暗号化を継続できない状態 |
-| 自動接続 | ユーザーが pairing UI を操作せず、app、system profile、または peripheral が ACL / GATT / profile 接続を試すこと |
-| 自動再ペアリング | system が local bond を削除し、新しい pairing をそのまま開始または継続すること |
-| local bond retained | 接続が失敗しても Android の bonded devices list では `BOND_BONDED` が維持されること |
-| user-driven re-pair | system UI または app の案内を受け、ユーザーが device settings から再ペアリングまたは削除を選ぶこと |
-
-重要:
-
-- Android 16 でも自動接続の「試行」自体は起こり得る。
-- 変わる中心は、その試行が stale key で失敗した後に、system が local bond を
-  自動削除して pairing を続けるか、bond loss として停止してユーザーへ委ねるかである。
-- Android 15 の自動削除と pairing continuation は、確認済み AOSP 根拠では
-  BR/EDR の bonded incoming pairing path に対する説明であり、すべての transport と
-  接続 API が必ず同じ順序になるという意味ではない。
-
-## 4. 先に結論
+## 先に結論
 
 Android 15 では bond loss 関連処理が複数の経路に分かれており、BR/EDR の
 bonded incoming pairing では local bond を自動削除して pairing を続ける経路がある。
@@ -87,7 +28,68 @@ user-driven re-pair へ誘導する。
 | system UI | key-missing dialog から直接 `removeBond()` する実装がある | dialog / notification / toast から device settings へ誘導 | app 独自 UI との二重表示を避ける |
 | recovery の主体 | system が自動 pairing へ進む経路がある | ユーザーが再ペアリングまたは削除を選ぶ | retry loop を止め、ユーザー操作を待つ |
 
-## 5. 同一条件での状態遷移
+## 関連資料と比較範囲
+
+- Behavior Change: Improved bond loss handling
+- [主レポート](improved-bond-loss-handling.md)
+- [1ページ要約](../../../summaries/all/connectivity/improved-bond-loss-handling-summary.md)
+- [新 intent の調査](../../target/connectivity/new-intents-to-handle-bond-loss-and-encryption-changes.md)
+- [OEM 実装差の調査](../../target/connectivity/adapting-to-varying-oem-implementations-bond-loss.md)
+- 比較対象: remote 側だけが bond key を失った後、保存済み bond を使って次の接続または incoming pairing が起きる場合
+- 比較対象外: 初回 pairing、通常の切断、ユーザーが Android 側で「削除」した local unpair
+
+| 項目 | 比較元 | 対象 |
+| --- | --- | --- |
+| Android OS | Android 15 | Android 16 |
+| AOSP tag | `android-15.0.0_r36` | `android-16.0.0_r4` |
+| targetSdkVersion | 35 を主比較条件とする | 35 を主比較条件とする |
+| アプリ build | 同一 build | 同一 build |
+| local bond | `BOND_BONDED`、鍵あり | `BOND_BONDED`、鍵あり |
+| remote bond | factory reset / key deletion 済み | factory reset / key deletion 済み |
+| transport | BR/EDR と LE / GATT を個別確認 | BR/EDR と LE / GATT を個別確認 |
+
+主分類:
+- `OS_UPDATE_ALL_APPS`。主レポートの分類を正とする。
+
+信頼度:
+- High。OEM variation の範囲は Medium。
+
+<a id="比較契約comparison-contract"></a>
+
+## 比較契約
+
+比較で固定する条件:
+
+- 同一アプリ build と targetSdkVersion 35
+- `BLUETOOTH_CONNECT` を許可済み
+- 同一 Bluetooth accessory または同等の test peer
+- Android 側は対象 device を `BOND_BONDED` として保持
+- remote 側だけ bond key を削除
+- app、system profile、または peripheral が同じ接続契機を作る
+- AOSP default path を主比較とし、OEM variation は別 scenario に分ける
+
+targetSdkVersion 36 と API 36 の public intent 採用は、OS 差とは別の比較軸にする。
+
+## 用語
+
+| 用語 | この資料での意味 |
+| --- | --- |
+| bond loss | Android と remote の保存済み鍵が一致せず、認証または暗号化を継続できない状態 |
+| 自動接続 | ユーザーが pairing UI を操作せず、app、system profile、または peripheral が ACL / GATT / profile 接続を試すこと |
+| 自動再ペアリング | system が local bond を削除し、新しい pairing をそのまま開始または継続すること |
+| local bond retained | 接続が失敗しても Android の bonded devices list では `BOND_BONDED` が維持されること |
+| user-driven re-pair | system UI または app の案内を受け、ユーザーが device settings から再ペアリングまたは削除を選ぶこと |
+
+重要:
+
+- Android 16 でも自動接続の「試行」自体は起こり得る。
+- 変わる中心は、その試行が stale key で失敗した後に、system が local bond を
+  自動削除して pairing を続けるか、bond loss として停止してユーザーへ委ねるかである。
+- Android 15 の自動削除と pairing continuation は、確認済み AOSP 根拠では
+  BR/EDR の bonded incoming pairing path に対する説明であり、すべての transport と
+  接続 API が必ず同じ順序になるという意味ではない。
+
+## 同一条件での状態遷移
 
 ### Android 15: BR/EDR bonded incoming pairing の確認済み経路
 
@@ -100,7 +102,9 @@ Android: BOND_BONDED / remote: key lost
 -> 新しい pairing へ進み得る
 ```
 
-### Android 16: AOSP default
+<a id="android-16-aosp-default"></a>
+
+### Android 16：AOSPの既定動作
 
 ```text
 Android: BOND_BONDED / remote: key lost
@@ -121,7 +125,7 @@ Android: BOND_BONDED / remote: key lost
   user-guided handling へ変更
 - 不変: remote が鍵を失った状態では保存済み鍵による認証は成功しない
 
-## 6. シナリオ別比較
+## シナリオ別比較
 
 ### Scenario 1: app または system profile が自動再接続する
 
@@ -194,7 +198,9 @@ Connected
   signal として使える。
 - 回復後に初めて抑制していた auto-connect / retry を再開する。
 
-### Scenario 5: OEM / fallback
+<a id="scenario-5-oem--fallback"></a>
+
+### シナリオ5：OEM実装と代替経路
 
 - AOSP default: `ACTION_KEY_MISSING`、ACL disconnect、local bond retained。
 - 公式文書上の variation: intent が broadcast されない実装では、ACL が接続したまま
@@ -204,9 +210,9 @@ Connected
   profile disconnect、app protocol error を監視する。
 - 単発の disconnect や timeout だけで bond を削除しない。複数 signal と再現性で判定する。
 
-## 7. OS 差と targetSdkVersion 差
+## OS 差と targetSdkVersion 差
 
-| Android OS | targetSdkVersion | System behavior | App-visible API / signal | 判定 |
+| Android OS | targetSdkVersion | システムの挙動 | App-visible API / signal | 判定 |
 | --- | --- | --- | --- | --- |
 | Android 15 | 35 | 分散・flag-dependent。BR/EDR incoming pairing では automatic remove + pairing continuation の経路 | intents は flagged / permission 条件。`BOND_NONE` へ進む経路あり | Baseline |
 | Android 15 | 36 | OS 側は Android 15 のまま | targetSdk だけでは Android 16 の stack behavior にならない | OS 差なし |
@@ -221,7 +227,9 @@ Connected
  正式に参照できること。
 - 見つからないもの: この behavior 専用の targetSdkVersion gate と Compat Change ID。
 
-## 8. System behavior とアプリ観測の対応
+<a id="system-behavior-とアプリ観測の対応"></a>
+
+## システムの挙動とアプリでの観測の対応
 
 | System event / state | App-visible signal | Android 15 | Android 16 | 注意点 |
 | --- | --- | --- | --- | --- |
@@ -232,7 +240,7 @@ Connected
 | local bond retained | `bondState == BOND_BONDED` | key missing と同時には一貫しない | default | 接続可能を意味しない |
 | encryption restored | `ACTION_ENCRYPTION_CHANGE` | flagged | API 36 public signal | enabled / status を確認 |
 
-## 9. アプリ側の対応手順
+## アプリ側の対応手順
 
 ### 最小対応
 
@@ -260,11 +268,13 @@ Connected
 - 全 OEM で `ACTION_KEY_MISSING` が必ず届く。
 - 単発の disconnect はすべて bond loss である。
 
-## 10. 検証仕様
+## 検証仕様
 
-### テストマトリクス
+<a id="テストマトリクス"></a>
 
-| Case | OS | targetSdk | Trigger | Expected | Observed |
+### 検証の比較表
+
+| ケース | OS | targetSdk | Trigger | 期待結果 | 観測結果 |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Android 15 | 35 | BR/EDR remote key delete → incoming pairing | automatic local bond removal と pairing continuation の経路を確認 | 未実施 |
 | 2 | Android 16 | 35 | Case 1 と同じ | pairing reject、key missing、disconnect、local bond retained | 未実施 |
@@ -294,9 +304,13 @@ Connected
 - `ACTION_KEY_MISSING` がない OEM path でも fallback が機能する。
 - 通常切断を bond loss と誤判定しない。
 
-## 11. Facts / Observations / Hypotheses / Conclusions
+<a id="facts--observations--hypotheses--conclusions"></a>
 
-### Facts
+## 事実・観察・仮説・調査上の結論
+
+<a id="facts"></a>
+
+### 事実
 
 - Android 16 all-apps 文書は、remote bond loss 時の link disconnect、local bond retention、
   system dialog による re-pair guidance を説明している。
@@ -306,27 +320,35 @@ Connected
   retained-bond を検証する `BondLossTest` がある。
 - Android 16 sender path に targetSdkVersion 36 gate は見つからない。
 
-### Observations
+<a id="observations"></a>
+
+### 観察
 
 - 実機比較は未実施。上記の Observed 列はすべて「未実施」。
 - Android 16 は auto-connect の開始契機をなくすのではなく、bond loss 検出後の
   automatic re-pair を user-driven recovery に変える。
 
-### Hypotheses
+<a id="hypotheses"></a>
+
+### 仮説
 
 - OEM / controller / profile retry policy により callback 順序、dialog 表示、bond removal
   の有無には差が出る可能性がある。
 
-### Conclusions
+<a id="conclusions"></a>
+
+### 調査上の結論
 
 - Android 15 の `BOND_NONE` / automatic re-pair 前提を Android 16 に持ち込まない。
 - Android 16 では key missing 後を明示的な `BondLostAwaitingUser` として扱い、
   retry を止める設計が安全である。
 - OS 挙動変更と API 36 intent 採用は別々にテストする。
 
-## 12. Evidence と信頼度
+<a id="evidence-と信頼度"></a>
 
-| Fact | Evidence | Confidence |
+## 根拠と信頼度
+
+| 事実 | 根拠 | 信頼度 |
 | --- | --- | --- |
 | Android 15 の BR/EDR incoming pairing に automatic remove + pairing continuation がある | `btm_sec.cc#btm_io_capabilities_req` の tag diff | High |
 | Android 16 は bond loss を集約し、通知・切断する | `btm_sec.cc#btm_sec_report_bond_loss` | High |
@@ -352,7 +374,7 @@ Connected
 - initial pairing
 - PBAP 固有通知や CompanionDeviceManager association 自体の作成
 
-## 13. 制約と未検証事項
+## 制約と未検証事項
 
 - 実機 / OEM 端末での callback 順序と UI 表示は未検証。
 - Android 15 の automatic remove + pairing continuation の直接根拠は BR/EDR incoming
@@ -362,9 +384,11 @@ Connected
 - AOSP checkout `frameworks-base` は clean で両 tag を確認した。Bluetooth / Settings
   checkout の hygiene は主レポートの記録を参照する。
 
-## 14. References
+<a id="references"></a>
 
-Entry Point:
+## 参照資料
+
+調査の起点:
 
 - [Android 16: Improved bond loss handling](https://developer.android.com/about/versions/16/behavior-changes-all#improved-bond-loss-handling)
 
@@ -382,7 +406,9 @@ Related:
 - [新 intent の調査](../../target/connectivity/new-intents-to-handle-bond-loss-and-encryption-changes.md)
 - [OEM 実装差の調査](../../target/connectivity/adapting-to-varying-oem-implementations-bond-loss.md)
 
-## 15. Human Decision
+<a id="human-decision"></a>
+
+## 所有者の判断
 
 この companion file では判断しない。
 [主レポートの Human Decision](improved-bond-loss-handling.md#人間の判断欄human-decision)

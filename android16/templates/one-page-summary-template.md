@@ -1,97 +1,40 @@
-# [Behavior Change Title] - 1ページ要約（One Page Summary）
+# [変更名] — 1ページ要約
 
-## 対象（Target）
+## 結論
 
-Android 16 Behavior Change
+[何が変わり、どの条件のアプリに影響するかを2〜3文で説明する。]
 
-From:
-- android-15.0.0_r36
+- 主分類: [分類ID]
+- 信頼度: [High / Medium / Lowと重要な不足証拠]
 
-To:
-- android-16.0.0_r4
+## 必要な対応
 
-## 適用条件（Applicability）
+1. [対象条件と最初に確認する実装・設定]
+2. [該当する場合の変更・検証]
+3. [例外・一時回避・追加確認があれば記載]
 
-- 主分類（Primary classification）:
-- OS アップデート / 全アプリ（OS update / all apps）:
-- targetSdkVersion 36 以上:
-- その他の必須条件（Other required conditions）:
-- Compat Change ID:
-- Compat default state:
+## 対象条件
 
-記入例:
-- 主分類: `TARGET_SDK_36_CONDITIONAL`
-- OS アップデート / 全アプリ: `No。targetSdkVersion 36 以上でない場合は適用されない`
-- targetSdkVersion 36 以上: `Yes`
-- その他の必須条件: `large screen (sw >= 600dp) で orientation / resizability 指定がある場合`
-- Compat default state: `targetSdkVersion 36 以上で default enabled`
+- 対象: Android 16
+- OS更新時: [以前のtargetSdkVersionで適用されるか]
+- targetSdkVersion更新時: [targetSdkVersion 36 以上が必要か]
+- 追加条件・例外: [省略しない]
+- 顧客への影響: [実発生か影響候補かを区別]
 
-## 早見マトリクス（At-a-Glance Matrix）
+完全な条件・OSとtargetSdkVersionの比較は、主レポートの「対象条件と影響」へリンクする。
 
-| シナリオ（Scenario） | 影響（Impact） |
-| --- | --- |
-| Android 16 / targetSdkVersion 35 | |
-| Android 16 / targetSdkVersion 36 | |
-| Android 16 / targetSdkVersion 36 + 必須条件 | |
+## 検証と未確認
 
-## 要約（Summary）
+[最初に確認する検証方針と、未実施・未確認の範囲を短く記載する。]
+完全な期待結果・観測結果の比較表、コマンド、全テスト項目は主レポートへ置く。
 
-1〜3行で説明。
+## 根拠と判断状態
 
-## 顧客影響（Customer Impact）
+- 主レポート: `<report-path>`を実際の詳細調査へのリンクへ置換する。
+- 主要な根拠: [公式statement / AOSP gateなど、結論を支える根拠へのリンク]
+- 比較元: android-15.0.0_r36
+- 比較先: android-16.0.0_r4
+- 技術調査日 / 再検証日: [原本の値。書式更新日と分ける]
+- 判断状態: Pending Human Decision
 
-- 影響あり / 影響軽微 / 影響なし / 要確認
-
-## 影響対象（Who Is Affected）
-
-- 対象アプリ
-- 対象機能
-- 対象条件
-
-## 対応要否（Required Action）
-
-- 必須対応
-- 推奨対応
-- 不要
-
-## テストマトリクス（Test Matrix）
-
-| 端末 OS（Device OS） | targetSdkVersion | 期待挙動（Expected behavior） |
-| --- | --- | --- |
-| Android 15 | 35 | |
-| Android 16 | 35 | |
-| Android 16 | 36 | |
-
-記入例:
-- `Android 16 / targetSdkVersion 35`: 旧挙動が維持される
-- `Android 16 / targetSdkVersion 36`: 新挙動が適用される
-- `Android 16 / targetSdkVersion 36 + 必須条件`: 実際にユーザー影響が発生する条件を確認する
-
-## 顧客向け説明（Explanation for Customers）
-
-顧客にそのまま説明できる文面。
-
-## 根拠（Evidence）
-
-- Official documentation:
-- AOSP files:
-- AOSP source context:
-- Diff interpretation:
-- Gate conclusion:
-
-記入例:
-- Official documentation: `Android Developers の Behavior changes ページ URL`
-- AOSP source context: `対象 API の entry point、gate 条件、除外した code path`
-- Diff interpretation: `added behavior / removed behavior / changed condition / changed default / no behavior change found`
-- Gate conclusion: `Android 16 以上かつ targetSdkVersion 36 以上で適用`
-
-## 人間の判断欄（Human Decision）
-
-判断状態（Decision Status）:
-- Pending Human Decision
-
-最終優先度（Final Priority）:
-- Critical / High / Medium / Low
-
-判断（Decision）:
-- Explain / Monitor / Ignore / Further investigation required
+最終優先度・深刻度・リリース可否・顧客説明の優先度は所有者が判断する。

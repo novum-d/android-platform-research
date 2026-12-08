@@ -1,19 +1,45 @@
-# BC-005: ECH enabled
+<a id="bc-005-ech-enabled"></a>
 
-## 基本情報（Basic Information）
+# BC-005: ECHの有効化
 
-Behavior Change 文書:
-- URL: https://developer.android.com/about/versions/17/behavior-changes-17
-- Section: ECH enabled
 
-Original statement:
-> targetSdkVersion 37 以上のアプリでは TLS connection に ECH が使われる可能性がある、という趣旨の公式説明。
+## 結論と対応
 
-調査対象 Android バージョン:
-- From: android-16.0.0_r4
-- To: android-17.0.0_r1
+- 一部ネットワーク環境で通信観測・制御・トラブルシュートが変わる可能性。
 
-## 対象アプリとの関係（Relevance to Target App）
+### 最初に確認する対応候補
+
+- `<domainEncryption>` の global / per-domain 方針を検討する。
+
+- ECH 対応 library / server / CDN を確認する。
+
+- Android 17 / targetSdkVersion 37 で主要 endpoint へ接続する。
+
+この影響は既存調査の条件に基づく候補である。対象アプリの確認範囲と信頼度を以下で確認する。
+
+- 主分類: TARGET_SDK_37_CONDITIONAL
+- 信頼度: High
+
+<a id="アプリ影響app-impact"></a>
+
+## アプリ影響
+
+想定される影響:
+- 一部ネットワーク環境で通信観測・制御・トラブルシュートが変わる可能性。
+
+ユーザー影響:
+- 通常は軽微。ただし企業ネットワーク等で接続問題が出る可能性。
+
+開発者影響:
+- `<domainEncryption>` の global / per-domain 方針を検討する。
+
+対応候補:
+- ECH 対応 library / server / CDN を確認する。
+- Android 17 / targetSdkVersion 37 で主要 endpoint へ接続する。
+
+<a id="対象アプリとの関係relevance-to-target-app"></a>
+
+## 対象アプリとの関係
 
 関連するアプリ機能:
 - HTTPS / TLS 通信。
@@ -28,91 +54,40 @@ Original statement:
 アプリが該当する可能性:
 - Conditional。HTTPS 通信と ECH 対応 library / server 条件がある。
 
-## 適用条件分類（Applicability Classification）
+<a id="適用条件分類applicability-classification"></a>
 
-主分類（Primary classification）:
+## 適用条件分類
+
+主分類:
 - TARGET_SDK_37_CONDITIONAL
 
-早見表（At-a-glance impact）:
+早見表:
 
-| 確認項目（Question） | 回答（Answer） | 根拠（Evidence） |
+| 確認項目 | 回答 | 根拠 |
 | --- | --- | --- |
 | Android 17 に OS アップデートしただけで適用されるか | No | compat change は targetSdkVersion 37 以上で default enabled。 |
 | targetSdkVersion 37 以上が必要か | Yes | `ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO`。 |
 | 追加の実行時条件があるか | Yes | TLS、ECH 対応 library / server、domain encryption mode。 |
 | Compat Change ID が関係するか | Yes | `419020719`。 |
 
-必要な実行時条件（Required runtime conditions）:
-- Android version: Android 17。
+必要な実行時条件:
+- Androidバージョン: Android 17。
 - targetSdkVersion: 37 以上。
-- Permission/API/component condition: TLS connection。
+- 権限・API・コンポーネント条件: TLS connection。
 - Manifest/property condition: `<domainEncryption>` が disabled でないこと。
 - Mainline/module condition: platform ECH configuration。
 
 Compat framework:
 - Change ID: `419020719`
-- Change name: `ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO`
-- Default state: targetSdkVersion 37 以上で default enabled。
-- Toggleable for testing: compat change として確認候補。
+- 変更名: `ENABLE_DEFAULT_ENCRYPTED_CLIENT_HELLO`
+- 既定状態: targetSdkVersion 37 以上で default enabled。
+- テスト時の切替可否: compat change として確認候補。
 
-## AOSP 調査（AOSP Investigation）
+<a id="confidence"></a>
 
-関連ファイル:
-- `NetworkSecurityConfig.java`
-- `XmlConfigSource.java`
-- `ApplicationConfig.java`
-- `ConfigNetworkSecurityPolicy.java`
-- `NetworkSecurityPolicy.java`
+## 信頼度
 
-確認したソース文脈（Source Context Reviewed）:
-
-| ファイル / シンボル（File / symbol） | Android 16 の基準挙動（baseline） | Android 17 の挙動 | このコードパスを根拠にする理由 |
-| --- | --- | --- | --- |
-| `NetworkSecurityConfig.defaultDomainEncryptionMode()` | default ECH gate なし | 条件を満たす場合に opportunistic mode | TLS 接続の domain encryption policy に直接関係する。 |
-| `XmlConfigSource` / `<domainEncryption>` | 設定なし | domain encryption parser 追加 | app 側で ECH 方針を制御できる。 |
-
-差分解釈（Diff Interpretation）:
-- Added behavior: `<domainEncryption>` parser / API surface。
-- Changed default: targetSdkVersion 37 以上で opportunistic mode。
-- Changed condition / gate: Change ID `419020719`。
-
-適用ゲート根拠（Applicability Gate Evidence）:
-- targetSdkVersion gate: targetSdkVersion 37 以上。
-- CompatChanges.isChangeEnabled / ChangeId: `419020719`。
-- Gate conclusion: Android 17 / targetSdkVersion 37 / TLS / ECH 対応条件で適用。
-
-## 事実・観察・仮説・結論（Facts / Observations / Hypotheses / Conclusion）
-
-事実（Facts）:
-- Android 17 / targetSdkVersion 37 で default domain encryption mode が opportunistic になり得る。
-
-観察（Observations）:
-- ECH は privacy improvement であり、一般ユーザー環境では問題になりにくい可能性がある。
-
-仮説（Hypotheses）:
-- 企業ネットワーク、SNI-based filtering、TLS inspection を前提にした環境では接続観測・制御の前提が変わる可能性。
-
-結論（Conclusion）:
-- 通信先と利用 library を確認し、必要なら Network Security Config の domain encryption 方針を決める。
-
-## アプリ影響（App Impact）
-
-想定される影響:
-- 一部ネットワーク環境で通信観測・制御・トラブルシュートが変わる可能性。
-
-ユーザー影響:
-- 通常は軽微。ただし企業ネットワーク等で接続問題が出る可能性。
-
-開発者影響:
-- `<domainEncryption>` の global / per-domain 方針を検討する。
-
-推奨対応候補:
-- ECH 対応 library / server / CDN を確認する。
-- Android 17 / targetSdkVersion 37 で主要 endpoint へ接続する。
-
-## Confidence
-
-Confidence:
+信頼度:
 - High
 
 Confidence の根拠:
@@ -121,4 +96,61 @@ Confidence の根拠:
 不足している根拠:
 - 対象アプリの networking library / endpoint。
 
----
+<a id="aosp-調査aosp-investigation"></a>
+
+## AOSP 調査
+
+関連ファイル:
+- `NetworkSecurityConfig.java`
+- `XmlConfigSource.java`
+- `ApplicationConfig.java`
+- `ConfigNetworkSecurityPolicy.java`
+- `NetworkSecurityPolicy.java`
+
+確認したソース文脈:
+
+| ファイル / シンボル | Android 16 の基準挙動（baseline） | Android 17 の挙動 | このコードパスを根拠にする理由 |
+| --- | --- | --- | --- |
+| `NetworkSecurityConfig.defaultDomainEncryptionMode()` | default ECH gate なし | 条件を満たす場合に opportunistic mode | TLS 接続の domain encryption policy に直接関係する。 |
+| `XmlConfigSource` / `<domainEncryption>` | 設定なし | domain encryption parser 追加 | app 側で ECH 方針を制御できる。 |
+
+差分解釈:
+- Added behavior: `<domainEncryption>` parser / API surface。
+- Changed default: targetSdkVersion 37 以上で opportunistic mode。
+- Changed condition / gate: Change ID `419020719`。
+
+適用ゲート根拠:
+- targetSdkVersionによる適用条件: targetSdkVersion 37 以上。
+- CompatChanges.isChangeEnabled / ChangeId: `419020719`。
+- Gate conclusion: Android 17 / targetSdkVersion 37 / TLS / ECH 対応条件で適用。
+
+<a id="事実観察仮説結論facts--observations--hypotheses--conclusion"></a>
+
+## 事実・観察・仮説・結論
+
+事実:
+- Android 17 / targetSdkVersion 37 で default domain encryption mode が opportunistic になり得る。
+
+観察:
+- ECH は privacy improvement であり、一般ユーザー環境では問題になりにくい可能性がある。
+
+仮説:
+- 企業ネットワーク、SNI-based filtering、TLS inspection を前提にした環境では接続観測・制御の前提が変わる可能性。
+
+結論:
+- 通信先と利用 library を確認し、必要なら Network Security Config の domain encryption 方針を決める。
+
+<a id="基本情報basic-information"></a>
+
+## 基本情報
+
+Behavior Change 文書:
+- URL: https://developer.android.com/about/versions/17/behavior-changes-17
+- セクション: ECH enabled
+
+Original statement:
+> targetSdkVersion 37 以上のアプリでは TLS connection に ECH が使われる可能性がある、という趣旨の公式説明。
+
+調査対象 Android バージョン:
+- 比較元: android-16.0.0_r4
+- 比較先: android-17.0.0_r1

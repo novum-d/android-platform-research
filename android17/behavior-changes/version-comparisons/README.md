@@ -11,7 +11,7 @@ Android 16 / 17 で比較する companion index である。
 
 ## 比較スコープ
 
-| 項目 | Baseline | Target |
+| 項目 | 比較元 | 対象 |
 | --- | --- | --- |
 | Android OS | Android 16 | Android 17 |
 | AOSP tag | `android-16.0.0_r4` | `android-17.0.0_r1` |
@@ -54,7 +54,9 @@ Android 16 / 17 で比較する companion index である。
 4. Expectedを確認し、実機Observedを別欄へ記録する。
 5. 最終判断は主レポートとdecision logで行う。
 
-## Human Decision
+<a id="human-decision"></a>
+
+## 所有者の判断
 
 この比較一覧では最終priority、severity、release readinessを決定しない。
 [Android 17 decision log](../../decisions/DECISION_LOG.md)を参照する。

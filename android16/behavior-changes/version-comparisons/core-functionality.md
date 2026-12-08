@@ -1,25 +1,29 @@
-# Android 15 → 16 Core functionality 挙動比較
+<a id="android-15--16-core-functionality-挙動比較"></a>
 
-## 1. 比較範囲
+# Android 15 → 16の基本機能の挙動比較
 
-- [比較一覧](README.md)
-- [ケース別対応手順](../case-guides/core-functionality.md)
-- Baseline: Android 15 / `android-15.0.0_r36`
-- Target: Android 16 / `android-16.0.0_r4`
-- Observed: 全項目とも対象アプリでの実機結果は未実施
-
-同一アプリ build、同一 targetSdkVersion、同一 job / receiver / native artifact を基本条件とする。
-targetSdkVersion 36 が gate の項目だけ、target 35 / 36 build を追加比較する。
-
-## 2. 先に結論
+## 先に結論
 
 Core functionality では、Android 16 への OS update だけで変わる項目が多い。
 特に JobScheduler quota、abandoned job、ordered broadcast は targetSdkVersion 35 のままでも
 影響し得る。fixed-rate scheduling だけは Android 16 + targetSdkVersion 36 が主条件である。
 
-## 3. 項目別比較
+## 比較範囲
 
-### JobScheduler quota optimizations
+- [比較一覧](README.md)
+- [ケース別対応手順](../case-guides/core-functionality.md)
+- 比較元: Android 15 / `android-15.0.0_r36`
+- 対象: Android 16 / `android-16.0.0_r4`
+- 観測結果: 全項目とも対象アプリでの実機結果は未実施
+
+同一アプリ build、同一 targetSdkVersion、同一 job / receiver / native artifact を基本条件とする。
+targetSdkVersion 36 が gate の項目だけ、target 35 / 36 build を追加比較する。
+
+## 項目別比較
+
+<a id="jobscheduler-quota-optimizations"></a>
+
+### JobSchedulerの割当量の最適化
 
 - [主レポート](../all/core-functionality/jobscheduler-quota-optimizations.md)
 - [要約](../../summaries/all/core-functionality/jobscheduler-quota-optimizations-summary.md)
@@ -38,7 +42,9 @@ Android 15: visible中に開始 -> background継続 -> exemption経路ではquot
 Android 16: visible中に開始 -> background継続 -> quota消費 -> stop / pending
 ```
 
-### Abandoned empty jobs stop reason
+<a id="abandoned-empty-jobs-stop-reason"></a>
+
+### 放棄された空ジョブの停止理由
 
 - [主レポート](../all/core-functionality/abandoned-empty-jobs-stop-reason.md)
 - [要約](../../summaries/all/core-functionality/abandoned-empty-jobs-stop-reason-summary.md)
@@ -50,7 +56,9 @@ Android 16: visible中に開始 -> background継続 -> quota消費 -> stop / pen
 | App signal | `STOP_REASON_TIMEOUT` | `STOP_REASON_TIMEOUT_ABANDONED` |
 | 対応 | lifecycle leak を見落としやすい | strong reference と全完了経路の `jobFinished()` を保証し、abandoned を別集計 |
 
-### Fully deprecating `setImportantWhileForeground`
+<a id="fully-deprecating-setimportantwhileforeground"></a>
+
+### `setImportantWhileForeground`の完全な非推奨化
 
 - [主レポート](../all/core-functionality/fully-deprecating-jobinfo-setimportantwhileforeground.md)
 - [要約](../../summaries/all/core-functionality/fully-deprecating-jobinfo-setimportantwhileforeground-summary.md)
@@ -62,7 +70,9 @@ Android 16: visible中に開始 -> background継続 -> quota消費 -> stop / pen
 | App signal | `isImportantWhileForeground()` が flag を反映し得る | 常に `false` |
 | 対応 | 利用箇所と期待する優先度を特定 | call を削除し、expedited job、user-initiated transfer、FGS を用途別に選択 |
 
-### Fixed rate work scheduling optimization
+<a id="fixed-rate-work-scheduling-optimization"></a>
+
+### 固定周期の処理スケジュールの最適化
 
 - [主レポート](../target/core-functionality/fixed-rate-work-scheduling-optimization.md)
 - [要約](../../summaries/target/core-functionality/fixed-rate-work-scheduling-optimization-summary.md)
@@ -81,7 +91,9 @@ Android 15: t1,t2,t3をmiss -> resume -> run(t1),run(t2),run(t3)
 Android 16 target36: t1,t2,t3をmiss -> resume -> run(latest相当を最大1回)
 ```
 
-### Ordered broadcast priority scope
+<a id="ordered-broadcast-priority-scope"></a>
+
+### 順序付きブロードキャストの優先度範囲
 
 - [主レポート](../all/core-functionality/ordered-broadcast-priority-scope-no-longer-global.md)
 - [要約](../../summaries/all/core-functionality/ordered-broadcast-priority-scope-no-longer-global-summary.md)
@@ -93,13 +105,15 @@ Android 16 target36: t1,t2,t3をmiss -> resume -> run(latest相当を最大1回)
 | App signal | high priority receiver が先に result / abort を変更する前提 | 別 process receiver の到着順が入れ替わり得る |
 | 対応 | cross-process 順序依存を検出 | service、provider、AIDL、queue など明示的 protocol へ移行 |
 
-### ART internal changes
+<a id="art-internal-changes"></a>
+
+### ART内部の変更
 
 - [主レポート](../all/core-functionality/art-internal-changes.md)
 - [要約](../../summaries/all/core-functionality/art-internal-changes-summary.md)
 - 適用: `MAINLINE_OR_PLAY_SYSTEM_UPDATE`
 
-| 観点 | Android 15 baseline | Android 16 / updated ART module |
+| 観点 | Android 15の基準動作 | Android 16 / updated ART module |
 | --- | --- | --- |
 | System behavior | その時点の ART internal layout / runtime behavior | internal implementation、performance、Java support が更新される |
 | App signal | public API 利用では通常差なし | hidden API access error、JNI failure、instrumentation不整合、native crash など実装依存 |
@@ -107,7 +121,9 @@ Android 16 target36: t1,t2,t3をmiss -> resume -> run(latest相当を最大1回)
 
 単一の一律 callback 差ではない。OS version だけでなく ART module version と dependency versionを記録する。
 
-### 16 KB page size compatibility mode
+<a id="16-kb-page-size-compatibility-mode"></a>
+
+### 16 KBページサイズの互換モード
 
 - [主レポート](../all/core-functionality/16-kb-page-size-compatibility-mode.md)
 - [要約](../../summaries/all/core-functionality/16-kb-page-size-compatibility-mode-summary.md)
@@ -122,7 +138,7 @@ Android 16 target36: t1,t2,t3をmiss -> resume -> run(latest相当を最大1回)
 Android 15 tag にも staging code があるため、「コードが完全になかった」とは扱わない。
 公式公開挙動と API surface の比較として Android 16 を target にする。
 
-## 4. OS / targetSdk マトリクス
+## OS / targetSdk マトリクス
 
 | 項目 | Android 15 / target 35 | Android 16 / target 35 | Android 16 / target 36 |
 | --- | --- | --- | --- |
@@ -134,9 +150,9 @@ Android 15 tag にも staging code があるため、「コードが完全にな
 | ART | module version依存 | platform / module更新 | target 35 と同じ |
 | 16 KB compat | staging / product依存 | 公開compat mode | target 35 と同じ |
 
-## 5. 比較試験
+## 比較試験
 
-| Case | 固定条件 | Trigger | Expected Android 15 | Expected Android 16 | Observed |
+| ケース | 固定条件 | Trigger | Expected Android 15 | Expected Android 16 | 観測結果 |
 | --- | --- | --- | --- | --- | --- |
 | C1 | 同一 long-running job | topからbackgroundへ | exemption経路を記録 | quota stop / pending | 未実施 |
 | C2 | `jobFinished()`漏れ | timeout | generic timeout | abandoned reason | 未実施 |
@@ -144,7 +160,9 @@ Android 15 tag にも staging code があるため、「コードが完全にな
 | C4 | 別process receivers | ordered broadcast | priority順になり得る | 順序非保証 | 未実施 |
 | C5 | 同一 APK / `.so` | 16 KB device起動 | product依存 | compat mode / warning | 未実施 |
 
-## 6. Evidence / Human Decision
+<a id="evidence--human-decision"></a>
+
+## 根拠と所有者の判断
 
 各比較の Facts、AOSP source context、confidence はリンク先主レポートを正とする。
 このファイルの内容は documentation synthesis であり、Observed result と Human Decision は確定しない。

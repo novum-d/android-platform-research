@@ -1,14 +1,29 @@
-# BC-002: Improved bond loss handling
+<a id="bc-002-improved-bond-loss-handling"></a>
 
-## 基本情報
+# BC-002: ボンド喪失時の処理改善
 
-Behavior Change 文書:
-- URL: https://developer.android.com/about/versions/16/behavior-changes-all#improved-bond-loss-handling
-- Section: Improved bond loss handling
 
-既存調査:
-- [android16/behavior-changes/all/connectivity/improved-bond-loss-handling.md](../../../behavior-changes/all/connectivity/improved-bond-loss-handling.md)
-- [android16/summaries/all/connectivity/improved-bond-loss-handling-summary.md](../../../summaries/all/connectivity/improved-bond-loss-handling-summary.md)
+## 結論と対応
+
+- remote bond loss 直後に `BOND_NONE` へ落ちる前提が崩れる。
+
+この影響は既存調査の条件に基づく候補である。対象アプリの確認範囲と信頼度を以下で確認する。
+
+- 主分類: `OS_UPDATE_ALL_APPS`
+- 信頼度: High。
+
+## アプリ影響
+
+想定される影響:
+- remote bond loss 直後に `BOND_NONE` へ落ちる前提が崩れる。
+- system が自動で bond を削除して再ペアリングを開始する前提が崩れる。
+- app 独自 re-pair UI と system dialog が競合する可能性。
+- connection failure analytics が `auth failure` として見える可能性。
+
+対応候補:
+- `ACTION_BOND_STATE_CHANGED` / `BOND_NONE` だけで bond loss を判定しない。
+- `ACTION_KEY_MISSING`、GATT / profile auth failure、disconnect callback、system dialog を含めて扱う。
+- aggressive retry を避け、user-driven re-pairing と整合させる。
 
 ## 対象アプリとの関係
 
@@ -30,8 +45,21 @@ OS update と targetSdkVersion:
 - Android 16 OS 上で remote bond loss / authentication failure が起きる場合、targetSdkVersion 35 / 36 の両方が影響対象になり得る。
 - targetSdkVersion 36 化そのものの影響ではない。
 
-Confidence:
+信頼度:
 - High。
+
+<a id="テスト観点"></a>
+
+## 検証観点
+
+- Android 15 / targetSdkVersion 35 baseline。
+- Android 16 / targetSdkVersion 35。
+- Android 16 / targetSdkVersion 36。
+- remote device bond deleted / factory reset / key missing。
+- normal disconnect / reconnect。
+- local user unpair / forget。
+- `BOND_BONDED` / `BOND_NONE` transition。
+- system bond loss dialog。
 
 ## AOSP / 公式根拠
 
@@ -44,31 +72,19 @@ Confidence:
 - Settings の `BluetoothKeyMissingReceiver` / dialog path。
 - targetSdkVersion gate / compat framework gate は確認できない。
 
-## アプリ影響
+## 基本情報
 
-想定される影響:
-- remote bond loss 直後に `BOND_NONE` へ落ちる前提が崩れる。
-- system が自動で bond を削除して再ペアリングを開始する前提が崩れる。
-- app 独自 re-pair UI と system dialog が競合する可能性。
-- connection failure analytics が `auth failure` として見える可能性。
+Behavior Change 文書:
+- URL: https://developer.android.com/about/versions/16/behavior-changes-all#improved-bond-loss-handling
+- セクション: Improved bond loss handling
 
-推奨対応:
-- `ACTION_BOND_STATE_CHANGED` / `BOND_NONE` だけで bond loss を判定しない。
-- `ACTION_KEY_MISSING`、GATT / profile auth failure、disconnect callback、system dialog を含めて扱う。
-- aggressive retry を避け、user-driven re-pairing と整合させる。
+既存調査:
+- [android16/behavior-changes/all/connectivity/improved-bond-loss-handling.md](../../../behavior-changes/all/connectivity/improved-bond-loss-handling.md)
+- [android16/summaries/all/connectivity/improved-bond-loss-handling-summary.md](../../../summaries/all/connectivity/improved-bond-loss-handling-summary.md)
 
-## テスト観点
+<a id="human-decision"></a>
 
-- Android 15 / targetSdkVersion 35 baseline。
-- Android 16 / targetSdkVersion 35。
-- Android 16 / targetSdkVersion 36。
-- remote device bond deleted / factory reset / key missing。
-- normal disconnect / reconnect。
-- local user unpair / forget。
-- `BOND_BONDED` / `BOND_NONE` transition。
-- system bond loss dialog。
+## 所有者の判断
 
-## Human Decision
-
-- Final priority: TBD by human
+- 最終優先度: TBD by human
 - Release readiness impact: TBD by human

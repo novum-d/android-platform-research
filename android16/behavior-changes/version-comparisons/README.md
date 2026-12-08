@@ -8,7 +8,7 @@ Android 15 と Android 16 で比較するための companion index である。
 
 ## 共通比較条件
 
-| 項目 | Baseline | Target |
+| 項目 | 比較元 | 対象 |
 | --- | --- | --- |
 | Android OS | Android 15 | Android 16 |
 | AOSP tag | `android-15.0.0_r36` | `android-16.0.0_r4` |
@@ -55,7 +55,9 @@ QPR、Mainline、OEM、GPU、window size、permission、manifest opt-in など�
 - Bluetooth の new intents / OEM differences / manual unpair
 - Predictive Back の implementation examples / runtime comparison / Dispatcher animation guide
 
-## Human Decision
+<a id="human-decision"></a>
+
+## 所有者の判断
 
 この比較一覧では最終 priority、severity、release readiness を決定しない。
 [Android 16 decision log](../../decisions/DECISION_LOG.md) と各主レポートを参照する。

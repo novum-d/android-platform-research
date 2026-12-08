@@ -117,6 +117,17 @@ templates remain human-facing instructions and must agree with that metadata.
 Run `python3 scripts/validate_repository_structure.py` after changing version
 scope or repository structure.
 
+## Report Format
+
+Use [the report format](docs/workflow/REPORT_FORMAT.md) and the version-specific
+templates for Android 16 / 17 human-facing research. Lead with conclusions,
+action candidates, conditions, confidence and material unknowns. Keep evidence
+and historical records traceable in the primary report. Formatting-only
+migrations do not constitute new or revalidated technical findings: preserve
+the actual investigation dates, tags, evidence, confidence, untested results
+and Human Decision. Apply the freshness and evidence workflow when changing
+technical conclusions. Preserve source code, quotations and identifiers.
+
 ## Companion Artifact Directory Roles
 
 Use the same directory responsibilities for every Android version:

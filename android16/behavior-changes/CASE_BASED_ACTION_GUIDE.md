@@ -1,6 +1,8 @@
 # Android 16 Behavior Changes - ケース別対応手順ガイド
 
-## 位置づけ（Scope）
+<a id="位置づけscope"></a>
+
+## 位置づけ
 
 このガイドは、Android 16 の各 Behavior Change について、アプリの実装・利用 API・端末条件・targetSdkVersion ごとに対応手順を選ぶための運用資料である。
 根拠、適用条件分類、confidence、AOSP source context、人間の判断は各調査レポートを正とする。
@@ -11,14 +13,16 @@
 - Android 16 時点で opt-in testing の変更。
 - ART Mainline、OEM、QPR、端末条件に依存する変更。
 
-Entry Point:
+調査の起点:
 - https://developer.android.com/about/versions/16/behavior-changes-all
 - https://developer.android.com/about/versions/16/behavior-changes-16
 
 公式文書確認日:
 - 2026-08-22
 
-## 使い方（How to Use）
+<a id="使い方how-to-use"></a>
+
+## 使い方
 
 各項目は次の順序で使用する。
 
@@ -29,7 +33,9 @@ Entry Point:
 5. 詳細な根拠と例外はリンク先の調査レポートで確認する。
 6. 最終 priority、severity、release readiness、customer communication priority は人間が決定する。
 
-## Applicability の先行判定
+<a id="applicability-の先行判定"></a>
+
+## 適用条件の先行判定
 
 | 分類 | 最初に確認する条件 | 基本方針 |
 | --- | --- | --- |
@@ -48,7 +54,9 @@ Entry Point:
 | [Privacy and health](case-guides/privacy-and-health.md) | health permissions、app-owned photos、Local Network Permission |
 | [UI and device form factors](case-guides/ui-and-device-form-factors.md) | adaptive layouts、virtual display、edge-to-edge、Predictive Back、accessibility、font、icons |
 
-## 収録項目（Coverage）
+<a id="収録項目coverage"></a>
+
+## 収録項目
 
 | 公式項目 | ケース別手順 |
 | --- | --- |
@@ -79,7 +87,9 @@ Entry Point:
 | Elegant font APIs deprecated and disabled | [UI / Device](case-guides/ui-and-device-form-factors.md#elegant-font-apis) |
 | Automatic themed app icons | [UI / Device](case-guides/ui-and-device-form-factors.md#automatic-themed-app-icons) |
 
-## Companion の統合方針
+<a id="companion-の統合方針"></a>
+
+## 補助資料の統合方針
 
 次の資料は独立した runtime change として重複掲載せず、親項目のケースへ統合する。
 

@@ -1,6 +1,10 @@
-# [Behavior Change / API] - 実行挙動比較（Runtime Behavior Comparison）
+<a id="behavior-change--api---実行挙動比較runtime-behavior-comparison"></a>
 
-## 位置づけ（Scope）
+# [Behavior Change / API] - 実行挙動比較
+
+<a id="位置づけscope"></a>
+
+## 位置づけ
 
 このファイルは、同じ入力条件に対する複数 API / 実装方式の実行順序、実行時刻、callback 選択、fallback を比較する companion document である。
 Behavior Change の根拠、適用条件、classification、confidence、Human Decision は primary report / one-page summary を正とする。
@@ -14,18 +18,22 @@ One-page summary:
 Implementation examples:
 - `<relative path>`
 
-## 対象（Target）
+<a id="対象target"></a>
+
+## 対象
 
 Android Behavior Change / API:
-- Document: `<URL>`
-- Section: `<Section Name>`
+- 文書: `<URL>`
+- セクション: `<Section Name>`
 
 適用条件の要点:
 - OS アップデート / 全アプリ:
 - targetSdkVersion:
 - その他の必須条件:
 
-## 使い方（How to Use）
+<a id="使い方how-to-use"></a>
+
+## 使い方
 
 - 比較対象には同じ入力、初期状態、clock、thread / lifecycle 条件を与える。
 - conceptual timeline、API 仕様から導く expected behavior、実機で観測した observed behavior を分ける。
@@ -33,7 +41,9 @@ Android Behavior Change / API:
 - production code と挙動確認用の `sleep` / fake clock / event recorder を混同しない。
 - API の優劣を一律に決めず、要件との対応関係を Human Decision の入力として示す。
 
-## 比較契約（Comparison Contract）
+<a id="比較契約comparison-contract"></a>
+
+## 比較契約
 
 | 条件 | 値 |
 | --- | --- |
@@ -55,15 +65,41 @@ Android Behavior Change / API:
 比較から除外する条件:
 - `<excluded condition and reason>`
 
-## 比較対象（Comparison Targets）
+<a id="比較対象comparison-targets"></a>
 
-| ID | API / implementation | Entry point | Selection / scheduling semantics | Fallback |
-| --- | --- | --- | --- | --- |
-| A | `<API A>` | `<entry>` | `<semantics>` | `<fallback>` |
-| B | `<API B>` | `<entry>` | `<semantics>` | `<fallback>` |
-| C | `<API C>` | `<entry>` | `<semantics>` | `<fallback>` |
+## 比較対象
 
-## 早見比較（At-a-Glance）
+
+### A
+
+- ID: A
+- API / implementation: `<API A>`
+- 調査の起点: `<entry>`
+- Selection / scheduling semantics: `<semantics>`
+- 代替経路: `<fallback>`
+
+
+### B
+
+- ID: B
+- API / implementation: `<API B>`
+- 調査の起点: `<entry>`
+- Selection / scheduling semantics: `<semantics>`
+- 代替経路: `<fallback>`
+
+
+### C
+
+- ID: C
+- API / implementation: `<API C>`
+- 調査の起点: `<entry>`
+- Selection / scheduling semantics: `<semantics>`
+- 代替経路: `<fallback>`
+
+
+<a id="早見比較at-a-glance"></a>
+
+## 早見比較
 
 | 比較項目 | A | B | C |
 | --- | --- | --- | --- |
@@ -74,7 +110,9 @@ Android Behavior Change / API:
 | lifecycle / cancel | `<value>` | `<value>` | `<value>` |
 | 主なリスク | `<value>` | `<value>` | `<value>` |
 
-## 用語（Terminology）
+<a id="用語terminology"></a>
+
+## 用語
 
 - Planned / selected: `<definition>`
 - Actual start / invoked: `<definition>`
@@ -82,7 +120,9 @@ Android Behavior Change / API:
 - Next / fallback: `<definition>`
 - Missed / unhandled: `<definition>`
 
-## 共通の観測コード（Common Instrumentation）
+<a id="共通の観測コードcommon-instrumentation"></a>
+
+## 共通の観測コード
 
 目的:
 - 比較対象ごとに同じ event format を記録する。
@@ -109,13 +149,17 @@ data class RuntimeEvent(
 - 実時間を使う manual test と fake clock を使う unit test を分ける。
 - `Thread.sleep` を使う場合は挙動確認専用であることを明記する。
 
-## Scenario 1: 通常状態（Normal Path）
+<a id="scenario-1-通常状態normal-path"></a>
+
+## Scenario 1: 通常状態
 
 ### 条件
 
 - `<condition>`
 
-### Expected timeline / flow
+<a id="expected-timeline--flow"></a>
+
+### 期待される時系列・処理の流れ
 
 ```text
 <timeline or event flow>
@@ -123,22 +167,32 @@ data class RuntimeEvent(
 
 ### 実行記録
 
-| Invocation | Planned / input | Actual start / invoked | Actual end / consumed | Next / fallback |
-| ---: | --- | --- | --- | --- |
-| 1 | `<value>` | `<value>` | `<value>` | `<value>` |
+
+#### 1
+
+- Invocation: 1
+- Planned / input: `<value>`
+- Actual start / invoked: `<value>`
+- Actual end / consumed: `<value>`
+- Next / fallback: `<value>`
+
 
 ### 解釈
 
 - `<what is equal>`
 - `<what differs>`
 
-## Scenario 2: 遅延 / callback 競合（Delayed or Competing Path）
+<a id="scenario-2-遅延--callback-競合delayed-or-competing-path"></a>
+
+## Scenario 2: 遅延 / callback 競合
 
 ### 条件
 
 - `<condition>`
 
-### Expected timeline / flow
+<a id="expected-timeline--flow-1"></a>
+
+### 期待される時系列・処理の流れ
 
 ```text
 <timeline or event flow>
@@ -146,10 +200,24 @@ data class RuntimeEvent(
 
 ### 比較
 
-| Implementation | 実行 / callback 順 | 回数 | Next / fallback | 結果 |
-| --- | --- | ---: | --- | --- |
-| A | `<order>` | `<count>` | `<value>` | `<result>` |
-| B | `<order>` | `<count>` | `<value>` | `<result>` |
+
+#### A
+
+- Implementation: A
+- 実行 / callback 順: `<order>`
+- 回数: `<count>`
+- Next / fallback: `<value>`
+- 結果: `<result>`
+
+
+#### B
+
+- Implementation: B
+- 実行 / callback 順: `<order>`
+- 回数: `<count>`
+- Next / fallback: `<value>`
+- 結果: `<result>`
+
 
 ## Scenario 3: 長時間処理 / handler が処理しない場合
 
@@ -157,7 +225,9 @@ data class RuntimeEvent(
 
 - `<condition>`
 
-### Expected timeline / flow
+<a id="expected-timeline--flow-2"></a>
+
+### 期待される時系列・処理の流れ
 
 ```text
 <timeline or event flow>
@@ -177,19 +247,45 @@ data class RuntimeEvent(
 
 ## Android バージョン / 設定比較
 
-| OS | targetSdkVersion | Compat / manifest | Expected behavior | Notes |
+| OS | targetSdkVersion | Compat / manifest | 期待挙動 | 補足 |
 | --- | ---: | --- | --- | --- |
 | `<OS>` | `<target>` | `<state>` | `<behavior>` | `<notes>` |
 
-## Expected / Observed
+<a id="expected--observed"></a>
 
-| Scenario | Expected | Observed | Result | Evidence |
-| --- | --- | --- | --- | --- |
-| Normal | `<expected>` | `<observed / 未実施>` | Pass / Fail / 未実施 | `<log / test>` |
-| Delayed / competing | `<expected>` | `<observed / 未実施>` | Pass / Fail / 未実施 | `<log / test>` |
-| Long / unhandled | `<expected>` | `<observed / 未実施>` | Pass / Fail / 未実施 | `<log / test>` |
+## 期待結果と観測結果
 
-## 実装選択マップ（Implementation Decision Input）
+
+### Normal
+
+- 条件: Normal
+- 期待結果: `<expected>`
+- 観測結果: `<observed / 未実施>`
+- 結果: Pass / Fail / 未実施
+- 根拠: `<log / test>`
+
+
+### Delayed / competing
+
+- 条件: Delayed / competing
+- 期待結果: `<expected>`
+- 観測結果: `<observed / 未実施>`
+- 結果: Pass / Fail / 未実施
+- 根拠: `<log / test>`
+
+
+### Long / unhandled
+
+- 条件: Long / unhandled
+- 期待結果: `<expected>`
+- 観測結果: `<observed / 未実施>`
+- 結果: Pass / Fail / 未実施
+- 根拠: `<log / test>`
+
+
+<a id="実装選択マップimplementation-decision-input"></a>
+
+## 実装選択マップ
 
 | 要件 | 実装候補 | 理由 | 追加確認 |
 | --- | --- | --- | --- |
@@ -197,7 +293,9 @@ data class RuntimeEvent(
 
 この表は最終優先度や採用 API を決定しない。最終判断は Human Decision とする。
 
-## テスト仕様（Verification Specification）
+<a id="テスト仕様verification-specification"></a>
+
+## テスト仕様
 
 - Given: `<initial state>`
 - When: `<input / event>`
@@ -210,26 +308,38 @@ data class RuntimeEvent(
 - Instrumentation:
 - Manual / device:
 
-## Fact / Evidence / Confidence
+<a id="fact--evidence--confidence"></a>
 
-| Fact | Evidence | Confidence |
+## 事実・根拠・信頼度
+
+| 事実 | 根拠 | 信頼度 |
 | --- | --- | --- |
 | `<fact>` | `<official doc / source / test>` | High / Medium / Low |
 
-## References
+<a id="references"></a>
 
-### Entry Point
+## 参照資料
+
+<a id="entry-point"></a>
+
+### 調査の起点
 
 - `<Behavior Change URL>`
 
-### Official Documentation
+<a id="official-documentation"></a>
+
+### 公式文書
 
 - `<API / migration guide URL>`
 
-### Source Code
+<a id="source-code"></a>
+
+### ソースコード
 
 - `<AOSP / library source URL>`
 
-### Validation
+<a id="validation"></a>
+
+### 検証資料
 
 - `<test / log / sample project>`

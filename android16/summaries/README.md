@@ -1,12 +1,16 @@
-# Android 16 One Page Summaries
+<a id="android-16-one-page-summaries"></a>
+
+# Android 16の1ページ要約
 
 顧客説明・社内共有に使える 1 ページ要約を配置する。
 
-## Classification Index
+<a id="classification-index"></a>
+
+## 分類別索引
 
 1ページ要約は、分類ごとにここから辿れるようにする。
 
-| Classification | Summaries |
+| 適用分類 | Summaries |
 | --- | --- |
 | [OS update / all apps](../behavior-changes/README.md#os-update--all-apps) | [Improved bond loss handling](all/connectivity/improved-bond-loss-handling-summary.md), [16 KB page size compatibility mode](all/core-functionality/16-kb-page-size-compatibility-mode-summary.md), [Abandoned empty jobs stop reason](all/core-functionality/abandoned-empty-jobs-stop-reason-summary.md), [Fully deprecating JobInfo#setImportantWhileForeground](all/core-functionality/fully-deprecating-jobinfo-setimportantwhileforeground-summary.md), [JobScheduler quota optimizations](all/core-functionality/jobscheduler-quota-optimizations-summary.md), [JobScheduler quota optimizations testing](all/core-functionality/jobscheduler-quota-optimizations-testing-summary.md), [Ordered broadcast priority scope no longer global](all/core-functionality/ordered-broadcast-priority-scope-no-longer-global-summary.md), [Virtual device owner overrides](all/device-form-factors/virtual-device-owner-overrides-summary.md), [Virtual device owner overrides - Per-app overrides](all/device-form-factors/virtual-device-owner-overrides-per-app-overrides-summary.md), [Virtual device owner overrides - Common breaking changes](all/device-form-factors/virtual-device-owner-overrides-common-breaking-changes-summary.md), [Virtual device owner overrides - References](all/device-form-factors/virtual-device-owner-overrides-references-summary.md), [Companion apps no longer notified of discovery timeouts](all/security/companion-apps-no-longer-notified-of-discovery-timeouts-summary.md), [Improved security against Intent redirection attacks](all/security/improved-security-against-intent-redirection-attacks-summary.md), [Intent redirection opt-out](all/security/improved-security-against-intent-redirection-attacks-opt-out-summary.md), [Intent redirection reflection fallback](all/security/improved-security-against-intent-redirection-attacks-targeting-before-16-summary.md), [Deprecating disruptive accessibility announcements](all/user-experience-and-system-ui/deprecating-disruptive-accessibility-announcements-summary.md), [Support for 3-button navigation](all/user-experience-and-system-ui/support-for-3-button-navigation-predictive-back-summary.md), [Automatic themed app icons](all/user-experience-and-system-ui/automatic-themed-app-icons-summary.md), [New intents to handle bond loss and encryption changes](target/connectivity/new-intents-to-handle-bond-loss-and-encryption-changes-summary.md), [Adapting to varying OEM implementations of bond loss](target/connectivity/adapting-to-varying-oem-implementations-bond-loss-summary.md), [GPU syscall filtering](target/security/gpu-syscall-filtering-summary.md), [GPU syscall filtering FAQ](target/security/gpu-syscall-filtering-faq-summary.md) |
 | [targetSdkVersion 36](../behavior-changes/README.md#targetsdkversion-36) | 現在、primary label が `TARGET_SDK_36` の tracked summary はありません |
@@ -16,16 +20,25 @@
 | [API addition only](../behavior-changes/README.md#api-addition-only) | [CompanionDeviceManager による Bluetooth bond 削除 API](target/connectivity/new-way-to-remove-bluetooth-bond-summary.md) |
 | [Unknown / needs evidence](../behavior-changes/README.md#unknown--needs-evidence) | [Apps targeting Android 16 cross-reference](all/overview/apps-targeting-android-16-cross-reference-summary.md) |
 
-## App-Specific Summaries
+<a id="app-specific-summaries"></a>
 
-| Report | Notes |
+## アプリ別要約
+
+| 主レポート | 補足 |
 | --- | --- |
 | [Wireless camera companion](../app-reports/wireless-camera-companion/investigation-report.md) | アプリ種別横断 report。個別 summary ではなく app report 本体を参照する。 |
 
-## Template
+<a id="template"></a>
+
+## テンプレート
 
 Use:
 
 ```text
 android16/templates/one-page-summary-template.md
 ```
+
+## 調査資料の読み方
+
+結論・対応候補・対象条件・信頼度と未確認を先に確認する。詳細な根拠と検証条件は主レポート、
+最初の判断材料は要約から読む。[共通書式](../../docs/workflow/REPORT_FORMAT.md)に従い、書式更新と技術的な再検証は区別する。

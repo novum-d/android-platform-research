@@ -1,4 +1,6 @@
-# [Behavior Change Title] - Android 17 対応例
+<a id="behavior-change-title---android-17-対応例"></a>
+
+# [変更名] - Android 17 対応例
 
 ## 位置づけ
 
@@ -42,7 +44,9 @@ rg -n "<API|manifest|pattern>" app src
 - 一時対応:
 - 避ける:
 
-## 例1: [Scenario]
+<a id="例1-scenario"></a>
+
+## 例1: [想定場面]
 
 目的:
 
@@ -74,7 +78,9 @@ rg -n "<API|manifest|pattern>" app src
 - Android 17 / targetSdkVersion 36:
 - Android 17 / targetSdkVersion 37:
 
-## 例2: [Manifest / XML / Native / Test]
+<a id="例2-manifest--xml--native--test"></a>
+
+## 例2: [Manifest / XML / ネイティブコード / テスト]
 
 ```xml
 <!-- Example -->
@@ -96,13 +102,17 @@ rg -n "<API|manifest|pattern>" app src
 - success / denial / revoke / exception / process deathを必要に応じて確認した。
 - ObservedをExpectedから分離した。
 
-## References
+<a id="references"></a>
+
+## 参照資料
 
 - 公式文書:
 - 主レポート:
 - 比較資料:
 
-## Human Decision
+<a id="human-decision"></a>
+
+## 所有者の判断
 
 この対応例では最終priority、severity、release readinessを決定しない。
 主レポートまたはdecision logの人間による判断を参照する。

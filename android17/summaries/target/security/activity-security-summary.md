@@ -1,46 +1,35 @@
-# Activity Security - 1ページ要約
+<a id="activity-security---1ページ要約"></a>
 
-## 対象
+# Activity起動のセキュリティ強化 - 1ページ要約
 
-Android 17 Behavior Change
-
-比較元:
-- android-16.0.0_r4
-
-比較先:
-- android-17.0.0_r1
-
-以前の targetSdkVersion:
-- 36
-
-対象 targetSdkVersion:
-- 37
-
-## 適用条件
-
-- 主分類（Primary classification）: TARGET_SDK_37_CONDITIONAL
-- OS アップデート / 全アプリ（OS update / all apps）: 主条件ではない。`ASM_RESTRICTIONS` は targetSdkVersion 37 以上で enabled。
-- targetSdkVersion 37 以上: 該当。
-- その他の必須条件（Other required conditions）: PendingIntent / IntentSender 経由の background activity start、ActivityOptions BAL mode、caller / real caller の visible state。
-- Compat Change ID: `230590090L`
-- Compat default state: `@EnabledAfter(targetSdkVersion = BAKLAVA)`。Android 17 / targetSdkVersion 37 以上で enabled。
-- 参考 URL: https://developer.android.com/guide/components/activities/secure-bal
-
-## 早見マトリクス
-
-| シナリオ | 影響 |
-| --- | --- |
-| Android 17 / targetSdkVersion 36 | compat default では `ASM_RESTRICTIONS` disabled。 |
-| Android 17 / targetSdkVersion 37 + `ALLOW_IF_VISIBLE` | caller / real caller が visible / foreground の場合に限定して BAL を許可。 |
-| Android 17 / targetSdkVersion 37 + `ALLOW_ALWAYS` | BAL permission、SYSTEM_ALERT_WINDOW、allowlist など広い exemption を評価。特殊用途向け。 |
-
-## 要約
+## 結論
 
 Android 17 では、PendingIntent / IntentSender 経由の Background Activity Launch がより厳格になり、legacy `MODE_BACKGROUND_ACTIVITY_START_ALLOWED` から `MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE` または `MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS` への移行が必要になる。
 
 AOSP では `BackgroundActivityStartController.ASM_RESTRICTIONS = 230590090L` が `@EnabledAfter(BAKLAVA)` として定義され、targetSdkVersion 37 以上で Activity Security rules が enabled になることを確認した。
 
-## 顧客影響
+- 主分類: TARGET_SDK_37_CONDITIONAL
+- 信頼度: High
+
+## 必要な対応
+
+- 必須対応候補: `MODE_BACKGROUND_ACTIVITY_START_ALLOWED` と PendingIntent / IntentSender 経由の Activity 起動箇所を棚卸しする。
+- 対応候補: `ALLOW_IF_VISIBLE` へ移行し、background 状態では通知タップなど user-mediated path にする。通知経由の場合は Activity PendingIntent を直接使っているか、broadcast / service trampoline を挟んでいないか確認する。
+- テスト: targetSdkVersion 36 / 37、caller visible / background、`ALLOW_IF_VISIBLE` / `ALLOW_ALWAYS` を分けて検証する。
+
+## 対象条件
+
+### 適用条件
+
+- 主分類: TARGET_SDK_37_CONDITIONAL
+- OS アップデート / 全アプリ（OS update / all apps）: 主条件ではない。`ASM_RESTRICTIONS` は targetSdkVersion 37 以上で enabled。
+- targetSdkVersion 37 以上: 該当。
+- その他の必須条件（Other required conditions）: PendingIntent / IntentSender 経由の background activity start、ActivityOptions BAL mode、caller / real caller の visible state。
+- Compat Change ID: `230590090L`
+- Compat既定状態: `@EnabledAfter(targetSdkVersion = BAKLAVA)`。Android 17 / targetSdkVersion 37 以上で enabled。
+- 参考 URL: https://developer.android.com/guide/components/activities/secure-bal
+
+### 顧客影響
 
 - 通知、アラーム、認証、決済、デバイス連携、外部アプリ連携などで background から画面を起動する設計に影響する。
 - 通常用途では `ALLOW_IF_VISIBLE` を使い、visible でない状態からの起動は通知など user-mediated path に寄せる必要がある。
@@ -48,34 +37,22 @@ AOSP では `BackgroundActivityStartController.ASM_RESTRICTIONS = 230590090L` �
 - 公式 Activity security guide は、system が送信した notification `PendingIntent` からの Activity 起動を BAL exception として説明している。そのため、他アプリ操作中でも、ユーザーが Foreground Service notification や push notification をタップし、通知の Activity PendingIntent が直接起動される flow は通常 user-mediated launch として扱える。一方、通知タップ後に broadcast / service を挟んで Activity を起動する notification trampoline 型や、tap 後の非同期 background 起動は要確認。
 - 常時起動が必要な特殊用途だけ `ALLOW_ALWAYS` を検討する。
 
-## 対応要否
+## 検証と未確認
 
-- 必須対応候補: `MODE_BACKGROUND_ACTIVITY_START_ALLOWED` と PendingIntent / IntentSender 経由の Activity 起動箇所を棚卸しする。
-- 推奨対応: `ALLOW_IF_VISIBLE` へ移行し、background 状態では通知タップなど user-mediated path にする。通知経由の場合は Activity PendingIntent を直接使っているか、broadcast / service trampoline を挟んでいないか確認する。
-- テスト: targetSdkVersion 36 / 37、caller visible / background、`ALLOW_IF_VISIBLE` / `ALLOW_ALWAYS` を分けて検証する。
+- 2026-08-22の再検証では、実機観測を新規実施していない。
 
-## 根拠（Evidence）
+詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/security/activity-security.md#要約の補足記録)を参照する。
 
-- 公式ドキュメント: https://developer.android.com/about/versions/17/behavior-changes-17
-- 公式 Activity security guide: https://developer.android.com/guide/components/activities/secure-bal
-- AOSP: `core/java/android/app/ActivityOptions.java` の `MODE_BACKGROUND_ACTIVITY_START_ALLOWED` は deprecated。
-- AOSP: `MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE` は visible window がある場合だけ BAL privileges を付与。
-- AOSP: `MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS` は広い BAL privileges を付与する特殊用途向け mode。
-- AOSP: `services/core/java/com/android/server/wm/BackgroundActivityStartController.java` の `ASM_RESTRICTIONS = 230590090L`
-- AOSP: `ASM_RESTRICTIONS` は `@EnabledAfter(targetSdkVersion = BAKLAVA)` かつ `@Overridable`。
-- AOSP: `ALLOW_IF_VISIBLE` の場合、caller / real caller visible / foreground 系 check に限定される。
+## 根拠と判断状態
 
-## 人間の判断欄（Human Decision）
+[主レポート](../../../behavior-changes/target/security/activity-security.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/security/activity-security.md#要約の補足記録)を参照する。
 
-最終優先度（Final Priority）:
+<a id="人間の判断欄human-decision"></a>
+
+### 所有者の判断
+
+最終優先度:
 - 人間による判断が必要
 
 判断（Decision）:
 - 未判断
-
-## 再検証記録（2026-08-22）
-
-- Android 17 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
-- 対応する[主レポート](../../../behavior-changes/target/security/activity-security.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
-- 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
-- 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。

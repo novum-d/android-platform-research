@@ -1,14 +1,28 @@
-# BC-010: Virtual device owner overrides
+<a id="bc-010-virtual-device-owner-overrides"></a>
 
-## 基本情報
+# BC-010: 仮想デバイス所有者による設定の上書き
 
-Behavior Change 文書:
-- URL: https://developer.android.com/about/versions/16/behavior-changes-all#virtual-device-owner-overrides
-- Section: Virtual device owner overrides
 
-既存調査:
-- [android16/behavior-changes/all/device-form-factors/virtual-device-owner-overrides.md](../../../behavior-changes/all/device-form-factors/virtual-device-owner-overrides.md)
-- [android16/summaries/all/device-form-factors/virtual-device-owner-overrides-summary.md](../../../summaries/all/device-form-factors/virtual-device-owner-overrides-summary.md)
+## 結論と対応
+
+- projection上で固定方向 / aspect ratio / サイズ変更可否の制約が無視される。
+
+この影響は既存調査の条件に基づく候補である。対象アプリの確認範囲と信頼度を以下で確認する。
+
+- 主分類: `OS_UPDATE_ALL_APPS`
+- 信頼度: High。
+
+## アプリ影響
+
+想定される影響:
+- projection上で固定方向 / aspect ratio / サイズ変更可否の制約が無視される。
+- car display / PC / Chromebook で phone portrait UI が崩れる。
+- local phone display では問題が出ないため QA で見落としやすい。
+
+対応候補:
+- projection use case の有無を確認する。
+- external display / virtual display で camera live view、remote control、image viewer をテストする。
+- WindowMetrics / Configuration / input modality を記録する。
 
 ## 対象アプリとの関係
 
@@ -32,8 +46,18 @@ Behavior Change 文書:
 - selected virtual display で override enabled。
 - app が projected display 上で実行される。
 
-Confidence:
+信頼度:
 - High。
+
+<a id="テスト観点"></a>
+
+## 検証観点
+
+- local physical display。
+- virtual device owner projection。
+- selected virtual device override enabled / disabled。
+- PC / VR / car / Chromebook。
+- orientation / aspect ratio / resizability restriction respected / ignored。
 
 ## AOSP / 公式根拠
 
@@ -43,27 +67,19 @@ Confidence:
 - WindowManager の orientation / aspect ratio / resizability policy が display setting を参照。
 - local physical display の通常実行とは別。
 
-## アプリ影響
+## 基本情報
 
-想定される影響:
-- projection上で固定方向 / aspect ratio / サイズ変更可否の制約が無視される。
-- car display / PC / Chromebook で phone portrait UI が崩れる。
-- local phone display では問題が出ないため QA で見落としやすい。
+Behavior Change 文書:
+- URL: https://developer.android.com/about/versions/16/behavior-changes-all#virtual-device-owner-overrides
+- セクション: Virtual device owner overrides
 
-推奨対応:
-- projection use case の有無を確認する。
-- external display / virtual display で camera live view、remote control、image viewer をテストする。
-- WindowMetrics / Configuration / input modality を記録する。
+既存調査:
+- [android16/behavior-changes/all/device-form-factors/virtual-device-owner-overrides.md](../../../behavior-changes/all/device-form-factors/virtual-device-owner-overrides.md)
+- [android16/summaries/all/device-form-factors/virtual-device-owner-overrides-summary.md](../../../summaries/all/device-form-factors/virtual-device-owner-overrides-summary.md)
 
-## テスト観点
+<a id="human-decision"></a>
 
-- local physical display。
-- virtual device owner projection。
-- selected virtual device override enabled / disabled。
-- PC / VR / car / Chromebook。
-- orientation / aspect ratio / resizability restriction respected / ignored。
+## 所有者の判断
 
-## Human Decision
-
-- Final priority: TBD by human
+- 最終優先度: TBD by human
 - Release readiness impact: TBD by human

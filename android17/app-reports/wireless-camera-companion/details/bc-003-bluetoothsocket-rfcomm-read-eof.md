@@ -1,19 +1,49 @@
-# BC-003: Consistent BluetoothSocket read() behavior for RFCOMM
+<a id="bc-003-consistent-bluetoothsocket-read-behavior-for-rfcomm"></a>
 
-## 基本情報（Basic Information）
+# BC-003: RFCOMMにおけるBluetoothSocket read()の挙動の一貫化
 
-Behavior Change 文書:
-- URL: https://developer.android.com/about/versions/17/behavior-changes-17
-- Section: Consistent BluetoothSocket read() behavior for RFCOMM
 
-Original statement:
-> targetSdkVersion 37 のアプリでは、RFCOMM-based `BluetoothSocket` の `InputStream.read()` が socket closed / connection dropped 時に `-1` を返す、という趣旨の公式説明。
+## 結論と対応
 
-調査対象 Android バージョン:
-- From: android-16.0.0_r4
-- To: android-17.0.0_r1
+- 切断時に read loop が終了しない、または disconnect UI に遷移しない可能性。
 
-## 対象アプリとの関係（Relevance to Target App）
+### 最初に確認する対応候補
+
+- `bytesRead == -1` を EOF / disconnect として処理する修正が必要。
+
+- `BluetoothSocket.getInputStream().read()` の戻り値 check。
+
+- `IOException` catch だけで終了していないか。
+
+この影響は既存調査の条件に基づく候補である。対象アプリの確認範囲と信頼度を以下で確認する。
+
+- 主分類: TARGET_SDK_37_CONDITIONAL
+- 信頼度: High
+
+<a id="アプリ影響app-impact"></a>
+
+## アプリ影響
+
+想定される影響:
+- 切断時に read loop が終了しない、または disconnect UI に遷移しない可能性。
+
+ユーザー影響:
+- カメラ切断後も接続中表示が残る、再接続できない、転送中 UI が止まる可能性。
+
+開発者影響:
+- `bytesRead == -1` を EOF / disconnect として処理する修正が必要。
+
+既存実装で確認すべき点:
+- `BluetoothSocket.getInputStream().read()` の戻り値 check。
+- `IOException` catch だけで終了していないか。
+
+対応候補:
+- `-1` handling を追加する。
+- remote disconnect、local close、Bluetooth off、range out をテストする。
+
+<a id="対象アプリとの関係relevance-to-target-app"></a>
+
+## 対象アプリとの関係
 
 関連するアプリ機能:
 - Bluetooth Classic / RFCOMM / SPP 相当の通信。
@@ -30,96 +60,40 @@ Original statement:
 判断理由:
 - カメラ連携アプリが Classic Bluetooth RFCOMM を利用するか未確認。利用している場合、切断処理の read loop に直接影響する。
 
-## 適用条件分類（Applicability Classification）
+<a id="適用条件分類applicability-classification"></a>
 
-主分類（Primary classification）:
+## 適用条件分類
+
+主分類:
 - TARGET_SDK_37_CONDITIONAL
 
-早見表（At-a-glance impact）:
+早見表:
 
-| 確認項目（Question） | 回答（Answer） | 根拠（Evidence） |
+| 確認項目 | 回答 | 根拠 |
 | --- | --- | --- |
 | Android 17 に OS アップデートしただけで適用されるか | No | Android 17 / targetSdkVersion 36 では旧挙動。 |
 | targetSdkVersion 37 以上が必要か | Yes | Change ID `383671392` が targetSdkVersion 37 で enabled。 |
 | 追加の実行時条件があるか | Yes | RFCOMM `BluetoothSocket`、read loop、socket close / disconnect。 |
 | Compat Change ID が関係するか | Yes | `MAKE_SOCKET_READ_BEHAVIOR_CONSISTENT`。 |
 
-必要な実行時条件（Required runtime conditions）:
-- Android version: Android 17。
+必要な実行時条件:
+- Androidバージョン: Android 17。
 - targetSdkVersion: 37 以上。
-- Device/form factor: 条件なし。
-- Permission/API/component condition: RFCOMM-based `BluetoothSocket`。
-- App state/process condition: read 中の local close / remote disconnect / connection drop。
+- 端末・形態: 条件なし。
+- 権限・API・コンポーネント条件: RFCOMM-based `BluetoothSocket`。
+- アプリ・プロセス状態の条件: read 中の local close / remote disconnect / connection drop。
 
 Compat framework:
 - Change ID: `383671392`
-- Change name: `MAKE_SOCKET_READ_BEHAVIOR_CONSISTENT`
-- Default state: `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)`
-- Toggleable for testing: compat change として確認候補。
+- 変更名: `MAKE_SOCKET_READ_BEHAVIOR_CONSISTENT`
+- 既定状態: `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)`
+- テスト時の切替可否: compat change として確認候補。
 
-## AOSP 調査（AOSP Investigation）
+<a id="confidence"></a>
 
-関連ファイル:
-- `tmp/aosp-checkouts/Bluetooth/framework/java/android/bluetooth/BluetoothSocket.java`
+## 信頼度
 
-確認したソース文脈（Source Context Reviewed）:
-
-| ファイル / シンボル（File / symbol） | Android 16 の基準挙動（baseline） | Android 17 の挙動 | このコードパスを根拠にする理由 |
-| --- | --- | --- | --- |
-| `BluetoothSocket.java` / read EOF path | EOF 時に `IOException` path | targetSdkVersion 37 以上では `-1` を返す | アプリの read loop が直接呼ぶ API の挙動差分。 |
-
-必須記入項目:
-- Entry point / caller: app read loop -> `BluetoothSocket` input stream -> RFCOMM socket。
-- Relevant class or service responsibility: Bluetooth socket read / EOF handling。
-- Runtime path from app API / system event to changed code: remote disconnect / local close -> `read()` return path。
-- Why unrelated code paths were excluded: BLE GATT は RFCOMM `BluetoothSocket` ではないため除外。
-
-差分解釈（Diff Interpretation）:
-- Changed condition / gate: targetSdkVersion 37 以上で EOF が `-1`。
-- Removed behavior: targetSdkVersion 37 以上では EOF を `IOException` だけで扱う旧挙動から変わる。
-
-適用ゲート根拠（Applicability Gate Evidence）:
-- targetSdkVersion gate: targetSdkVersion 37。
-- CompatChanges.isChangeEnabled / ChangeId: `383671392`。
-- @EnabledAfter / @EnabledSince / default state: targetSdkVersion 37 以上で enabled。
-- Gate conclusion: Android 17 / targetSdkVersion 37 / RFCOMM `BluetoothSocket` read loop に適用。
-
-## 事実・観察・仮説・結論（Facts / Observations / Hypotheses / Conclusion）
-
-事実（Facts）:
-- Android 17 / targetSdkVersion 37 では RFCOMM read EOF が `-1` を返す。
-
-観察（Observations）:
-- `IOException` catch だけで切断処理をしている実装は影響を受ける。
-
-仮説（Hypotheses）:
-- 対象アプリが RFCOMM を使う場合、切断時の loop 終了、UI 更新、再接続 trigger が変わる可能性がある。
-
-結論（Conclusion）:
-- RFCOMM 利用有無と read loop 実装を確認する。該当する場合は対応必須候補。
-
-## アプリ影響（App Impact）
-
-想定される影響:
-- 切断時に read loop が終了しない、または disconnect UI に遷移しない可能性。
-
-ユーザー影響:
-- カメラ切断後も接続中表示が残る、再接続できない、転送中 UI が止まる可能性。
-
-開発者影響:
-- `bytesRead == -1` を EOF / disconnect として処理する修正が必要。
-
-既存実装で確認すべき点:
-- `BluetoothSocket.getInputStream().read()` の戻り値 check。
-- `IOException` catch だけで終了していないか。
-
-推奨対応候補:
-- `-1` handling を追加する。
-- remote disconnect、local close、Bluetooth off、range out をテストする。
-
-## Confidence
-
-Confidence:
+信頼度:
 - High
 
 Confidence の根拠:
@@ -128,4 +102,62 @@ Confidence の根拠:
 不足している根拠:
 - 対象アプリが RFCOMM を使うか未確認。
 
----
+<a id="aosp-調査aosp-investigation"></a>
+
+## AOSP 調査
+
+関連ファイル:
+- `tmp/aosp-checkouts/Bluetooth/framework/java/android/bluetooth/BluetoothSocket.java`
+
+確認したソース文脈:
+
+| ファイル / シンボル | Android 16 の基準挙動（baseline） | Android 17 の挙動 | このコードパスを根拠にする理由 |
+| --- | --- | --- | --- |
+| `BluetoothSocket.java` / read EOF path | EOF 時に `IOException` path | targetSdkVersion 37 以上では `-1` を返す | アプリの read loop が直接呼ぶ API の挙動差分。 |
+
+必須記入項目:
+- 入口 / 呼出元: app read loop -> `BluetoothSocket` input stream -> RFCOMM socket。
+- 関連クラス・サービスの責務: Bluetooth socket read / EOF handling。
+- アプリAPI・システムイベントから変更箇所への経路: remote disconnect / local close -> `read()` return path。
+- 関連しない経路を除外した理由: BLE GATT は RFCOMM `BluetoothSocket` ではないため除外。
+
+差分解釈:
+- Changed condition / gate: targetSdkVersion 37 以上で EOF が `-1`。
+- Removed behavior: targetSdkVersion 37 以上では EOF を `IOException` だけで扱う旧挙動から変わる。
+
+適用ゲート根拠:
+- targetSdkVersionによる適用条件: targetSdkVersion 37。
+- CompatChanges.isChangeEnabled / ChangeId: `383671392`。
+- @EnabledAfter / @EnabledSince / default state: targetSdkVersion 37 以上で enabled。
+- Gate conclusion: Android 17 / targetSdkVersion 37 / RFCOMM `BluetoothSocket` read loop に適用。
+
+<a id="事実観察仮説結論facts--observations--hypotheses--conclusion"></a>
+
+## 事実・観察・仮説・結論
+
+事実:
+- Android 17 / targetSdkVersion 37 では RFCOMM read EOF が `-1` を返す。
+
+観察:
+- `IOException` catch だけで切断処理をしている実装は影響を受ける。
+
+仮説:
+- 対象アプリが RFCOMM を使う場合、切断時の loop 終了、UI 更新、再接続 trigger が変わる可能性がある。
+
+結論:
+- RFCOMM 利用有無と read loop 実装を確認する。該当する場合は対応必須候補。
+
+<a id="基本情報basic-information"></a>
+
+## 基本情報
+
+Behavior Change 文書:
+- URL: https://developer.android.com/about/versions/17/behavior-changes-17
+- セクション: Consistent BluetoothSocket read() behavior for RFCOMM
+
+Original statement:
+> targetSdkVersion 37 のアプリでは、RFCOMM-based `BluetoothSocket` の `InputStream.read()` が socket closed / connection dropped 時に `-1` を返す、という趣旨の公式説明。
+
+調査対象 Android バージョン:
+- 比較元: android-16.0.0_r4
+- 比較先: android-17.0.0_r1

@@ -1,18 +1,24 @@
-# Android 17 判断ログ（Decision Log）
+<a id="android-17-判断ログdecision-log"></a>
+
+# Android 17 判断ログ
 
 このファイルは、Android 17 調査に関する人間の判断を記録する。
 
-## テンプレート（Template）
+<a id="テンプレートtemplate"></a>
 
-### YYYY-MM-DD - タイトル（Title）
+## テンプレート
+
+<a id="yyyy-mm-dd---タイトルtitle"></a>
+
+### YYYY-MM-DD - タイトル
 
 判断（Decision）:
 
 理由（Reason）:
 
-影響（Impact）:
+影響:
 
-関連ファイル（Related Files）:
+関連ファイル:
 
 記入例:
 - 判断: 関連AOSP projectのgate evidenceを確認するまではLow confidenceとする。

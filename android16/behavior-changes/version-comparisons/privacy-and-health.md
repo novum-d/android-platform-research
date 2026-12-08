@@ -1,23 +1,27 @@
-# Android 15 → 16 Privacy and Health 挙動比較
+<a id="android-15--16-privacy-and-health-挙動比較"></a>
 
-## 1. 比較範囲
+# Android 15 → 16のプライバシー・健康の挙動比較
 
-- [比較一覧](README.md)
-- [ケース別対応手順](../case-guides/privacy-and-health.md)
-- Baseline: Android 15 / `android-15.0.0_r36`
-- Target: Android 16 / `android-16.0.0_r4`
-- Observed: permission UI、MediaStore access、LAN traffic とも未実施
-
-## 2. 先に結論
+## 先に結論
 
 Privacy / Health の3項目はいずれも追加条件が重要である。
 Android 16 へ更新しただけで一律に permission が失われるわけではない。
 Health と app-owned photos は targetSdkVersion 36、Local Network Permission は現在の
 Android 16 では compat opt-in が主 gate になる。
 
-## 3. 項目別比較
+## 比較範囲
 
-### Health and fitness permissions
+- [比較一覧](README.md)
+- [ケース別対応手順](../case-guides/privacy-and-health.md)
+- 比較元: Android 15 / `android-15.0.0_r36`
+- 対象: Android 16 / `android-16.0.0_r4`
+- 観測結果: permission UI、MediaStore access、LAN traffic とも未実施
+
+## 項目別比較
+
+<a id="health-and-fitness-permissions"></a>
+
+### 健康・フィットネス権限
 
 - [主レポート](../target/health-and-fitness/health-and-fitness-permissions.md)
 - [要約](../../summaries/target/health-and-fitness/health-and-fitness-permissions-summary.md)
@@ -37,7 +41,9 @@ Android 15: heart rate -> BODY_SENSORS
 Android 16 target36: heart rate -> READ_HEART_RATE
 ```
 
-### App-owned photos
+<a id="app-owned-photos"></a>
+
+### アプリが所有する写真
 
 - [主レポート](../target/privacy/app-owned-photos.md)
 - [要約](../../summaries/target/privacy/app-owned-photos-summary.md)
@@ -51,7 +57,9 @@ Android 16 target36: heart rate -> READ_HEART_RATE
 
 full media permission、URI grant、limited selected access は別経路としてテストする。
 
-### Local Network Permission
+<a id="local-network-permission"></a>
+
+### ローカルネットワーク権限
 
 - [主レポート](../target/privacy/local-network-permission.md)
 - [要約](../../summaries/target/privacy/local-network-permission-summary.md)
@@ -66,7 +74,7 @@ full media permission、URI grant、limited selected access は別経路とし�
 
 `ACCESS_LOCAL_NETWORK` の将来 enforcement と Android 16 current opt-in test を同じ expected result にしない。
 
-## 4. OS / targetSdk / opt-in マトリクス
+## OS / targetSdk / opt-in マトリクス
 
 | 項目 | Android 15 / target35 | Android 16 / target35 | Android 16 / target36 | 追加 gate |
 | --- | --- | --- | --- | --- |
@@ -74,9 +82,9 @@ full media permission、URI grant、limited selected access は別経路とし�
 | App-owned photos | dedicated featureなし | compat default off | preselect / deselect revoke | limited picker + owned media |
 | Local Network | unrestricted LAN | default unrestricted | default unrestricted | compat opt-in + permission state |
 
-## 5. シナリオ別対応
+## シナリオ別対応
 
-| Scenario | 判定条件 | Android 15 | Android 16対応 |
+| 条件 | 判定条件 | Android 15 | Android 16対応 |
 | --- | --- | --- | --- |
 | Foreground heart rate | sensor read | `BODY_SENSORS` | target36では`READ_HEART_RATE` |
 | Background health | background read | legacy background permission | health background permission + FGS state |
@@ -85,9 +93,9 @@ full media permission、URI grant、limited selected access は別経路とし�
 | LAN denied | compat opt-in + no grant |該当gateなし | socket error、UX、fallback |
 | LAN granted | compat opt-in + Nearby granted |該当gateなし | outbound / inboundを再検証 |
 
-## 6. 比較試験
+## 比較試験
 
-| Case | 固定条件 | Expected Android 15 | Expected Android 16 | Observed |
+| ケース | 固定条件 | Expected Android 15 | Expected Android 16 | 観測結果 |
 | --- | --- | --- | --- | --- |
 | P1 | 同一heart-rate read | legacy permission | target36でgranular permission | 未実施 |
 | P2 | 同一owned media + limited picker | dedicated preselectなし | target36でpreselected | 未実施 |
@@ -95,7 +103,9 @@ full media permission、URI grant、limited selected access は別経路とし�
 | P4 | LAN outbound / inbound | `INTERNET`で成功 | defaultは成功、opt-in deniedは失敗 | 未実施 |
 | P5 | WebView / native / OkHttp LAN |成功 | host UID permissionに従う | 未実施 |
 
-## 7. Evidence / Human Decision
+<a id="evidence--human-decision"></a>
+
+## 根拠と所有者の判断
 
 Facts、permission定義、compat Change ID、例外、confidence は各主レポートを正とする。
 grant / deny / revoke、upgrade / reinstall、secondary user / work profile を必要に応じて分離する。

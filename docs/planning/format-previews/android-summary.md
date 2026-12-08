@@ -1,6 +1,6 @@
 # Android 16：大画面の画面向き・サイズ制限の変更
 
-> **フォーマットの提案見本・未採用。** [既存要約](../../../android16/summaries/target/device-form-factors/adaptive-layouts-summary.md)の記載を短く再配置したもの。
+> **承認された書式案の検討時見本。** 適用後の正本は[既存要約](../../../android16/summaries/target/device-form-factors/adaptive-layouts-summary.md)を参照する。
 > 原本の再検証記録: 2026-08-22。見本作成: 2026-12-08。今回、技術内容の最新性は再確認していない。
 
 ## 結論

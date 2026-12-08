@@ -1,23 +1,27 @@
-# Android 15 → 16 Connectivity and Security 挙動比較
+<a id="android-15--16-connectivity-and-security-挙動比較"></a>
 
-## 1. 比較範囲
+# Android 15 → 16の接続・セキュリティの挙動比較
 
-- [比較一覧](README.md)
-- [ケース別対応手順](../case-guides/connectivity-and-security.md)
-- Baseline: Android 15 / `android-15.0.0_r36`
-- Target: Android 16 / `android-16.0.0_r4`
-- Observed: 対象アプリ、peripheral、OEM で未実施
-
-## 2. 先に結論
+## 先に結論
 
 Android 16 では、system が failure をより安全な形へ寄せる変更が多い。
 その結果、Android 15 で届いていた timeout code、暗黙の nested Intent forwarding、
 cross-app Intent filter mismatch、GPU development IOCTL、共有可能な MediaStore token などを
 前提にした処理は成立しなくなる場合がある。
 
-## 3. 項目別比較
+## 比較範囲
 
-### Bluetooth bond loss
+- [比較一覧](README.md)
+- [ケース別対応手順](../case-guides/connectivity-and-security.md)
+- 比較元: Android 15 / `android-15.0.0_r36`
+- 対象: Android 16 / `android-16.0.0_r4`
+- 観測結果: 対象アプリ、peripheral、OEM で未実施
+
+## 項目別比較
+
+<a id="bluetooth-bond-loss"></a>
+
+### Bluetoothのボンド喪失
 
 - [Android 15→16 詳細比較](../all/connectivity/improved-bond-loss-handling-android15-to-16-behavior-comparison.md)
 - [主レポート](../all/connectivity/improved-bond-loss-handling.md)
@@ -31,7 +35,9 @@ Android 16: key missing通知 -> auth failure切断 -> local bond保持 -> user-
 
 自動接続の試行自体がなくなるのではなく、bond loss 検出後の復旧主体が変わる。
 
-### CompanionDeviceManager による Bluetooth bond 削除 API
+<a id="companiondevicemanager-による-bluetooth-bond-削除-api"></a>
+
+### CompanionDeviceManagerによるBluetoothボンド削除API
 
 - [主レポート](../target/connectivity/new-way-to-remove-bluetooth-bond.md)
 - [要約](../../summaries/target/connectivity/new-way-to-remove-bluetooth-bond-summary.md)
@@ -44,7 +50,9 @@ Android 16: key missing通知 -> auth failure切断 -> local bond保持 -> user-
 | App signal | 製品 SDK と既存 unpair 実装に依存 | 即時戻り値と `ACTION_BOND_STATE_CHANGED` を分けて扱う |
 | 対応 | system Settings または既存経路 | CDM 管理機器の unpair 導線へ選択的に採用 |
 
-### Companion Device Manager discovery timeout
+<a id="companion-device-manager-discovery-timeout"></a>
+
+### Companion Device Managerの探索タイムアウト
 
 - [主レポート](../all/security/companion-apps-no-longer-notified-of-discovery-timeouts.md)
 - [要約](../../summaries/all/security/companion-apps-no-longer-notified-of-discovery-timeouts-summary.md)
@@ -56,7 +64,9 @@ Android 16: key missing通知 -> auth failure切断 -> local bond保持 -> user-
 | App signal | `RESULT_DISCOVERY_TIMEOUT` | flow close 時に `RESULT_USER_REJECTED` |
 | 対応 | timeout code で retry UI を分岐 | result だけで timeout / cancel を断定せず、elapsed time と UI context を補助 signal にする |
 
-### Intent redirection hardening
+<a id="intent-redirection-hardening"></a>
+
+### Intentリダイレクトの保護強化
 
 - [主レポート](../all/security/improved-security-against-intent-redirection-attacks.md)
 - [要約](../../summaries/all/security/improved-security-against-intent-redirection-attacks-summary.md)
@@ -68,7 +78,9 @@ Android 16: key missing通知 -> auth failure切断 -> local bond保持 -> user-
 | App signal | 脆弱な forwarding も成功し得る | legitimate flow も入力不整合なら block され得る |
 | 対応 | external nested Intent entryを棚卸し | component / package / action / data / flags / grants を allowlist・sanitize。opt-outは最小範囲 |
 
-### Safer Intents
+<a id="safer-intents"></a>
+
+### Intentの安全性強化
 
 - [主レポート](../target/security/safer-intents.md)
 - [要約](../../summaries/target/security/safer-intents-summary.md)
@@ -83,7 +95,9 @@ Android 16: key missing通知 -> auth failure切断 -> local bond保持 -> user-
 targetSdkVersion 36 だけでは有効にならず、manifest opt-in と feature flag が主 gate。
 same-app Intent は対象外である。
 
-### GPU syscall filtering
+<a id="gpu-syscall-filtering"></a>
+
+### GPUシステムコールの制限
 
 - [主レポート](../target/security/gpu-syscall-filtering.md)
 - [要約](../../summaries/target/security/gpu-syscall-filtering-summary.md)
@@ -97,7 +111,9 @@ same-app Intent は対象外である。
 
 通常の supported graphics API 全体を禁止する変更ではない。
 
-### MediaStore version lockdown
+<a id="mediastore-version-lockdown"></a>
+
+### MediaStoreのバージョン固定
 
 - [主レポート](../target/security/mediastore-version-lockdown.md)
 - [要約](../../summaries/target/security/mediastore-version-lockdown-summary.md)
@@ -111,9 +127,11 @@ same-app Intent は対象外である。
 
 Android 15 tag に guarded code は存在するため、製品 flag と公式 Android 16 適用条件を分ける。
 
-## 4. System behavior と App signal
+<a id="system-behavior-と-app-signal"></a>
 
-| 項目 | Primary system event | App-visible signal | Fallback |
+## システムの挙動とアプリへの通知
+
+| 項目 | Primary system event | App-visible signal | 代替経路 |
 | --- | --- | --- | --- |
 | Bond loss | key missing / auth failure | key-missing intent、disconnect、bond state | OEM pathでは`BOND_NONE`等 |
 | CDM timeout | soft / hard timeout UI | `RESULT_USER_REJECTED` | elapsed time / user action |
@@ -123,7 +141,7 @@ Android 15 tag に guarded code は存在するため、製品 flag と公式 An
 | MediaStore | per-UID token | opaque string | generation API |
 | CDM bond removal API | association を検証して明示的に unpair | 即時戻り値 + bond-state broadcast | system Settings / 既存 unpair 導線 |
 
-## 5. OS / targetSdk マトリクス
+## OS / targetSdk マトリクス
 
 | 項目 | Android 15 / target35 | Android 16 / target35 | Android 16 / target36 |
 | --- | --- | --- | --- |
@@ -135,9 +153,9 @@ Android 15 tag に guarded code は存在するため、製品 flag と公式 An
 | MediaStore version | legacy | target35はlegacy見込み | per-UID opaque token |
 | CDM bond removal API | Android 15 SDK 公開状態を別確認 | API を呼ばなければ変更なし | API 36 として選択的に採用 |
 
-## 6. 比較試験
+## 比較試験
 
-| Case | Trigger | Expected Android 15 | Expected Android 16 | Observed |
+| ケース | Trigger | Expected Android 15 | Expected Android 16 | 観測結果 |
 | --- | --- | --- | --- | --- |
 | S1 | CDMでdevice未発見 | timeout result | UI継続後user-rejected | 未実施 |
 | S2 | tampered nested Intent | launchし得る | block / exception | 未実施 |
@@ -146,7 +164,9 @@ Android 15 tag に guarded code は存在するため、製品 flag と公式 An
 | S5 | 2 appで`getVersion()`比較 |同値になり得る | target36ではUID別 | 未実施 |
 | S6 | CDM association に `removeBond()` | Android 15 SDK 公開状態を別確認 | 開始結果 + `BOND_NONE` / failureを監視 | 未実施 |
 
-## 7. Evidence / Human Decision
+<a id="evidence--human-decision"></a>
+
+## 根拠と所有者の判断
 
 Facts、例外、confidence は各主レポートを正とする。Security test は成功経路だけでなく、
 tampered input、denied permission、non-debuggable build が拒否されることも確認する。

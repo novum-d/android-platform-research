@@ -122,7 +122,9 @@ Mainline module または Google Play system update で配信され、Android 17
 - 公式文書はtargetSdkVersion 37以上と読めるが、関連AOSP projectまたは実装pathを特定できずgateを確認できない。
 - AOSP 差分候補はあるが、公式 Behavior Change の該当文言と結びついていない。
 
-## High confidence の条件
+<a id="high-confidence-の条件"></a>
+
+## 信頼度Highの条件
 
 分類を High confidence とできるのは、以下をすべて満たす場合のみ。
 
@@ -147,7 +149,7 @@ Android 17 AOSP タグは `android-17.0.0_r1` を利用する。High confidence 
    - その code path が Behavior Change に関係する理由
    - Android 16 baseline と Android 17 behavior
    - 関連しない code path を除外した場合は、その内容
-4. Diff interpretation:
+4. 差分解釈:
    - 確認した source diff
    - 挙動の追加、削除、gate 追加、default behavior 変更のどれに該当するか
    - その diff が適用条件分類をどのように支えるか

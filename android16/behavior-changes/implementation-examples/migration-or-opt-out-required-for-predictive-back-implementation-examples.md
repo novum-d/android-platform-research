@@ -1,6 +1,12 @@
-# Predictive Back への移行または opt-out が必要 - 実装例
+<a id="predictive-back-への移行または-opt-out-が必要---実装例"></a>
 
-## 位置づけ（Scope）
+<a id="予測型戻る-への移行または-opt-out-が必要---実装例"></a>
+
+# 予測型「戻る」への移行または適用除外が必要 - 実装例
+
+<a id="位置づけscope"></a>
+
+## 位置づけ
 
 このファイルは、Predictive Back が既定で有効になる変更に関する調査レポートの実装例である。
 根拠、適用条件、分類、confidence、人間の判断は、主レポートと1ページ要約を正とする。
@@ -17,7 +23,9 @@
 Dispatcher 移行後に animation が消える場合の切り分け:
 - [migration-or-opt-out-required-for-predictive-back-dispatcher-animation-guide.md](../target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-dispatcher-animation-guide.md)
 
-## 対象（Target）
+<a id="対象target"></a>
+
+## 対象
 
 Android 16 Behavior Change:
 - 文書: https://developer.android.com/about/versions/16/behavior-changes-16#predictive-back
@@ -28,14 +36,18 @@ Android 16 Behavior Change:
 - targetSdkVersion 36 以上: はい。Android 16 以上の端末上で Predictive Back が既定で有効になる。
 - その他の必須条件: 従来の `onBackPressed()` / `KEYCODE_BACK` / 独自の Back 処理に依存している場合に、実質的な影響が出る。
 
-## 使い方（How to Use）
+<a id="使い方how-to-use"></a>
+
+## 使い方
 
 - 主レポートの「対応候補」には、短い代表例とこのファイルへのリンクだけを置く。
 - このファイルのコードは移行方針を具体化するための例であり、アプリの navigation stack、状態管理、dialog の実装に合わせて調整する。
 - 各例は、既存コードで何を探し、どの API / pattern へ置き換えるかを `Before` / `After` で示す。
 - 一時的な opt-out は、移行まで互換性を維持する目的に限定し、対象 Activity、理由、削除条件を記録する。
 
-## 対応方針（Implementation Strategy）
+<a id="対応方針implementation-strategy"></a>
+
+## 対応方針
 
 推奨方針:
 - `KEYCODE_BACK` や `Activity.onBackPressed()` override ではなく、AndroidX Activity / Navigation / Compose の supported back navigation APIs へ寄せる。
@@ -58,7 +70,9 @@ API 選択:
 - Navigation Event API は、Navigation 3 や独自 navigation layer で back gesture lifecycle を扱う場合に検討する。既存 navigation library が predictive back をサポートしている場合は、その built-in support を優先する。
 - opt-out は API 移行までの一時対応とし、Activity 単位に限定する。
 
-## 移行時の重要ポイント（Important Migration Notes）
+<a id="移行時の重要ポイントimportant-migration-notes"></a>
+
+## 移行時の重要ポイント
 
 非推奨 API を使わない:
 - `Activity.onBackPressed()` override、`super.onBackPressed()`、`onBackPressed()` の直接呼び出しは移行対象として扱う。
@@ -120,7 +134,9 @@ dispatcher 移行後の処理順:
 - toolbar back / custom close button / system back が同じ経路を期待する画面では、同じ callback 順で処理されることを確認する。
 - callback が常時 enabled になっていて、他の callback や Navigation Component の back handling を塞いでいないことを確認する。
 
-## 移行対象の見つけ方（Finding Existing Code）
+<a id="移行対象の見つけ方finding-existing-code"></a>
+
+## 移行対象の見つけ方
 
 探すコード:
 - `Activity.onBackPressed()` / `Dialog.onBackPressed()` override。
@@ -134,7 +150,7 @@ rg -n "KEYCODE_BACK|onBackPressed|dispatchKeyEvent|onKeyDown|onKeyUp|OnBackPress
 
 分類:
 
-| 既存実装（Existing pattern） | 移行先（Migration target） | 優先度 | Notes |
+| 既存実装（Existing pattern） | 移行先（Migration target） | 優先度 | 補足 |
 | --- | --- | --- | --- |
 | `Activity.onBackPressed()` override | `OnBackPressedDispatcher` / Navigation Component | Must | targetSdkVersion 36 で呼ばれない前提で移行する |
 | `onBackPressed()` 内で `super.onBackPressed()` を fallback として呼ぶ | `OnBackPressedCallback` を一時的に無効化して dispatcher に戻す | Must | legacy override の fallback 経路を dispatcher 経由に置き換える |
@@ -147,7 +163,9 @@ rg -n "KEYCODE_BACK|onBackPressed|dispatchKeyEvent|onKeyDown|onKeyUp|OnBackPress
 | Navigation Event 対応が必要な画面 | `NavigationEventHandler` / `NavigationBackHandler` | Optional | Navigation 3 など built-in support がある場合はそちらを優先する |
 | 移行未完了 Activity | Activity-level `android:enableOnBackInvokedCallback="false"` | Temporary | 削除条件と対象 Activity を記録する |
 
-## 移行マップ（Migration Map）
+<a id="移行マップmigration-map"></a>
+
+## 移行マップ
 
 | Before | After | 目的 |
 | --- | --- | --- |
@@ -161,7 +179,9 @@ rg -n "KEYCODE_BACK|onBackPressed|dispatchKeyEvent|onKeyDown|onKeyUp|OnBackPress
 | View custom animation を back 完了後だけ実行する | `handleOnBackStarted` / `handleOnBackProgressed` / `handleOnBackCancelled` / `handleOnBackPressed` に分ける | gesture 進捗に合わせて View を動かす |
 | application 全体の opt-out | Activity 単位の一時 opt-out + 移行計画 | predictive back 対応済み画面まで無効化しない |
 
-## 例 1: Views / Fragment で確認 dialog を出す
+<a id="例-1-views--fragment-で確認-dialog-を出す"></a>
+
+## 例1：Views・Fragmentで確認ダイアログを出す
 
 目的:
 - 未保存変更や転送中断確認など、戻る操作を一時的に intercept する画面を `OnBackPressedCallback` に移行する。
@@ -225,7 +245,9 @@ class EditFragment : Fragment(R.layout.edit_fragment) {
 - 常に back を消費する callback にしない。画面側で処理しない状態では、通常の navigation に戻す。
 - callback 内で未保存状態を初めて判定して fallback するのではなく、gesture 開始前から `isEnabled` を同期する。
 
-## 例 2: Compose で確認 dialog を出す
+<a id="例-2-compose-で確認-dialog-を出す"></a>
+
+## 例2：Composeで確認ダイアログを出す
 
 目的:
 - Compose 画面で `KEYCODE_BACK` を直接扱わず、`BackHandler` で画面状態に応じた戻る処理を行う。
@@ -300,7 +322,9 @@ fun TransferScreen(
 - `BackHandler` は `enabled` が true の間だけ戻る操作を消費する。
 - predictive back animation の見え方まで作り込む場合は、利用中の Compose / Activity / Navigation version の predictive back support を別途確認する。
 
-## 例 3: `super.onBackPressed()` fallback を置き換える
+<a id="例-3-superonbackpressed-fallback-を置き換える"></a>
+
+## 例3：`super.onBackPressed()`による代替処理を置き換える
 
 目的:
 - 既存の `onBackPressed()` override が「この画面で処理しない場合は `super.onBackPressed()`」としている箇所を、dispatcher 経由の fallback に移行する。
@@ -367,7 +391,9 @@ class MainActivity : AppCompatActivity() {
 - Back gesture が始まってから callback 内の `if` で fallback するより、gesture 開始前から observable UI state に合わせて `isEnabled` を管理する。
 - callback 内から dispatcher の次候補へ委譲する必要がある別ケースでは、現在の callback を一時的に disabled にして無限再帰を避ける。
 
-## 例 4: override ではない関数の `super.onBackPressed()` を置き換える
+<a id="例-4-override-ではない関数の-superonbackpressed-を置き換える"></a>
+
+## 例4：オーバーライドではない関数の`super.onBackPressed()`を置き換える
 
 目的:
 - `override fun onBackPressed()` ではない helper / click handler / callback から `super.onBackPressed()` を呼んでいる箇所を、意図に応じて dispatcher または Navigation Component に移行する。
@@ -425,7 +451,9 @@ private fun onToolbarBackClicked() {
 - back callback の中から dispatcher に委譲する場合は、例 3 のように現在の callback を一時的に disable して無限再帰を避ける。
 - toolbar up は system back と完全に同じ意味ではない場合があるため、常に `onBackPressedDispatcher.onBackPressed()` に置き換えればよいとは限らない。
 
-## 例 5: 親クラスの共通 back 処理を切り出す
+<a id="例-5-親クラスの共通-back-処理を切り出す"></a>
+
+## 例5：親クラスの共通の戻る処理を切り出す
 
 目的:
 - `super.onBackPressed()` が親クラスの共通戻る処理を実行していた場合に、dispatcher から「親クラスだけ」を直接呼ぼうとせず、共通処理を明示的な method / callback に移す。
@@ -519,7 +547,9 @@ public final class DetailActivity extends BaseActivity {
 - 親クラス共通処理が Activity finish を直接呼ぶ場合は、Fragment / Navigation Component の back stack を飛ばしてよいか確認する。
 - この例の callback を常時 enabled にすると system animation を抑止する。実装時は `hasUnsavedChanges()` または global overlay が存在する間だけ enabled にし、どちらも false の場合は Navigation / system に Back を委ねる。
 
-## 例 6: Navigation Component で内部 stack を pop する
+<a id="例-6-navigation-component-で内部-stack-を-pop-する"></a>
+
+## 例6：Navigation Componentで内部スタックを戻す
 
 目的:
 - Activity や Fragment の `onBackPressed()` override ではなく、Navigation Component の stack 管理へ戻る処理を寄せる。
@@ -570,7 +600,9 @@ class MainActivity : AppCompatActivity(R.layout.main_activity) {
 - 独自 UI stack を Navigation stack より先に閉じる必要がある場合だけ、UI state に応じて enabled になる callback を追加する。
 - Activity-wide callback から `popBackStack()` を常時呼ぶと、Navigation library の built-in Predictive Back support を bypass または競合させる可能性がある。
 
-## 例 6A: Navigation Compose の built-in Predictive Back を使う
+<a id="例-6a-navigation-compose-の-built-in-predictive-back-を使う"></a>
+
+## 例6A：Navigation Compose組込みのPredictive Backを使う
 
 目的:
 - 標準の Compose destination 間遷移では独自 callback を追加せず、Navigation Compose の gesture integration と pop transition を使う。
@@ -631,7 +663,9 @@ NavHost(
 - `onBackPressedDispatcher.onBackPressed()` を toolbar から呼んでも system gesture progress は生成されない。
 - Navigation library の built-in support で要件を満たす場合は、同じ destination pop のための `PredictiveBackHandler` を重ねて登録しない。
 
-## 例 7: Compose で gesture progress に合わせた animation を行う
+<a id="例-7-compose-で-gesture-progress-に合わせた-animation-を行う"></a>
+
+## 例7：Composeでジェスチャーの進行に合わせたアニメーションを行う
 
 目的:
 - back gesture の完了後だけ UI を切り替えるのではなく、swipe 中の `progress` に合わせて custom in-app animation を行う。
@@ -689,7 +723,9 @@ fun DetailScreen(onNavigateBack: () -> Unit) {
 - `CancellationException` は gesture cancel として扱い、UI state を戻す。
 - Navigation Compose の標準 destination 遷移なら、まず例 6A の built-in support を使い、画面固有の property animation が必要な場合だけ `PredictiveBackHandler` を追加する。
 
-## 例 8: Views で gesture progress に合わせた animation を行う
+<a id="例-8-views-で-gesture-progress-に合わせた-animation-を行う"></a>
+
+## 例8：Viewsでジェスチャーの進行に合わせたアニメーションを行う
 
 目的:
 - View ベースの画面で、default animation では足りない custom transition を back gesture の進捗に合わせて動かす。
@@ -756,7 +792,9 @@ onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
 - default system animation や Material Component animation で十分な画面には custom progress animation を追加しない。
 - callback は custom animation が必要な destination / UI state の間だけ enabled にし、root の back-to-home / cross-activity animation を常時 intercept しない。
 
-## 例 9: Navigation Event API で back gesture lifecycle を扱う
+<a id="例-9-navigation-event-api-で-back-gesture-lifecycle-を扱う"></a>
+
+## 例9：Navigation Event APIで戻るジェスチャーのライフサイクルを扱う
 
 目的:
 - Navigation Event API を採用する画面で、back gesture の started / progressed / completed / cancelled を明示的に分ける。
@@ -817,7 +855,9 @@ navigationEventDispatcher.addHandler(handler)
 - すでに Navigation 3 など built-in predictive back support を使っている場合は、独自実装を追加する前に既存機能で足りるか確認する。
 - handler lifecycle を画面 lifecycle と合わせ、不要になった handler は削除する。
 
-## 例 10: 一時 opt-out を Activity に限定する
+<a id="例-10-一時-opt-out-を-activity-に限定する"></a>
+
+## 例10：一時的な適用除外をActivityに限定する
 
 目的:
 - 移行が間に合わない legacy flow だけ一時的に旧 back behavior を維持する。
@@ -856,7 +896,9 @@ navigationEventDispatcher.addHandler(handler)
 - issue / TODO / migration plan に削除条件を残す。
 - Android 16 / targetSdkVersion 36 の検証では、opt-out あり / なしの両方を比較する。
 
-## 例 11: 旧 `KEYCODE_BACK` 処理の置き換え対象を見つける
+<a id="例-11-旧-keycode_back-処理の置き換え対象を見つける"></a>
+
+## 例11：旧`KEYCODE_BACK`処理の置換対象を見つける
 
 目的:
 - 移行前の棚卸しで、Android 16 / targetSdkVersion 36 で呼ばれなくなる可能性がある back handling を特定する。
@@ -869,7 +911,9 @@ rg -n "KEYCODE_BACK|onBackPressed|dispatchKeyEvent|onKeyDown|onKeyUp|OnBackPress
 - `KEYCODE_BACK` の検出結果は、入力補助、テストコード、古い workaround も含み得るため、画面遷移に関係するものだけを移行対象として分類する。
 - 棚卸し結果は、Android 16 / targetSdkVersion 36 の manual test matrix と対応させる。
 
-## テスト観点（Verification）
+<a id="テスト観点verification"></a>
+
+## 検証観点
 
 - Android 16 / targetSdkVersion 35: OS アップデートだけで legacy flow が変わらないことを確認する。
 - Android 16 / targetSdkVersion 36: supported back callback path が使われることを確認する。
@@ -880,7 +924,9 @@ rg -n "KEYCODE_BACK|onBackPressed|dispatchKeyEvent|onKeyDown|onKeyUp|OnBackPress
 - root destination で consuming callback が disabled になり、back-to-home animation が表示されることを確認する。
 - gesture cancel では destination / business state が確定せず、completed 時だけ navigation が1回実行されることを確認する。
 
-## テストコード例（Test Code Examples）
+<a id="テストコード例test-code-examples"></a>
+
+## テストコード例
 
 目的:
 - `OnBackPressedDispatcher` 移行後の callback 順、enabled 制御、fallback 委譲を unit test で確認する。
@@ -1006,7 +1052,9 @@ public void selectionModeCallbackOnlyRunsWhenEnabled() {
 - predictive back gesture の progress animation、3-button navigation long press、gesture cancel は emulator / device 上の instrumentation または manual test で確認する。
 - `android:enableOnBackInvokedCallback="false"` の一時 opt-out は、対象 Activity と移行済み Activity の両方を起動して差分を確認する。
 
-## References
+<a id="references"></a>
+
+## 参照資料
 
 - https://developer.android.com/about/versions/16/behavior-changes-16#predictive-back
 - https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture

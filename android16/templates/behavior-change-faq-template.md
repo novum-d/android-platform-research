@@ -1,6 +1,10 @@
-# [Behavior Change Title] - FAQ
+<a id="behavior-change-title---faq"></a>
 
-## 位置づけ（Scope）
+# [動作変更の名称] - FAQ
+
+<a id="位置づけscope"></a>
+
+## 位置づけ
 
 このファイルは、Behavior Change の primary report を読む際に生じる用語・前提・処理経路・影響判定の疑問を補足する FAQ companion である。
 
@@ -15,17 +19,21 @@ One-page summary:
 Related app report / PM overview, if applicable:
 - `<relative path>`
 
-## 調査メタデータ（Metadata）
+<a id="調査メタデータmetadata"></a>
 
-- Android version: Android 16
-- From tag: `android-15.0.0_r36`
-- To tag: `android-16.0.0_r4`
+## 調査メタデータ
+
+- Androidバージョン: Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
 - Parent section: `<Behavior Change section>`
 - FAQ scope: `<terms / architecture / runtime flow / testing / common misunderstanding>`
 - Inherited applicability classification: `<label from primary report>`
 - Inherited confidence: `<confidence from primary report>`
 
-## FAQ作成ルール（Authoring Rules）
+<a id="faq作成ルールauthoring-rules"></a>
+
+## FAQ作成ルール
 
 - FAQはprimary reportと別ファイルにする。
 - primary reportには、FAQの要点を重複掲載せず、短い位置づけとFAQへのリンクを置く。
@@ -39,7 +47,9 @@ Related app report / PM overview, if applicable:
 
 ## FAQ
 
-### Q1. [Reader question]
+<a id="q1-reader-question"></a>
+
+### Q1. [読者の疑問]
 
 短い回答:
 
@@ -57,7 +67,9 @@ Related app report / PM overview, if applicable:
 
 `<source review / code search / device test / log signal>`
 
-### Q2. [Reader question]
+<a id="q2-reader-question"></a>
+
+### Q2. [読者の疑問]
 
 短い回答:
 
@@ -75,13 +87,17 @@ Related app report / PM overview, if applicable:
 
 `<source review / code search / device test / log signal>`
 
-## 用語早見表（Glossary）
+<a id="用語早見表glossary"></a>
+
+## 用語早見表
 
 | 用語 | 説明 | Behavior Changeとの関係 |
 | --- | --- | --- |
 | `<term>` | `<plain-language definition>` | `<relevance>` |
 
-## 適用条件の再確認（Applicability Reminder）
+<a id="適用条件の再確認applicability-reminder"></a>
+
+## 適用条件の再確認
 
 - OS update impact: `<inherits from primary report>`
 - targetSdkVersion impact: `<inherits from primary report>`
@@ -90,21 +106,31 @@ Related app report / PM overview, if applicable:
 
 この節ではprimary reportのclassificationを再判定せず、FAQ回答に必要な条件だけを短く再掲する。
 
-## Facts / Observations / Hypotheses
+<a id="facts--observations--hypotheses"></a>
 
-### Facts
+## 事実・観察・仮説
+
+<a id="facts"></a>
+
+### 事実
 
 - `<official documentation or source-backed fact>`
 
-### Observations
+<a id="observations"></a>
+
+### 観察
 
 - `<project or device observation>`
 
-### Hypotheses
+<a id="hypotheses"></a>
+
+### 仮説
 
 - `<unverified interpretation and how to verify it>`
 
-## Verification
+<a id="verification"></a>
+
+## 検証
 
 - Source review: `<files / symbols / official references>`
 - Code search: `<commands / patterns>`
@@ -112,7 +138,9 @@ Related app report / PM overview, if applicable:
 - Expected log / signal: `<log or observable behavior>`
 - Pass / fail criteria: `<what counts as confirmed>`
 
-## References
+<a id="references"></a>
+
+## 参照資料
 
 - `<Official Behavior Change URL>`
 - `<API / kernel / AOSP reference>`

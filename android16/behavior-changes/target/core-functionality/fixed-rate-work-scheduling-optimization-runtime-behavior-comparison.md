@@ -1,6 +1,8 @@
 # 固定間隔処理のスケジューリング最適化 - 実行挙動比較
 
-## 位置づけ（Scope）
+<a id="位置づけscope"></a>
+
+## 位置づけ
 
 このファイルは、5秒周期の同じ処理を次の3つの API で実装した場合について、実行時刻、遅延後の再開、長時間処理、キャンセルの違いを比較する補足資料である。
 Behavior Change の根拠、適用条件、分類、confidence、人間の判断は、主レポートと1ページ要約を正とする。
@@ -14,7 +16,9 @@ Behavior Change の根拠、適用条件、分類、confidence、人間の判断
 実装例:
 - [fixed-rate-work-scheduling-optimization-implementation-examples.md](../../implementation-examples/fixed-rate-work-scheduling-optimization-implementation-examples.md)
 
-## 対象（Target）
+<a id="対象target"></a>
+
+## 対象
 
 Android 16 Behavior Change:
 - 文書: https://developer.android.com/about/versions/16/behavior-changes-16#schedule-at-fixed-rate
@@ -25,7 +29,9 @@ Android 16 Behavior Change:
 - targetSdkVersion 36 以上: はい。
 - その他の必須条件: `scheduleAtFixedRate` を使い、プロセスの凍結や一時停止などで複数周期を実行できない状態になること。
 
-## 比較契約（Comparison Contract）
+<a id="比較契約comparison-contract"></a>
+
+## 比較契約
 
 基本条件:
 
@@ -41,7 +47,9 @@ Android 16 Behavior Change:
 シナリオごとに処理時間、プロセスの停止時間、targetSdkVersion を変更する。
 タイムラインは API 仕様を理解するための概念上の期待挙動であり、実機で観測した値ではない。
 
-## 比較対象（Comparison Targets）
+<a id="比較対象comparison-targets"></a>
+
+## 比較対象
 
 | ID | API | 次回時刻の基準 | Missed backlog |
 | --- | --- | --- | --- |
@@ -49,7 +57,9 @@ Android 16 Behavior Change:
 | B | `Timer#schedule(task, 0, 5_000)` | 前回の実際の開始時刻 + 5 秒 | 遅れた実開始を新しい基準にするため、過去の grid を全件 catch-up しない |
 | C | `ScheduledExecutorService#scheduleWithFixedDelay(task, 0, 5, SECONDS)` | 前回の完了時刻 + 5 秒 | 前回完了後に delay を置くため、過去の grid を catch-up しない |
 
-## 早見比較（At-a-Glance）
+<a id="早見比較at-a-glance"></a>
+
+## 早見比較
 
 | 比較項目 | A: fixed-rate | B: Timer schedule | C: fixed-delay executor |
 | --- | --- | --- | --- |
@@ -68,7 +78,9 @@ Android 16 Behavior Change:
 - 未実行処理: プロセスの凍結や一時停止などにより、予定時刻に実行できなかった処理。
 - 追いつき実行: 未実行処理を復帰後に連続して実行し、fixed-rate の予定へ追いつくこと。
 
-## 共通コード（Common Task）
+<a id="共通コードcommon-task"></a>
+
+## 共通コード
 
 ```kotlin
 private val invocation = AtomicInteger(0)
@@ -124,7 +136,9 @@ executor.scheduleWithFixedDelay(
 )
 ```
 
-## Scenario 1: 2 秒で完了し、遅延がない
+<a id="scenario-1-2-秒で完了し遅延がない"></a>
+
+## シナリオ1：2秒で完了し、遅延がない
 
 条件:
 - Task duration: 2 秒。
@@ -167,17 +181,41 @@ executor.scheduleWithFixedDelay(
 
 ### 比較結果
 
-| API | Run 1 | Run 2 | Run 3 | Run 4 |
-| --- | ---: | ---: | ---: | ---: |
-| A | 0 | 5 | 10 | 15 |
-| B | 0 | 5 | 10 | 15 |
-| C | 0 | 7 | 14 | 21 |
 
-## Scenario 2: 3〜13 秒の間 process が実行できない
+#### A
+
+- API: A
+- Run 1: 0
+- Run 2: 5
+- Run 3: 10
+- Run 4: 15
+
+
+#### B
+
+- API: B
+- Run 1: 0
+- Run 2: 5
+- Run 3: 10
+- Run 4: 15
+
+
+#### C
+
+- API: C
+- Run 1: 0
+- Run 2: 7
+- Run 3: 14
+- Run 4: 21
+
+
+<a id="scenario-2-313-秒の間-process-が実行できない"></a>
+
+## シナリオ2：3〜13秒の間、プロセスが実行できない
 
 条件:
 - Task duration: 十分短い。
-- Process unavailable: 3 秒から 13 秒。
+- プロセスを利用できない場合: 3 秒から 13 秒。
 - 5 秒、10 秒の planned execution を missed する。
 
 ### A: `scheduleAtFixedRate`
@@ -228,7 +266,9 @@ task:            0              [13--15]-----20
 - 復帰後の task が 15 秒に完了したなら、次回は 20 秒。
 - 復帰時刻ではなく完了時刻が次回計算の基準になる。
 
-## Scenario 3: 1 回の処理に 8 秒かかる
+<a id="scenario-3-1-回の処理に-8-秒かかる"></a>
+
+## シナリオ3：1回の処理に8秒かかる
 
 条件:
 - Period / delay: 5 秒。
@@ -263,7 +303,9 @@ task:            0              [13--15]-----20
 - 完了後に必ず 5 秒待つ。
 - network polling、camera status refresh など、連続負荷を避けたい処理に合わせやすい。
 
-## Scenario 4: 例外と cancel
+<a id="scenario-4-例外と-cancel"></a>
+
+## シナリオ4：例外と取消し
 
 | API | 未処理例外 | Cancel / shutdown |
 | --- | --- | --- |
@@ -285,16 +327,50 @@ task:            0              [13--15]-----20
 
 Android 15 / targetSdkVersion 36 は、調査 report に記載した tag / module 条件により実機確認対象とする。
 
-## Expected / Observed
+<a id="expected--observed"></a>
 
-| Scenario | Expected | Observed | Result | Evidence |
-| --- | --- | --- | --- | --- |
-| 2 秒 task | A / B は 5 秒 start cadence、C は完了 + 5 秒 | 未実施 | 未実施 | API reference |
-| Process unavailable | A は target 36 で catch-up 抑制、B / C は過去 grid を全件 catch-up しない | 未実施 | 未実施 | Behavior Change / AOSP |
-| 8 秒 task | A / B は完了直後に開始され得る。C は完了後 5 秒待機 | 未実施 | 未実施 | API reference |
-| Cancel / exception | API ごとの停止 semantics に従う | 未実施 | 未実施 | API reference |
+## 期待結果と観測結果
 
-## 実装選択マップ（Implementation Decision Input）
+
+### 2 秒 task
+
+- 条件: 2 秒 task
+- 期待結果: A / B は 5 秒 start cadence、C は完了 + 5 秒
+- 観測結果: 未実施
+- 結果: 未実施
+- 根拠: API reference
+
+
+### Process unavailable
+
+- 条件: Process unavailable
+- 期待結果: A は target 36 で catch-up 抑制、B / C は過去 grid を全件 catch-up しない
+- 観測結果: 未実施
+- 結果: 未実施
+- 根拠: Behavior Change / AOSP
+
+
+### 8 秒 task
+
+- 条件: 8 秒 task
+- 期待結果: A / B は完了直後に開始され得る。C は完了後 5 秒待機
+- 観測結果: 未実施
+- 結果: 未実施
+- 根拠: API reference
+
+
+### Cancel / exception
+
+- 条件: Cancel / exception
+- 期待結果: API ごとの停止 semantics に従う
+- 観測結果: 未実施
+- 結果: 未実施
+- 根拠: API reference
+
+
+<a id="実装選択マップimplementation-decision-input"></a>
+
+## 実装選択マップ
 
 | 要件 | 実装候補 | 理由 | 追加確認 |
 | --- | --- | --- | --- |
@@ -307,7 +383,9 @@ Android 15 / targetSdkVersion 36 は、調査 report に記載した tag / modul
 
 この表は最終採用 API や優先度を決定しない。最終判断は Human Decision とする。
 
-## テスト仕様（Verification Specification）
+<a id="テスト仕様verification-specification"></a>
+
+## テスト仕様
 
 ### 2 秒 task
 
@@ -315,7 +393,9 @@ Android 15 / targetSdkVersion 36 は、調査 report に記載した tag / modul
 - When: 4 回分を実行する。
 - Then: A / B の actual start は概ね 0、5、10、15 秒、C は 0、7、14、21 秒になる。
 
-### Process unavailable
+<a id="process-unavailable"></a>
+
+### プロセスを利用できない場合
 
 - Given: 3〜13 秒の間 process を実行不可にする。
 - When: targetSdkVersion 35 / 36 と Change ID enabled / disabled を比較する。
@@ -329,31 +409,43 @@ Android 15 / targetSdkVersion 36 は、調査 report に記載した tag / modul
 - Then: A / B は完了直後に次回が開始され得る。
 - And: C は各完了後に 5 秒以上の gap がある。
 
-## Fact / Evidence / Confidence
+<a id="fact--evidence--confidence"></a>
 
-| Fact | Evidence | Confidence |
+## 事実・根拠・信頼度
+
+| 事実 | 根拠 | 信頼度 |
 | --- | --- | --- |
 | targetSdkVersion 36 では `scheduleAtFixedRate` の missed immediate execution が最大 1 回になる | Android 16 Behavior Change、AOSP libcore | High |
 | `Timer#schedule` は actual execution time を基準とする fixed-delay execution | Android `Timer` API reference / AOSP `Timer.java` | High |
 | `scheduleWithFixedDelay` は前回終了から delay 後に次回を開始する | `ScheduledExecutorService` API reference | High |
 | 実機上の秒単位ログが conceptual timeline と一致する | 未検証 | Low |
 
-## References
+<a id="references"></a>
 
-### Entry Point
+## 参照資料
+
+<a id="entry-point"></a>
+
+### 調査の起点
 
 - https://developer.android.com/about/versions/16/behavior-changes-16#schedule-at-fixed-rate
 
-### Official Documentation
+<a id="official-documentation"></a>
+
+### 公式文書
 
 - https://developer.android.com/reference/java/util/Timer
 - https://developer.android.com/reference/java/util/concurrent/ScheduledExecutorService
 
-### Source Code
+<a id="source-code"></a>
+
+### ソースコード
 
 - https://android.googlesource.com/platform/libcore/+/refs/tags/android-16.0.0_r4/ojluni/src/main/java/java/util/Timer.java
 - https://android.googlesource.com/platform/libcore/+/refs/tags/android-16.0.0_r4/ojluni/src/main/java/java/util/concurrent/ScheduledThreadPoolExecutor.java
 
-### Validation
+<a id="validation"></a>
+
+### 検証資料
 
 - 実機 / sample project 検証は未実施。

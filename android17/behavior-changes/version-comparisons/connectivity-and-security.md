@@ -1,14 +1,8 @@
-# Android 16 → 17 Connectivity and Security 挙動比較
+<a id="android-16--17-connectivity-and-security-挙動比較"></a>
 
-## 1. 比較範囲
+# Android 16 → 17 接続とセキュリティ 挙動比較
 
-- [比較一覧](README.md)
-- [Android 17対応例](../implementation-examples/connectivity-and-security.md)
-- Baseline: Android 16 / `android-16.0.0_r4`
-- Target: Android 17 / `android-17.0.0_r1`
-- Observed: peripheral、profile、TLS endpoint、work profile、Contacts Providerとも未実施
-
-## 2. 先に結論
+## 先に結論
 
 Android 16のBluetooth bond lossは「local bondを保持してuser-driven recovery」だったが、
 Android 17ではsystemがautonomous re-pairingを先に試す。Securityでは、target 37で
@@ -16,9 +10,19 @@ CT、native DCL、Activity起動、Contacts queryなどのdefaultが厳格化さ
 一方、cleartext trafficとimplicit URI grantは将来変更に向けたguidanceであり、
 Android 17で直ちに削除されるruntime behaviorとして扱わない。
 
-## 3. 項目別比較
+## 比較範囲
 
-### Autonomous re-pairing for Bluetooth bond losses
+- [比較一覧](README.md)
+- [Android 17対応例](../implementation-examples/connectivity-and-security.md)
+- 比較元: Android 16 / `android-16.0.0_r4`
+- 対象: Android 17 / `android-17.0.0_r1`
+- 観測結果: peripheral、profile、TLS endpoint、work profile、Contacts Providerとも未実施
+
+## 項目別比較
+
+<a id="autonomous-re-pairing-for-bluetooth-bond-losses"></a>
+
+### Bluetoothのボンド喪失時の自動再ペアリング
 
 - [主レポート](../all/connectivity/autonomous-repairing-bluetooth-bond-losses.md)
 - [要約](../../summaries/all/connectivity/autonomous-repairing-bluetooth-bond-losses-summary.md)
@@ -41,7 +45,9 @@ Android 17: bond loss -> autonomous re-pair -> success
 
 app独自の即時`removeBond()` / pairing UIがsystem recoveryと競合しないようにする。
 
-### Consistent RFCOMM `BluetoothSocket.read()`
+<a id="consistent-rfcomm-bluetoothsocketread"></a>
+
+### RFCOMMにおける`BluetoothSocket.read()`の挙動の一貫化
 
 - [主レポート](../target/connectivity/consistent-bluetoothsocket-read-rfcomm.md)
 - [要約](../../summaries/target/connectivity/consistent-bluetoothsocket-read-rfcomm-summary.md)
@@ -53,7 +59,9 @@ app独自の即時`removeBond()` / pairing UIがsystem recoveryと競合しな�
 | App signal | `IOException`中心 | `read() == -1` |
 | 対応 | exceptionだけでloop終了する実装を検出 | `-1`を明示的にdisconnectとして処理 |
 
-### `usesCleartextTraffic` deprecation plan
+<a id="usescleartexttraffic-deprecation-plan"></a>
+
+### `usesCleartextTraffic`の非推奨化計画
 
 - [主レポート](../all/security/usescleartexttraffic-deprecation-plan.md)
 - [要約](../../summaries/all/security/usescleartexttraffic-deprecation-plan-summary.md)
@@ -65,7 +73,9 @@ app独自の即時`removeBond()` / pairing UIがsystem recoveryと競合しな�
 
 Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では互換manifest属性も必要。
 
-### Restrict implicit URI grants
+<a id="restrict-implicit-uri-grants"></a>
+
+### 暗黙的なURIアクセス権付与の制限
 
 - [主レポート](../all/security/restrict-implicit-uri-grants.md)
 - [要約](../../summaries/all/security/restrict-implicit-uri-grants-summary.md)
@@ -75,7 +85,9 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 | Runtime | `ACTION_SEND` / `SEND_MULTIPLE` / `IMAGE_CAPTURE`でsystem implicit grantに依存可能 | automatic grantは現時点で残るが、Android 18 removalに向けStrictMode / logで検出 |
 | 対応 | grant flagがなくても動く場合がある | read / write URI grant flagをactionに応じて明示 |
 
-### Per-app Keystore limits
+<a id="per-app-keystore-limits"></a>
+
+### アプリごとのKeystore利用上限
 
 - [主レポート](../all/security/per-app-keystore-limits.md)
 - [要約](../../summaries/all/security/per-app-keystore-limits-summary.md)
@@ -87,7 +99,9 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 | App signal | excessive creationのfailureはresource / implementation依存 | `KeyStoreException`。target37は`ERROR_TOO_MANY_KEYS`、他は`ERROR_INCORRECT_USAGE` |
 | 対応 | key lifecycleを計測 | alias reuse、rotation時delete、orphan cleanup、limit error handling |
 
-### Block cross-profile loopback traffic
+<a id="block-cross-profile-loopback-traffic"></a>
+
+### プロファイル間ループバック通信のブロック
 
 - [主レポート](../all/security/block-cross-profile-loopback-traffic.md)
 - [要約](../../summaries/all/security/block-cross-profile-loopback-traffic-summary.md)
@@ -101,7 +115,9 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 
 同一profile内loopbackは対象外。
 
-### Activity Security
+<a id="activity-security"></a>
+
+### Activity起動のセキュリティ強化
 
 - [主レポート](../target/security/activity-security.md)
 - [要約](../../summaries/target/security/activity-security-summary.md)
@@ -113,7 +129,9 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 | App signal | background / trampoline launchが成功し得る | launch block、StrictMode / lint signal |
 | 対応 | PendingIntent / IntentSender producer・senderを棚卸し |通常は`ALLOW_IF_VISIBLE`。`ALLOW_ALWAYS`は限定用途だけ |
 
-### Certificate Transparency default enabled
+<a id="certificate-transparency-default-enabled"></a>
+
+### CTのデフォルト有効化
 
 - [主レポート](../target/security/enable-ct-by-default.md)
 - [要約](../../summaries/target/security/enable-ct-by-default-summary.md)
@@ -125,7 +143,9 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 | App signal | opt-inしない接続はCT要件外 | CT非対応certificate chainでTLS failureになり得る |
 | 対応 | production / staging / private PKIをinventory | certificate chain、pinning、NSC、CT log inclusionを検証 |
 
-### Safer Native DCL-C
+<a id="safer-native-dcl-c"></a>
+
+### ネイティブコードの動的読み込みの安全性強化（DCL-C）
 
 - [主レポート](../target/security/safer-native-dcl-c.md)
 - [要約](../../summaries/target/security/safer-native-dcl-c-summary.md)
@@ -137,7 +157,9 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 | App signal | downloaded / extracted `.so`をloadできる場合がある | `UnsatisfiedLinkError` |
 | 対応 | native download / generate / update pathを検出 | load前にread-only化し、その後書換不能を保証。可能ならDCL廃止 |
 
-### Restrict PII fields in CP2 data view
+<a id="restrict-pii-fields-in-cp2-data-view"></a>
+
+### CP2データビューの個人識別情報（PII）フィールドの制限
 
 - [主レポート](../target/security/restrict-pii-fields-cp2-data-view.md)
 - [要約](../../summaries/target/security/restrict-pii-fields-cp2-data-view-summary.md)
@@ -149,7 +171,9 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 | App signal | cursorにcolumnsあり | missing / restricted projection |
 | 対応 | Data query projectionを検索 | `RAW_CONTACT_ID`で`RawContacts`から必要情報を取得 |
 
-### Enforce strict SQL checks in CP2
+<a id="enforce-strict-sql-checks-in-cp2"></a>
+
+### CP2での厳格なSQL検証の強制
 
 - [主レポート](../target/security/enforce-strict-sql-checks-cp2.md)
 - [要約](../../summaries/target/security/enforce-strict-sql-checks-cp2-summary.md)
@@ -161,7 +185,7 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 | App signal |非標準projection / selectionが通る場合がある | incompatible queryでexception |
 | 対応 | raw SQL fragment、alias、projectionを検出 | documented columns / grammarに限定し、permissionなしcaseを試験 |
 
-## 4. OS / targetSdk マトリクス
+## OS / targetSdk マトリクス
 
 | 項目 | Android 16 / target36 | Android 17 / target36 | Android 17 / target37 |
 | --- | --- | --- | --- |
@@ -175,9 +199,9 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 | Native DCL | writable load可能性 | compatibility | readonly必須 |
 | CP2 PII / SQL | legacy | compatibility | restriction / strict validation |
 
-## 5. 比較試験
+## 比較試験
 
-| Case | Trigger | Expected Android 16 | Expected Android 17 | Observed |
+| ケース | Trigger | Expected Android 16 | Expected Android 17 | 観測結果 |
 | --- | --- | --- | --- | --- |
 | S1 | peripheral remote bond loss | key-missing後user recovery | autonomous repairを先行 | 未実施 |
 | S2 | RFCOMM peer close | exception中心 | target37で`-1` | 未実施 |
@@ -188,7 +212,9 @@ Android 17でHTTPが一律blockされる変更ではない。minSdk < 24では�
 | S7 | writable `.so` load | loadし得る | `UnsatisfiedLinkError` | 未実施 |
 | S8 | CP2 legacy query | data / queryが通る | target37で制限 / exception | 未実施 |
 
-## 6. Evidence / Human Decision
+<a id="evidence--human-decision"></a>
+
+## 根拠と所有者の判断
 
 Facts、AOSP gate、compat Change ID、role / permission / device exception、confidenceは各主レポートを正とする。
 この資料ではObserved resultとHuman Decisionを確定しない。

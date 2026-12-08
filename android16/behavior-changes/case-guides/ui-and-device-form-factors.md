@@ -1,13 +1,17 @@
-# Android 16 UI and Device Form Factors - ケース別対応手順
+<a id="android-16-ui-and-device-form-factors---ケース別対応手順"></a>
+
+# Android 16のUI・端末形態 - ケース別対応手順
 
 ## 位置づけ
 
 このファイルは Android 16 の UI / device form factor 変更をケース別に実装・検証へ落とす companion guide である。
 適用条件と根拠はリンク先の調査レポートを正とする。
 
-## Adaptive layouts
+<a id="adaptive-layouts"></a>
 
-Report: [Adaptive layouts](../target/device-form-factors/adaptive-layouts.md)
+## 大画面に適応するレイアウト
+
+主レポート: [Adaptive layouts](../target/device-form-factors/adaptive-layouts.md)
 
 Implementation examples: [Adaptive layouts Compose / Navigation 3 examples](../implementation-examples/adaptive-layouts-implementation-examples.md)
 
@@ -22,9 +26,11 @@ Manifest / API guide: [Adaptive layouts manifest / API behavior](adaptive-layout
 | Game exception | `appCategory=game` | exception 適用を確認し、将来適応の backlog を残す | category有無 |
 | Temporary opt-out | 未移行 Activity がある | Activity単位 property を優先し、理由と削除条件を記録 | opt-out有無。API 37では無効予定 |
 
-## Virtual device owner overrides
+<a id="virtual-device-owner-overrides"></a>
 
-Report: [Virtual device owner overrides](../all/device-form-factors/virtual-device-owner-overrides.md)
+## 仮想デバイス所有者による設定の上書き
+
+主レポート: [Virtual device owner overrides](../all/device-form-factors/virtual-device-owner-overrides.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -34,9 +40,11 @@ Report: [Virtual device owner overrides](../all/device-form-factors/virtual-devi
 | Small portrait-only layout | projected large / landscape で破綻 | pane、scroll、responsive breakpointsを追加 | car / PC / XR-like bounds |
 | Input modality changes | keyboard / mouse / controller | touch-only assumption を除去 | focus / hover / key / controller |
 
-## Edge-to-edge opt-out going away
+<a id="edge-to-edge-opt-out-going-away"></a>
 
-Report: [Edge to edge opt-out going away](../target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away.md)
+## 画面端までの描画に対する回避設定の廃止
+
+主レポート: [Edge to edge opt-out going away](../target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -46,7 +54,9 @@ Report: [Edge to edge opt-out going away](../target/user-experience-and-system-u
 | Mixed screens | 一部だけ opt-out 依存 | Activity / screen ごとに migration inventory を作る | all entry points |
 | Custom drawing / immersive | overlay / media / camera | content領域と tappable controls の insetsを分離 | rotation / IME / cutout |
 
-## Predictive Back
+<a id="predictive-back"></a>
+
+## 予測型「戻る」
 
 Reports:
 - [Primary report](../target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back.md)
@@ -62,9 +72,11 @@ Reports:
 | Toolbar / custom button | programmatic invocation | Upなら `navigateUp()`。Dispatcher呼出しにgesture animationを期待しない | toolbar vs edge swipe |
 | 未移行 Activity | migration が間に合わない | Activity単位 temporary opt-out と削除条件 | opt-out有無 |
 
-## 3-button Predictive Back
+<a id="3-button-predictive-back"></a>
 
-Report: [Support for 3-button navigation](../all/user-experience-and-system-ui/support-for-3-button-navigation-predictive-back.md)
+## 3ボタン操作の予測型「戻る」
+
+主レポート: [Support for 3-button navigation](../all/user-experience-and-system-ui/support-for-3-button-navigation-predictive-back.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -73,9 +85,11 @@ Report: [Support for 3-button navigation](../all/user-experience-and-system-ui/s
 | Legacy interception | old callback / key handling | Predictive Back migration と同じ棚卸しを実施 | animation + final destination |
 | Deep link entry | task / Activity stack が通常と異なる | long press preview と commit先を確認 | cold / warm deep link |
 
-## Accessibility announcements
+<a id="accessibility-announcements"></a>
 
-Report: [Deprecating disruptive accessibility announcements](../all/user-experience-and-system-ui/deprecating-disruptive-accessibility-announcements.md)
+## アクセシビリティの読み上げ通知
+
+主レポート: [Deprecating disruptive accessibility announcements](../all/user-experience-and-system-ui/deprecating-disruptive-accessibility-announcements.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -86,9 +100,11 @@ Report: [Deprecating disruptive accessibility announcements](../all/user-experie
 | Error | validation failure | node / TextView error semantics を使う | focus移動 / error reading |
 | Custom announcement が残る | 代替困難 |理由を記録し複数 assistive technology で検証 | TalkBack以外も含む |
 
-## Elegant font APIs
+<a id="elegant-font-apis"></a>
 
-Report: [Elegant font APIs deprecated and disabled](../target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled.md)
+## Elegant font API
+
+主レポート: [Elegant font APIs deprecated and disabled](../target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -100,9 +116,11 @@ Report: [Elegant font APIs deprecated and disabled](../target/user-experience-an
 対象言語:
 - Arabic、Lao、Myanmar、Tamil、Gujarati、Kannada、Malayalam、Odia、Telugu、Thai。
 
-## Automatic themed app icons
+<a id="automatic-themed-app-icons"></a>
 
-Report: [Automatic themed app icons](../all/user-experience-and-system-ui/automatic-themed-app-icons.md)
+## テーマに合わせたアプリアイコンの自動生成
+
+主レポート: [Automatic themed app icons](../all/user-experience-and-system-ui/automatic-themed-app-icons.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -112,7 +130,9 @@ Report: [Automatic themed app icons](../all/user-experience-and-system-ui/automa
 | Activity alias / dynamic icon |複数 resource を切替 | 全 icon variant を個別に用意・確認 | enable / disable / cache |
 | OEM launcher差 | AOSP / Pixel以外 | launcher dependency を記録し主要OEMでQA | icon cache / palette |
 
-## Verification status
+<a id="verification-status"></a>
+
+## 検証状況
 
 - この分冊は documentation synthesis であり、対象アプリの screenshot、screen recording、assistive technology、projection device の observed result は未実施。
 - Visual change は phone 1台だけで完了とせず、window size、orientation、input、font scale、navigation mode を記録する。

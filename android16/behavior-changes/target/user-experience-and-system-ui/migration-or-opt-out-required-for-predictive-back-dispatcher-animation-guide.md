@@ -1,6 +1,10 @@
-# Predictive Back - Dispatcher 移行後にアニメーションが消える原因と対処
+<a id="predictive-back---dispatcher-移行後にアニメーションが消える原因と対処"></a>
 
-## 位置づけ（Scope）
+# 予測型「戻る」 - Dispatcher 移行後にアニメーションが消える原因と対処
+
+<a id="位置づけscope"></a>
+
+## 位置づけ
 
 このファイルは、AndroidX `OnBackPressedDispatcher` へ移行した後に Predictive Back animation が見えなくなった場合の原因切り分けと対処をまとめる補足資料である。
 Behavior Change の根拠、適用条件、分類、confidence、人間の判断は、主レポートと1ページ要約を正とする。
@@ -17,7 +21,9 @@ Behavior Change の根拠、適用条件、分類、confidence、人間の判断
 実行挙動の比較:
 - [migration-or-opt-out-required-for-predictive-back-runtime-behavior-comparison.md](migration-or-opt-out-required-for-predictive-back-runtime-behavior-comparison.md)
 
-## 結論（Conclusion）
+<a id="結論conclusion"></a>
+
+## 結論
 
 `OnBackPressedDispatcher` 自体が Predictive Back を無効化するわけではない。
 主な原因は次の2つである。
@@ -30,7 +36,9 @@ Behavior Change の根拠、適用条件、分類、confidence、人間の判断
 Predictive Back animation は「戻る処理を実行した結果」ではなく、system gesture の lifecycle と戻り先の管理に基づいて描画される。
 確定済み Back を programmatic に dispatcher へ投入しても、system gesture animation を再現することはできない。
 
-## 原因 1: Dispatcher の programmatic invocation
+<a id="原因-1-dispatcher-の-programmatic-invocation"></a>
+
+## 原因1：Dispatcherのプログラムからの呼出し
 
 次の呼び出しは、現在 enabled な callback を登録順の逆順で選択し、最終的な Back 処理を即時実行する。
 
@@ -61,7 +69,9 @@ touch start
 | 現在 destination を明示的に pop | `NavController.popBackStack()` | 通常の pop transition |
 | custom button から system Back と同じ最終処理順を使う | `onBackPressedDispatcher.onBackPressed()` | callback chain は同じだが Predictive Back gesture animation はない |
 
-## 原因 2: enabled callback による interception
+<a id="原因-2-enabled-callback-による-interception"></a>
+
+## 原因2：有効なコールバックによる横取り
 
 次のような Activity-wide callback を常時 enabled にすると、通常状態でもアプリが Back を消費する。
 
@@ -116,7 +126,9 @@ callback を無効にすべき状態の例:
 Android 16 以上で system Back を消費せずに観測する必要がある場合は、platform `OnBackInvokedCallback` の `PRIORITY_SYSTEM_NAVIGATION_OBSERVER` を候補とする。
 Compose destination の破棄を記録するだけなら、destination change や destination-scoped `ViewModel.onCleared()` など、Back interception 以外の lifecycle signal も検討する。
 
-## アプリ内遷移を gesture に追従させる場合
+<a id="アプリ内遷移を-gesture-に追従させる場合"></a>
+
+## アプリ内遷移をジェスチャーに追従させる場合
 
 最初に、利用中の navigation library / UI component が持つ built-in Predictive Back support を確認する。
 独自 progress animation は、built-in transition では要件を満たせない場合に追加する。
@@ -158,9 +170,11 @@ rg -n "OnBackPressedCallback|BackHandler|PredictiveBackHandler|OnBackInvokedCall
 7. AndroidX Activity、Navigation、Compose / Material の利用 version が必要な Predictive Back support を含むか確認する。
 8. gesture cancel、root destination、cross-activity、back-to-home を実機または emulator で別々に確認する。
 
-## Expected / Observed
+<a id="expected--observed"></a>
 
-| Scenario | Expected | Observed | Result |
+## 期待結果と観測結果
+
+| 条件 | 期待結果 | 観測結果 | 結果 |
 | --- | --- | --- | --- |
 | toolbar から dispatcher | callback chain は実行されるが gesture progress はない | 未実施 | 未実施 |
 | root で consuming callback が enabled | system back-to-home animation は実行されない | 未実施 | 未実施 |
@@ -168,9 +182,11 @@ rg -n "OnBackPressedCallback|BackHandler|PredictiveBackHandler|OnBackInvokedCall
 | Navigation Compose built-in support | swipe progress に応じた in-app transition が実行される | 未実施 | 未実施 |
 | custom progress callback | cancel では state を確定せず、completed 時だけ navigation する | 未実施 | 未実施 |
 
-## Fact / Evidence / Confidence
+<a id="fact--evidence--confidence"></a>
 
-| Fact | Evidence | Confidence |
+## 事実・根拠・信頼度
+
+| 事実 | 根拠 | 信頼度 |
 | --- | --- | --- |
 | `onBackPressedDispatcher.onBackPressed()` は enabled callback を逆順に選択し、gesture progress 自体は生成しない | `OnBackPressedDispatcher` API reference | High |
 | root Activity / Activity で Back を intercept すると back-to-home / cross-activity system animation が無効になる | Predictive Back setup guide | High |
@@ -178,13 +194,19 @@ rg -n "OnBackPressedCallback|BackHandler|PredictiveBackHandler|OnBackInvokedCall
 | Compose custom animation は `PredictiveBackHandler`、Views custom animation は progress callbacks で lifecycle を扱える | Predictive Back animation guides | High |
 | 対象アプリで animation が消えた直接原因 | 対象コードおよび実機挙動は未確認 | Low |
 
-## References
+<a id="references"></a>
 
-### Entry Point
+## 参照資料
+
+<a id="entry-point"></a>
+
+### 調査の起点
 
 - https://developer.android.com/about/versions/16/behavior-changes-16#predictive-back
 
-### Official Documentation
+<a id="official-documentation"></a>
+
+### 公式文書
 
 - https://developer.android.com/develop/ui/compose/system/predictive-back-setup
 - https://developer.android.com/guide/navigation/custom-back/predictive-back-gesture
@@ -193,7 +215,9 @@ rg -n "OnBackPressedCallback|BackHandler|PredictiveBackHandler|OnBackInvokedCall
 - https://developer.android.com/reference/androidx/activity/OnBackPressedDispatcher
 - https://developer.android.com/guide/navigation/navigation-event/handle-back
 
-### Validation
+<a id="validation"></a>
+
+### 検証資料
 
 - 対象アプリの callback 登録状態と実機 gesture は未確認。
 - programmatic invocation と実 gesture は、同じ画面状態で別ケースとして検証する必要がある。

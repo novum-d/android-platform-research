@@ -1,364 +1,150 @@
-# [Behavior Change Title] 調査レポート
+# [変更名] 調査レポート
 
-## 基本情報（Metadata）
+## 結論と対応
 
-### 調査対象 Android バージョン（Android Versions）
+[何が変わり、どの条件のアプリに影響するかを2〜3文で記載する。]
 
-From:
-- android-15.0.0_r36
+- 主分類: [分類IDを1つ記載]
+- 信頼度: [High / Medium / Lowから選び、不足証拠を添える]
+- 判断状態: Pending Human Decision
 
-To:
-- android-16.0.0_r4
+### 最初に確認する対応候補
 
-### Behavior Change 文書（Behavior Change Source）
+1. [該当条件と最初に確認する実装・設定]
+2. [必要になる変更と検証]
+3. [例外・一時回避・追加確認があれば記載]
 
-Document:
-<URL>
+## 対象条件と影響
 
-Section:
-<Section Name>
+### 適用条件分類
 
-### 分類スナップショット（Classification Snapshot）
+OS条件とtargetSdkVersion条件を分け、端末・権限・API・アプリ状態・追加条件・例外を記載する。
+分類IDは対象版のAPPLICABILITY_CLASSIFICATION.mdに従う。
 
-主分類（Primary classification）:
-- OS_UPDATE_ALL_APPS / TARGET_SDK_36 / TARGET_SDK_36_CONDITIONAL / MAINLINE_OR_PLAY_SYSTEM_UPDATE / API_ADDITION_ONLY / UNKNOWN_NEEDS_MORE_EVIDENCE
+- Androidバージョン: Android 16
+- 以前のtargetSdkVersion: 35
+- 対象targetSdkVersion: 36
+- 追加条件・例外: [条件なしの場合も明記]
 
-早見表（At-a-glance impact）:
+### OS更新時の挙動
 
-| 確認項目（Question） | 回答（Answer） | 根拠（Evidence） |
+[Android 16で以前のtargetSdkVersionを維持した場合の期待結果と根拠。]
+
+### targetSdkVersion更新時の挙動
+
+[Android 16でtargetSdkVersion 36へ更新した場合の期待結果と根拠。]
+
+### 変更内容と開発者への影響
+
+[baselineとtargetの違い、影響する実装・影響しない実装、対応が必要になる条件。]
+サービス例は実発生確認済みか、起こりうる影響の仮説かを区別する。
+
+## 対応と検証
+
+### 対応候補
+
+[検出方法、具体的な対応候補、一時回避の期限・制約。長いコードは実装例へリンクする。]
+
+### 検証方法
+
+同じアプリbuild・端末条件で、OS更新、targetSdkVersion変更、compat flag変更を分離する。
+
+| 条件 | 期待結果と根拠 | 観測結果 |
 | --- | --- | --- |
-| Android 16 に OS アップデートしただけで適用されるか | Yes / No / Conditional / Unknown | |
-| targetSdkVersion 36 以上が必要か | Yes / No / Conditional / Unknown | |
-| 追加の実行時条件があるか | Yes / No / Unknown | |
-| Compat Change ID が関係するか | Yes / No / Unknown | |
+| 比較元OS・以前のtargetSdkVersion | [記載] | 未実施 |
+| 対象OS・以前のtargetSdkVersion | [記載] | 未実施 |
+| 対象OS・対象targetSdkVersion | [記載] | 未実施 |
 
-記入例:
-- 主分類: `TARGET_SDK_36_CONDITIONAL`
-- Android 16 に OS アップデートしただけで適用されるか: `No`
-- targetSdkVersion 36 以上が必要か: `Yes`
-- 追加の実行時条件があるか: `Yes。例: large screen (sw >= 600dp) で orientation / resizability 指定がある場合`
-- 根拠: `公式文書の "apps targeting Android 16..." と AOSP の targetSdkVersion gate`
+### 未確認事項
 
-### 調査日（Investigation Date）
+[不足証拠、未実施の実機・実project検証、追加確認候補と信頼度への影響。]
 
-YYYY-MM-DD
+## 調査の根拠
 
-### 信頼度（Confidence）
+### 公式ドキュメント確認
 
-- High
-- Medium
-- Low
+- 文書: [公式セクションへのリンク]
+- 検証する原文: [短い引用]
+- 適用条件の原文と解釈: [記載]
 
-### 適用条件分類（Applicability Classification）
+### AOSP調査
 
-適用される条件（Applies when）:
-- [ ] OS update / all apps on Android 16 regardless of targetSdkVersion
-- [ ] targetSdkVersion >= 36 on Android 16+
-- [ ] targetSdkVersion >= 36, with additional runtime conditions
-- [ ] Mainline / Google Play system update dependent
-- [ ] API addition only, not a behavior change
-- [ ] Unknown / needs more evidence
+#### 確認したソース文脈
 
-必要な実行時条件（Required runtime conditions）:
-- Android version:
-- targetSdkVersion:
-- Device/form factor:
-- Permission/API/component condition:
-- App state/process condition:
+- ファイル / シンボル: [記載]
+- 入口 / 呼出元: [記載]
+- 関連クラス・サービスの責務: [記載]
+- アプリAPI・システムイベントから変更箇所への経路: [記載]
+- 比較元の挙動 / 対象版の挙動: [記載]
+- この経路が公式statementの根拠になる理由: [記載]
+- 除外した経路と理由: [該当なしの場合も明記]
 
-記入例:
-- Android version: `Android 16 以上`
-- targetSdkVersion: `36 以上`
-- Device/form factor: `large screen (sw >= 600dp) のみ / 条件なし`
-- Permission/API/component condition: `特定 permission を保持している場合 / 条件なし`
-- App state/process condition: `background 実行中のみ / 条件なし`
+#### 差分解釈
 
-Compat framework:
-- Change ID:
-- Change name:
-- Default state:
-- Toggleable for testing:
+[追加・削除・条件変更・既定値変更・挙動変更なしのどれかと、その根拠・適用分類への関係。]
 
-分類信頼度（Classification confidence）:
-- High
-- Medium
-- Low
+#### Compat frameworkと適用ゲート
 
-分類根拠（Classification evidence）:
-- Official documentation page:
-- Original applicability statement:
-- AOSP targetSdk gate:
-- Compat framework entry:
+- Change ID / 変更名: [記載。見つからない場合は確認範囲を明記]
+- 既定状態: [記載]
+- targetSdkVersion条件の有無: [根拠とともに記載]
+- テスト時の切替可否: [記載]
+- 追加条件・例外: [記載]
 
-記入例:
-- Original applicability statement: `For apps targeting Android 16 (API level 36) and higher...`
-- AOSP targetSdk gate: `if (appInfo.targetSdkVersion >= VANILLA_ICE_CREAM) ...`
-- Compat framework entry: `Change ID 123456789, @EnabledAfter(targetSdkVersion = 35)`
+### AOSP証拠ワークスペース
 
----
+#### platform/frameworks/base
 
-# エグゼクティブサマリー（Executive Summary）
+- 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
+- チェックアウト先: `frameworks-base/`
+- 作業ツリー: [確認時点のClean / Dirty]
+- 比較元タグ / 解決済みコミット: `android-15.0.0_r36` / `[40文字のhash]`
+- 比較先タグ / 解決済みコミット: `android-16.0.0_r4` / `[40文字のhash]`
+- 比較コマンド: `[実行した明示的なtag間比較]`
+- 作業ツリーの変更リスク・制約: [記載。working treeを根拠にしない]
 
-3〜5行で説明。
+根拠に使う各AOSP projectについて同じ記録を作成する。未確認のprojectを確認済みとしない。
 
-顧客が最初に読む部分。
+### 事実
 
-以下を含める。
+[出典から確認できた事実。主張と根拠・信頼度の対応を示す。]
 
-- 何が変わったか
-- 誰に影響するか
-- 対応が必要か
+### 観察
 
----
+[確認した差分・挙動。期待結果と実測を区別する。]
 
-# 公式ドキュメント確認（Original Documentation）
+### 仮説
 
-公式ドキュメントの該当箇所。
+[未検証の解釈と、その検証方法。該当なしの場合も明記。]
 
-## 原文（Statement）
+### 調査上の結論
 
-引用
+[証拠から言える範囲と限界。冒頭の結論との対応を示す。]
 
-## 解釈（Interpretation）
+## 調査情報と参照
 
-ドキュメントが言いたいことを平易に説明。
+### 調査日
 
----
+[YYYY-MM-DD。書式更新日とは分ける。]
 
-# 変更内容（What Changed）
+### 比較対象
 
-Android 15 と Android 16 の差分。
+- 比較元: android-15.0.0_r36
+- 比較先: android-16.0.0_r4
+- 技術調査日 / 再検証日: [記載]
 
-- 変更点
-- 新仕様
-- 廃止仕様
+### 参照資料
 
-## 適用条件（Applicability）
+[公式文書、AOSP、API、関連レポート、要約、必要なcompanionへのリンク。]
 
-この変更がいつ適用されるかを OS 条件と targetSdkVersion 条件に分けて説明する。
+## 所有者の判断
 
-### OS アップデート時の挙動（OS Update Behavior）
+- 判断状態: Pending Human Decision
+- 最終優先度・深刻度・リリース可否・顧客説明の優先度: 未判断
+- 判断ログ: [対象版のDECISION_LOG.mdへのリンク]
 
-- Android 16 にアップデートしただけで適用されるか:
-- targetSdkVersion に依存しない根拠:
-- Android 15 以前での挙動:
+Research CompleteとDecision Completeを区別する。所有者の判断を代理で確定しない。
 
-### targetSdkVersion 36 以上での挙動（targetSdkVersion 36 Behavior）
+## 更新・再検証履歴
 
-- targetSdkVersion 36 以上で適用されるか:
-- Android 16 以外で targetSdkVersion 36 にした場合の挙動:
-- opt-out / temporary override の有無:
-
-### その他の条件（Other Conditions）
-
-- device/form factor:
-- permission:
-- API usage:
-- manifest attribute:
-- component boundary:
-
----
-
-# AOSP 調査（AOSP Investigation）
-
-## AOSP 証拠ワークスペース（AOSP Evidence Workspaces）
-
-新規・更新・再検証時に、根拠として使った repository ごとに記入する。既存レポートへ再検証せず追記しない。
-
-| AOSP project | Official remote URL | Checkout path | Working tree | From tag / resolved commit | To tag / resolved commit | Comparison command | Dirty risk / limitations |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform/frameworks/base` | `https://android.googlesource.com/platform/frameworks/base` | `frameworks-base/` | Clean / Dirty | `android-15.0.0_r36` / `<40-char hash>` | `android-16.0.0_r4` / `<40-char hash>` | `git -C frameworks-base diff android-15.0.0_r36 android-16.0.0_r4 -- <path>` | |
-
-## 関連ファイル（Related Files）
-
-- file1
-- file2
-- file3
-
-## 確認したソース文脈（Source Context Reviewed）
-
-AOSP のどの部分を見て、なぜ Behavior Change の根拠として採用したかを明記する。
-
-| ファイル / シンボル（File / symbol） | Android 15 の基準挙動（baseline） | Android 16 の挙動 | このコードパスを根拠にする理由 |
-| --- | --- | --- | --- |
-|  |  |  |  |
-
-必須記入項目（Required context）:
-- Entry point / caller:
-- Relevant class or service responsibility:
-- Runtime path from app API / system event to changed code:
-- Why unrelated code paths were excluded:
-
-記入例:
-- Entry point / caller: `ActivityTaskManagerService` -> orientation / resizeability enforcement path
-- Relevant class or service responsibility: `アプリの画面向き・サイズ制限を WindowManager 側で評価する`
-- Runtime path from app API / system event to changed code: `manifest の screenOrientation 指定が Activity 起動時の制約判定に到達する`
-- Why unrelated code paths were excluded: `launcher UI の表示差分はアプリ開発者向け Behavior Change の適用条件を決めないため除外`
-
-## 差分解釈（Diff Interpretation）
-
-AOSP 差分をどのような差分として判断したかを明記する。
-
-| 確認した差分（Observed diff） | 解釈（Interpretation） | Behavior Change との関係 | 信頼度（Confidence） |
-| --- | --- | --- | --- |
-|  |  |  | High / Medium / Low |
-
-必須分類（Required interpretation）:
-- Added behavior:
-- Removed behavior:
-- Changed condition / gate:
-- Changed default:
-- No behavior change found:
-
-記入例:
-- Added behavior: `Android 16 で新しい制限チェックが追加された`
-- Changed condition / gate: `targetSdkVersion >= 36 の場合だけ新処理に入る条件が追加された`
-- Changed default: `設定値の default が false から true に変わった`
-- No behavior change found: `該当 API surface の差分はあるが、実行時挙動の変更は確認できなかった`
-
-## 事実（Evidence）
-
-差分から分かった事実。
-
-事実のみ。
-
-推測禁止。
-
-## 適用ゲート根拠（Applicability Gate Evidence）
-
-targetSdkVersion、compat framework、OS version、device condition のいずれで制御されているかを確認する。
-
-- targetSdkVersion gate:
-- CompatChanges.isChangeEnabled / ChangeId:
-- @EnabledAfter / @EnabledSince / default state:
-- Build.VERSION / SDK_INT gate:
-- DeviceConfig / resources config:
-- Permission/AppOps gate:
-- Manifest/property gate:
-- No gate found:
-- Gate conclusion:
-- Reasoning from source context:
-
-記入例:
-- targetSdkVersion gate: `targetSdkVersion >= 36`
-- CompatChanges.isChangeEnabled / ChangeId: `CompatChanges.isChangeEnabled(CHANGE_NAME, uid)`
-- @EnabledAfter / @EnabledSince / default state: `@EnabledAfter(targetSdkVersion = 35)。targetSdkVersion 36 以上で default enabled`
-- No gate found: `targetSdkVersion gate は見つからない。OS version 上の実装差分として全アプリに適用される可能性が高い`
-- Gate conclusion: `Android 16 以上かつ targetSdkVersion 36 以上で適用`
-
----
-
-# 影響分析（Impact Analysis）
-
-## 影響を受けるアプリ（Affected Apps）
-
-影響を受けるアプリ例。
-
-## 影響を受けないアプリ（Non-Affected Apps）
-
-影響を受けないケース。
-
----
-
-# 顧客影響（Customer Impact）
-
-顧客説明用。
-
-## 影響度（Impact Level）
-
-- Critical
-- High
-- Medium
-- Low
-
-※ 仮評価。最終判断は人間が行う。
-
-## ビジネス影響（Business Impact）
-
-- ユーザー影響
-- 運用影響
-- 開発影響
-
----
-
-# 対応候補（Required Actions）
-
-読者向けの用語、前提、処理経路、よくある誤解を複数の質問として整理する場合は、`android16/templates/behavior-change-faq-template.md` を使い、FAQ companion を primary report と別ファイルにする。
-この report には FAQ 本文を重複掲載せず、FAQ の位置づけと companion file へのリンクだけを置く。
-コード例、framework 別移行例、temporary opt-out 例が複数必要な場合は、`android16/templates/implementation-examples-template.md` を使って companion implementation examples file を作成し、`android16/behavior-changes/implementation-examples/` に置く。
-この section には代表的な短い snippet と companion file へのリンクだけを置く。
-複数 API / 実装方式の実行時刻、callback 選択順、fallback、遅延・lifecycle 復帰後の差を説明する場合は、`android16/templates/runtime-behavior-comparison-template.md` を使って companion runtime behavior comparison file を作成する。
-
-## 必須対応（Must）
-
-必須対応。
-
-## 推奨対応（Recommended）
-
-推奨対応。
-
-## 任意対応（Optional）
-
-余裕があれば。
-
----
-
-# 検証方法（Verification Method）
-
-変更を確認する方法。
-
-## 検証マトリクス（Matrix）
-
-最低限、以下の組み合わせで再現条件を分ける。
-
-| 端末 OS（Device OS） | targetSdkVersion | Compat flag | 期待挙動（Expected behavior） |
-| --- | --- | --- | --- |
-| Android 15 | 35 | default | |
-| Android 16 | 35 | default | |
-| Android 16 | 36 | default | |
-| Android 16 | 35 | force-enabled if available | |
-| Android 16 | 36 | force-disabled if available | |
-
-記入例:
-- `Android 16 / targetSdkVersion 35 / default`: 旧挙動が維持される
-- `Android 16 / targetSdkVersion 36 / default`: 新挙動が適用される
-- `Android 16 / targetSdkVersion 36 / force-disabled if available`: compat 無効化で旧挙動に戻るか確認する
-
-## 手順（Steps）
-
-- targetSdk変更:
-- compat framework command:
-- テスト方法:
-- 再現手順:
-- 期待結果:
-
----
-
-# 結論（Conclusion）
-
-1〜3行。
-
-顧客へ説明する際の結論。
-
----
-
-# 参照（References）
-
-## ドキュメント（Documentation）
-
-- URL
-
-## AOSP
-
-- File
-- File
-- File
-
----
-
-# 人間の判断欄（Human Decision）
-
-判断状態（Decision Status）:
-- Pending Human Decision
-
-最終優先度、最終severity、release readiness、顧客連絡優先度はrepository ownerが記録する。
+[技術的に再確認した日・範囲・結果を記載する。書式変更だけの場合はそう明記し、調査日・tagを更新しない。]

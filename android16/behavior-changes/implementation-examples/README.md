@@ -21,6 +21,8 @@
 - 実装例は完成品ではなく、対象アプリのarchitectureへ調整して組み込む移行例として扱う。
 - 実機・projectで実行していない結果はObservedまたはPassにしない。
 
-## Human Decision
+<a id="human-decision"></a>
+
+## 所有者の判断
 
 このファイル群では最終priority、severity、release readiness、customer communication priorityを決定しない。

@@ -1,11 +1,15 @@
-# Android 16 Connectivity and Security - ケース別対応手順
+<a id="android-16-connectivity-and-security---ケース別対応手順"></a>
+
+# Android 16の接続・セキュリティ - ケース別対応手順
 
 ## 位置づけ
 
 このファイルは Android 16 の connectivity / security 変更をケース別に実装・検証へ落とす companion guide である。
 適用条件と根拠はリンク先の調査レポートを正とする。
 
-## Bluetooth bond loss / encryption / unpair
+<a id="bluetooth-bond-loss--encryption--unpair"></a>
+
+## Bluetoothのボンド喪失・暗号化・ペアリング解除
 
 Reports:
 - [Improved bond loss handling](../all/connectivity/improved-bond-loss-handling.md)
@@ -26,9 +30,11 @@ Reports:
 注記:
 - `CompanionDeviceManager.removeBond(int)` は `API_ADDITION_ONLY`。既存アプリへの自動的な挙動変更ではなく、CDM association を管理するアプリが明示的に採用する API である。
 
-## Companion Device Manager discovery timeout
+<a id="companion-device-manager-discovery-timeout"></a>
 
-Report: [Companion apps no longer notified of discovery timeouts](../all/security/companion-apps-no-longer-notified-of-discovery-timeouts.md)
+## Companion Device Managerの探索タイムアウト
+
+主レポート: [Companion apps no longer notified of discovery timeouts](../all/security/companion-apps-no-longer-notified-of-discovery-timeouts.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -38,7 +44,9 @@ Report: [Companion apps no longer notified of discovery timeouts](../all/securit
 | User cancellation | 検索中にユーザーが停止 | 同じ result でも UI context から説明を分ける | cancel timing |
 | Legacy timeout code 依存 | `RESULT_DISCOVERY_TIMEOUT` のみで retry | Android 16 では分岐を廃止し state / elapsed time / user action を補助 signal にする | Android 15 / 16 comparison |
 
-## Intent redirection hardening
+<a id="intent-redirection-hardening"></a>
+
+## Intentリダイレクトの保護強化
 
 Reports:
 - [Improved security against Intent redirection attacks](../all/security/improved-security-against-intent-redirection-attacks.md)
@@ -54,9 +62,11 @@ Reports:
 | compileSdk 36+ opt-out | 回避が不可避 | `removeLaunchSecurityProtection()` を対象 Intent のみに適用 | opt-out 有無と security test |
 | compileSdk 35 以下 | direct API を呼べない | compile SDK 更新を優先。reflection は temporary / fragile fallback | API absence / exception handling |
 
-## Safer Intents
+<a id="safer-intents"></a>
 
-Report: [Safer Intents](../target/security/safer-intents.md)
+## Intentの安全性強化
+
+主レポート: [Safer Intents](../target/security/safer-intents.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -67,9 +77,11 @@ Report: [Safer Intents](../target/security/safer-intents.md)
 | Same-app Intent | 複数 app 間ではない | external flow と分け、通常 regression | internal navigation |
 | Blocked log 発生 | PackageManager warning / access blocked | sender、filter、explicit target を照合して修正 | log zero / expected exception |
 
-## GPU syscall filtering
+<a id="gpu-syscall-filtering"></a>
 
-Report: [GPU syscall filtering](../target/security/gpu-syscall-filtering.md)
+## GPUシステムコールの制限
+
+主レポート: [GPU syscall filtering](../target/security/gpu-syscall-filtering.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -79,9 +91,11 @@ Report: [GPU syscall filtering](../target/security/gpu-syscall-filtering.md)
 | Profiling / instrumentation | debug tooling | debuggable と release を分ける | shell / debug / non-debug |
 | SELinux denial | `avc: denied { ioctl }` | ioctlcmd と context を記録し、影響機能を特定。必要なら公式窓口へ報告 | crash / feature loss / safe fallback |
 
-## MediaStore version lockdown
+<a id="mediastore-version-lockdown"></a>
 
-Report: [MediaStore version lockdown](../target/security/mediastore-version-lockdown.md)
+## MediaStoreのバージョン固定
+
+主レポート: [MediaStore version lockdown](../target/security/mediastore-version-lockdown.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -91,7 +105,9 @@ Report: [MediaStore version lockdown](../target/security/mediastore-version-lock
 | Cross-app comparison | 別 app と値共有 | comparison / fingerprint用途を削除 | two packages / same volume |
 | Item-level diff が必要 | collection token では不足 | MediaStore generation API を評価 | insert / update / delete |
 
-## Verification status
+<a id="verification-status"></a>
+
+## 検証状況
 
 - この分冊は documentation synthesis であり、対象アプリと peripheral / OEM matrix の observed result は未実施。
 - Security opt-out は成功可否だけでなく、tampered input が拒否されることも同時に確認する。

@@ -1,26 +1,184 @@
-# GPU syscall filtering: FAQ
+<a id="gpu-syscall-filtering-faq"></a>
 
-## 調査メタデータ
+# GPUシステムコールの制限: FAQ
 
-- Android version: Android 16
-- Version directory: `android16`
-- From tag: `android-15.0.0_r36`
-- To tag: `android-16.0.0_r4`
-- Previous targetSdkVersion: 35
-- Target targetSdkVersion: 36
-- Behavior Change section: FAQ
-- Parent section: GPU syscall filtering
-- Official documentation URL: https://developer.android.com/about/versions/16/behavior-changes-16#faq
-- Official documentation category: Security
-- Report output file: `android16/behavior-changes/target/security/gpu-syscall-filtering-faq.md`
-- Summary output file: `android16/summaries/target/security/gpu-syscall-filtering-faq-summary.md`
-- Applicability classification: `OS_UPDATE_ALL_APPS`
-- Confidence: Medium
+## 結論と対応
 
+- 現在の公式 `#faq` は、依頼文の診断系 FAQ ではなく、主に OEM / SoC / Pixel 適用範囲 / IOCTL list maintenance を説明している。診断系記述は親セクションの `#testing` にある。
+- GPU syscall filtering FAQ は targetSdkVersion 36 固有の app behavior change ではなく、Pixel Mali production build と OEM opt-in device に関係する platform-level SELinux / IOCTL policy hardening として説明するのが適切である。
+- Android 16 `system/sepolicy` には `set_xperm_filter` macro が追加され、restricted IOCTL と instrumentation IOCTL を appdomain に対して command 単位で制限できる仕組みが確認できる。
+- Pixel device repos は Mali EGL/Vulkan stack と `/dev/mali0` を示し、公式 Pixel Mali scope と整合する。
+- SELinux denial は impacted app の主要診断 signal だが、実際の customer impact は app が該当 IOCTL にどれだけ依存するかで変わる。
+- 具体的な Mali IOCTL category list と Pixel production policy invocation は公開 AOSP checkout では確認できなかったため、deprecated / development-only / profiling IOCTL の個別判定は実機 denial、vendor policy、Arm r54p2 documentation で追加確認が必要。
 
-Confidence note: 公式文書は Pixel Mali / production build / platform-level policy / OEM opt-in を述べており、targetSdkVersion 36 gate は述べていない。AOSP public `system/sepolicy` では IOCTL xperm filter mechanism を確認できたが、Pixel Mali 用の具体的 IOCTL category list / allowlist / denylist は公開 checkout 内では確認できなかった。そのため confidence は Medium とする。
+- 主分類: `OS_UPDATE_ALL_APPS`
+- 信頼度: Medium
 
-## Official Documentation Review
+### 最初に確認する対応候補
+
+- `/dev/mali0` を直接 open / ioctl している native code がないか確認する。
+
+- app / SDK / middleware / anti-cheat / benchmark library が non-public Mali IOCTL に依存していないか確認する。
+
+- Pixel 6-9 / Android 16 production build で logcat / audit log の SELinux denial を確認する。
+
+適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
+### 主な未確認・制約
+
+- 具体的なMaliベンダーポリシーとArmのIOCTL分類資料、実機の拒否結果までは確認されていない。公式説明とSELinuxマクロからの推定を、個別端末での適用確認やアプリ障害の証明としない。
+
+## 対象条件と影響
+
+<a id="applicability-classification"></a>
+
+### 適用条件分類
+
+主分類: `OS_UPDATE_ALL_APPS`
+
+理由:
+
+- 公式文書は targetSdkVersion gate ではなく Pixel Mali / production build / platform-level policy / OEM opt-in を述べる。
+- AOSP public evidence では targetSdkVersion 36 gate は確認できない。
+- 影響は app の targetSdkVersion より、device build policy、SELinux domain、debuggable 状態、shell / app process、発行 IOCTL category に依存する。
+
+追加条件:
+
+- Android 16 以上
+- GPU syscall filtering policy が有効な production build
+- Pixel 6-9 など Mali GPU device、または OEM が同等 policy に opt-in した Mali device
+- app process から Mali GPU IOCTL を direct に発行
+- deprecated / development-only / profiling IOCTL に該当
+- profiling IOCTL の場合、shell process / debuggable app では許可される可能性がある
+
+Compat framework:
+
+- 該当 Change ID は確認できず。
+- default state / force-enable / force-disable は compat framework evidence なし。
+
+<a id="expected-behavior-matrix"></a>
+
+### 期待挙動の比較
+
+| 条件 | 期待挙動 |
+|---|---|
+| Android 16 / targetSdkVersion 35 | Pixel Mali production + blocked IOCTL なら deny。target SDK 35 でも影響し得る |
+| Android 16 / targetSdkVersion 36 | Pixel Mali production + blocked IOCTL なら deny。target SDK 36 固有ではない |
+| Android 15 / targetSdkVersion 36 | Android 16 の `set_xperm_filter` mechanism は Android 15 tag では確認できず、同じ platform-level filtering は未確認 |
+
+<a id="detailed-scenario-matrix"></a>
+
+### 詳細シナリオの比較
+
+| 条件 | 期待挙動 |
+|---|---|
+| Android 16 / Pixel Mali / production build / targetSdkVersion 35 | direct blocked IOCTL は SELinux deny され得る |
+| Android 16 / Pixel Mali / production build / targetSdkVersion 36 | target 35 と同様。target SDK 固有ではない |
+| Android 16 / Pixel Mali / debuggable app | profiling / instrumentation IOCTL は許可される想定 |
+| Android 16 / Pixel Mali / non-debuggable app | profiling / instrumentation IOCTL は deny される想定 |
+| Android 16 / Pixel Mali / shell process | profiling / instrumentation IOCTL は許可される想定 |
+| Android 16 / Pixel Mali / deprecated IOCTL | production build で block される想定 |
+| Android 16 / Pixel Mali / development-only IOCTL | production build で block される想定 |
+| Android 16 / Pixel Mali / profiling IOCTL | shell / debuggable app 以外では制限される想定 |
+| Android 16 / Pixel Mali / ordinary allowed IOCTL | unprivileged IOCTL として allow される想定 |
+| Android 16 / Pixel Mali / Vulkan API | 公式文書上、影響なし |
+| Android 16 / Pixel Mali / OpenGL ES API | 公式文書上、影響なし |
+| Android 16 / Pixel Mali / Android GPU Inspector | 公式文書上、影響なし |
+| Android 16 / Pixel Mali / Streamline Performance Analyzer | 公式文書上、影響なし |
+| Android 16 / non-Mali GPU | 今回の公式 Pixel Mali scope 外 |
+| Android 16 / non-Pixel Mali device with OEM opt-in | OEM policy と IOCTL list 次第で類似影響の可能性 |
+| Android 16 / non-Pixel Mali device without OEM opt-in | 今回の公式 scope では影響なし |
+| Android 15 / Pixel Mali / same app behavior | Android 16 の `set_xperm_filter` mechanism は未確認 |
+| SELinux denial appears | `/dev/mali0` / `gpu_device` / `ioctl` denial は影響 signal |
+| SELinux denial absent because allowed API / shell / debuggable path | 通常 graphics API または profiling exception として問題なし |
+| SELinux denial appears but app has graceful fallback | denial は発生しているが business impact は限定的 |
+| SELinux denial appears and app crashes / feature fails | blocked IOCTL が実機能に直結している可能性が高い |
+
+<a id="customer-facing-impact"></a>
+
+### 顧客への影響
+
+OS update impact と targetSdkVersion impact は分けて説明する。
+
+- Android 16 へ OS update しただけでも、Pixel 6-9 など Mali GPU production build で該当 IOCTL を direct に使う app / native library は影響を受け得る。
+- targetSdkVersion 36 化そのものが GPU syscall filtering を有効化する evidence は確認できない。
+- Vulkan / OpenGL ES だけを使う通常の game / graphics app は、公式文書上は影響しない。
+- Android GPU Inspector / Streamline Performance Analyzer は supported profiling path では影響しないとされる。
+- `/dev/mali0` の `avc: denied { ioctl }` は影響判定の主要 signal だが、app crash / feature failure / graceful fallback のどれになるかは app 実装次第である。
+- non-Pixel / non-Mali / OEM opt-in device では、device policy と SoC / OEM の IOCTL list maintenance 次第で挙動が変わる。
+
+<a id="impacted-app-categories"></a>
+
+### 影響するアプリの種類
+
+影響対象:
+
+- NDK で Mali GPU device node に直接アクセスするアプリ
+- custom native rendering / GPU middleware を含むアプリ
+- GPU profiling / tracing / diagnostics tool
+- benchmarking / performance analysis tool
+- anti-cheat / device diagnostics / vendor tooling
+- non-debuggable production app で profiling IOCTL を使うアプリ
+- Pixel 6-9 ユーザーに配布されるアプリ
+- non-Pixel / OEM Mali device を対象にするアプリ
+- SELinux denial を監視する QA / support / observability team
+
+非影響と考えられる対象:
+
+- Vulkan / OpenGL ES など supported graphics APIs だけを使う通常の game / graphics app
+- Android GPU Inspector を通常の supported flow で使う開発者
+- Streamline Performance Analyzer を supported profiling flow で使う開発者
+- shell process または debuggable app として profiling IOCTL を使う開発用 flow
+
+## 対応と検証
+
+<a id="recommended-action-candidates"></a>
+
+### 対応候補
+
+- `/dev/mali0` を直接 open / ioctl している native code がないか確認する。
+- app / SDK / middleware / anti-cheat / benchmark library が non-public Mali IOCTL に依存していないか確認する。
+- Pixel 6-9 / Android 16 production build で logcat / audit log の SELinux denial を確認する。
+- `avc: denied { ioctl }` の `ioctlcmd`, `scontext`, `tcontext`, `tclass`, package name を記録する。
+- denial が crash、feature failure、diagnostic-only failure、graceful fallback のどれに該当するかを切り分ける。
+- supported graphics API で代替できる場合は Vulkan / OpenGL / EGL 経由に移行する。
+- blocked IOCTL が業務上必要な場合は、再現手順と denial log を添えて bug を file し、`android-partner-security@google.com` に assign する。
+
+<a id="test-considerations"></a>
+
+### 検証観点
+
+- Android 15 端末上の targetSdkVersion 35
+- Android 16 端末上の targetSdkVersion 35
+- Android 16 端末上の targetSdkVersion 36
+- Android 15 端末上の targetSdkVersion 36 が検証可能な場合の比較
+- Pixel 6 / 7 / 8 / 9 の Mali GPU 端末
+- production build
+- userdebug / eng build
+- debuggable app
+- non-debuggable app
+- shell process
+- `/dev/mali0` への direct access
+- deprecated IOCTL の発行
+- development-only IOCTL の発行
+- profiling IOCTL の発行
+- ordinary allowed IOCTL の発行
+- Vulkan rendering
+- OpenGL ES rendering
+- Android GPU Inspector attach / capture
+- Streamline Performance Analyzer profiling
+- SELinux denial log の有無
+- `avc: denied { ioctl }` の `ioctlcmd` / `scontext` / `tcontext` / `tclass`
+- denial が app crash / feature failure / graceful fallback に繋がるか
+- bug filing に必要な最小情報
+- fallback behavior when IOCTL is denied
+- non-Mali GPU 端末での比較
+- OEM opt-in 端末 / non-opt-in 端末での比較
+
+## 調査の根拠
+
+<a id="official-documentation-review"></a>
+
+### 公式ドキュメント確認
 
 2026-07-03 に公式ドキュメントの `#gpu-syscall-filtering` から `#faq` までを再確認した。対象ページは 2026-07-01 UTC 更新として表示されていた。
 
@@ -51,7 +209,9 @@ Confidence note: 公式文書は Pixel Mali / production build / platform-level 
 - `/dev/mali0` に対する SELinux `avc: denied { ioctl }` が出た場合、影響を受けている可能性がある。
 - blocked IOCTL が必要な場合は bug を file し、`android-partner-security@google.com` に assign する。
 
-## AOSP Evidence Scope
+<a id="aosp-evidence-scope"></a>
+
+### AOSP証拠の範囲
 
 Primary evidence:
 
@@ -75,9 +235,13 @@ Public repository limitation:
 - `vendor/arm/mali/gs101` / `vendor/arm/mali/valhall` は device makefile から参照されるが、今回確認した公開 AOSP URL では repository を取得できなかった。
 - そのため、Mali IOCTL の具体的 category list、deprecated / development-only / profiling IOCTL の個別 command list、Pixel production policy の具体的 invocation は public AOSP evidence では未確認。
 
-## Facts
+<a id="facts"></a>
 
-### Android 16 sepolicy mechanism
+### 事実
+
+<a id="android-16-sepolicy-mechanism"></a>
+
+#### Android 16のSELinuxポリシーの仕組み
 
 Android 16 `system/sepolicy/public/te_macros` には `set_xperm_filter(target_context, allowed_target, unpriv_ioctls, restricted_ioctls, instrumentation_ioctls)` が存在する。
 
@@ -104,18 +268,22 @@ AOSP source context:
 - Diff kind: added behavior。
 - Classification support: targetSdkVersion gate ではなく SEPolicy mechanism として追加されているため、target SDK ではなく OS / device policy 条件に依存する。
 
-### Android 15 baseline
+<a id="android-15-baseline"></a>
+
+#### Android 15の基準動作
 
 `android-15.0.0_r36` の `system/sepolicy/public/te_macros` には `set_xperm_filter` は存在しない。
 
 Android 15 / Android 16 の `private/app.te` はどちらも appdomain に `gpu_device:chr_file rw_file_perms` を許可している。
 
-Interpretation:
+解釈:
 
 - GPU device への通常アクセス許可そのものを Android 16 で完全に取り除く変更ではない。
 - Android 16 では xperm filter mechanism により、device/vendor policy が特定 IOCTL command を allow / deny できるようになっている。
 
-### SELinux denial diagnostic
+<a id="selinux-denial-diagnostic"></a>
+
+#### SELinuxによる拒否の診断
 
 公式文書の denial 例は次の形である。
 
@@ -128,7 +296,7 @@ permissive=0
 app=...
 ```
 
-AOSP evidence:
+AOSP根拠:
 
 - `system/sepolicy/public/device.te` は `gpu_device` を device type として定義する。
 - Android 16 `set_xperm_filter` は `chr_file ioctl` に対して command 単位の `allowxperm` / `neverallowxperm` を定義できる。
@@ -138,7 +306,9 @@ AOSP evidence:
 
 - `ioctlcmd` の具体値が deprecated / development-only / profiling のどの category に属するかは、公開 checkout だけでは確認できなかった。Arm r54p2 `Documentation/ioctl-categories.rst`、vendor policy、または実機上の compiled policy で照合が必要。
 
-### Shell / debuggable app exception
+<a id="shell--debuggable-app-exception"></a>
+
+#### シェルとデバッグ可能アプリの例外
 
 `set_xperm_filter` は instrumentation IOCTL を `{ <allowed_target> runas_app shell }` に許可し、その他の appdomain には `neverallowxperm` を置く。
 
@@ -151,7 +321,9 @@ AOSP source context:
 - Diff kind: added behavior。
 - Classification support: shell / debuggable condition は SEPolicy domain 条件であり、targetSdkVersion 条件ではない。
 
-### Pixel Mali device evidence
+<a id="pixel-mali-device-evidence"></a>
+
+#### Mali GPU搭載Pixel端末に関する根拠
 
 Pixel Tensor device repos の current checkout では、Mali stack の採用が確認できる。
 
@@ -191,16 +363,20 @@ Pixel Tensor device repos の current checkout では、Mali stack の採用が�
 
 この evidence は公式文書の Pixel Mali device scope と `/dev/mali0` denial 例に整合する。ただし、これら Pixel device repos では `android-16.0.0_r4` tag が確認できなかったため、tag diff evidence ではなく補助 evidence として扱う。
 
-### FAQ-specific OEM / SoC responsibility
+<a id="faq-specific-oem--soc-responsibility"></a>
+
+#### FAQで示されたOEM・SoC側の責任範囲
 
 公式 FAQ は、この policy が全 OEM に強制されるものではなく、OEM opt-in で利用可能な hardening method であると述べる。また、SoC / OEM は driver release に合わせて IOCTL list を device ごとに更新し、userspace / kernel driver の support と同期させる必要がある。
 
-AOSP evidence:
+AOSP根拠:
 
 - `set_xperm_filter` は generic macro であり、具体的な target context、allowed target、unprivileged / restricted / instrumentation IOCTL list は macro caller 側が与える設計である。
 - つまり、実際の Mali IOCTL list と category は device / vendor policy 側に置かれる構造であり、公式 FAQ の「OEM / SoC が取り込む・更新する」説明と整合する。
 
-### Supported graphics APIs
+<a id="supported-graphics-apis"></a>
+
+#### 対応するグラフィックスAPI
 
 公式文書は Vulkan / OpenGL など supported graphics APIs は影響しないと述べる。
 
@@ -209,26 +385,32 @@ AOSP / device evidence:
 - Pixel device makefiles は `libGLES_mali` と `vulkan.mali` を package に含め、Vulkan / EGL Mali stack を構成している。
 - `set_xperm_filter` は全 IOCTL を一律 deny する仕組みではなく、`unpriv_ioctls` を appdomain に allow し、restricted / instrumentation category を別扱いにする。
 
-Interpretation:
+解釈:
 
 - supported graphics API に必要な IOCTL は unprivileged / allowed category に分類される前提の policy と解釈できる。
 - ただし、公開 AOSP evidence から Vulkan / OpenGL の実際の IOCTL command list までは追跡できなかった。
 
-### Compat framework / targetSdkVersion
+<a id="compat-framework--targetsdkversion"></a>
+
+#### 互換性フレームワークとtargetSdkVersion
 
 公式 compat framework changes ページでは、GPU syscall filtering に対応する Change ID は確認できなかった。
 
 AOSP public evidence でも、targetSdkVersion 36 を直接確認する app compat gate は見つからなかった。`set_xperm_filter` の comment には allowed target について target SDK gating の可能性が書かれているが、今回確認できた public repos では Pixel Mali policy の具体的 invocation が未確認であり、実際に target SDK gate が使われている証拠はない。
 
-### API surface
+<a id="api-surface"></a>
+
+#### API定義
 
 `frameworks-base/core/api/current.txt` の Android 16 public API surface には、GPU syscall filtering / Mali IOCTL / `/dev/mali0` に対応する public SDK API 追加・変更は確認できなかった。
 
 この項目は SDK API change ではなく、SEPolicy / SAC / device policy hardening として扱うのが妥当である。
 
-## Observations
+<a id="observations"></a>
 
-### FAQ は diagnostics だけでなく OEM implementation boundary を説明している
+### 観察
+
+#### FAQ は diagnostics だけでなく OEM implementation boundary を説明している
 
 依頼文では FAQ を「影響判定、SELinux denial、supported graphics API 非影響、bug filing path」として扱っているが、現在の公式 `#faq` は OEM / SoC 側の実装責任を詳述している。
 
@@ -238,7 +420,9 @@ AOSP public evidence でも、targetSdkVersion 36 を直接確認する app comp
 - アプリ開発者向け非影響: Vulkan / OpenGL など supported graphics APIs は影響しない想定。
 - OEM / device 実装差: Pixel 6-9 は user action 不要で適用、他 OEM / SoC は opt-in と IOCTL list maintenance 次第。
 
-### これは targetSdkVersion-gated app behavior ではなく platform policy hardening
+<a id="これは-targetsdkversion-gated-app-behavior-ではなく-platform-policy-hardening"></a>
+
+#### targetSdkVersion条件によるアプリ動作変更ではなく、プラットフォームのポリシー強化
 
 公式文書も AOSP evidence も、targetSdkVersion 36 以上に限定する直接 gate を示していない。実質条件は次の組み合わせである。
 
@@ -250,7 +434,7 @@ AOSP public evidence でも、targetSdkVersion 36 を直接確認する app comp
 
 そのため primary classification は `OS_UPDATE_ALL_APPS` とする。ただし、すべての Android 16 devices / all apps に広く影響するという意味ではなく、「targetSdkVersion に依存しない OS / device policy change」としての分類である。
 
-### SELinux denial は診断 signal であり、business impact そのものではない
+#### SELinux denial は診断 signal であり、business impact そのものではない
 
 `avc: denied { ioctl }` は該当 IOCTL が block されたことを示す強い診断 signal である。一方、アプリの実影響は以下で変わる。
 
@@ -259,21 +443,25 @@ AOSP public evidence でも、targetSdkVersion 36 を直接確認する app comp
 - crash するか、feature を disable するか、performance metrics の取得だけ失敗するか。
 - denial が production user build で発生するか、debug / test build のみで発生するか。
 
-### Shell / debuggable path と AGI / Streamline
+#### Shell / debuggable path と AGI / Streamline
 
 Android 16 `set_xperm_filter` の instrumentation IOCTL exception は shell / runas_app を許可する。これは Android GPU Inspector や Streamline Performance Analyzer が supported profiling flow で影響を受けない、という公式記述に整合する。
 
 ただし、non-debuggable production app 自身が profiling IOCTL を直接使う場合は、同じ profiling category でも deny される可能性がある。
 
-### Production build condition
+<a id="production-build-condition"></a>
+
+#### 製品ビルドの条件
 
 公式文書は production builds で block と説明する。AOSP public macro 自体には build variant 条件はない。production / userdebug / eng の差は device/vendor policy の組み込み方、debug policy、または build configuration 側で表現される可能性があるが、今回の public evidence では具体的な Mali policy invocation が未確認である。
 
-### OEM opt-in と Pixel scope
+#### OEM opt-in と Pixel scope
 
 公式 FAQ は「OEM は opt-in できる」と述べる一方、Pixel 6-9 については「user action 不要で適用」と述べる。つまり、Pixel Mali devices では Google device build 側で適用済み、他 OEM / SoC は採用・IOCTL list maintenance 次第と説明するのが適切である。
 
-## Hypotheses
+<a id="hypotheses"></a>
+
+### 仮説
 
 - Pixel production build では vendor/arm/mali 側の policy が `set_xperm_filter(gpu_device, ...)` を呼び、Arm r54p2 の IOCTL categorization に従って unprivileged / restricted / instrumentation IOCTL を分類している可能性が高い。
 - Vulkan / OpenGL / EGL が影響しないのは、これらの supported API path が unprivileged / allowed IOCTL のみを使うよう分類されているためと推測される。
@@ -282,194 +470,206 @@ Android 16 `set_xperm_filter` の instrumentation IOCTL exception は shell / ru
 
 これらは公式文書と `set_xperm_filter` macro からの推論であり、具体的な Mali vendor policy / Arm r54p2 `ioctl-categories.rst` / 実機 denial で確認すべきである。
 
-## Applicability Classification
+## 調査情報と参照
 
-Primary classification: `OS_UPDATE_ALL_APPS`
+### 調査メタデータ
 
-理由:
+- Androidバージョン: Android 16
+- Version directory: `android16`
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 以前のtargetSdkVersion: 35
+- 対象targetSdkVersion: 36
+- Behavior Change section: FAQ
+- Parent section: GPU syscall filtering
+- 公式文書URL: https://developer.android.com/about/versions/16/behavior-changes-16#faq
+- Official documentation category: Security
+- Report output file: `android16/behavior-changes/target/security/gpu-syscall-filtering-faq.md`
+- Summary output file: `android16/summaries/target/security/gpu-syscall-filtering-faq-summary.md`
+- 適用条件分類: `OS_UPDATE_ALL_APPS`
+- 信頼度: Medium
 
-- 公式文書は targetSdkVersion gate ではなく Pixel Mali / production build / platform-level policy / OEM opt-in を述べる。
-- AOSP public evidence では targetSdkVersion 36 gate は確認できない。
-- 影響は app の targetSdkVersion より、device build policy、SELinux domain、debuggable 状態、shell / app process、発行 IOCTL category に依存する。
 
-追加条件:
+Confidence note: 公式文書は Pixel Mali / production build / platform-level policy / OEM opt-in を述べており、targetSdkVersion 36 gate は述べていない。AOSP public `system/sepolicy` では IOCTL xperm filter mechanism を確認できたが、Pixel Mali 用の具体的 IOCTL category list / allowlist / denylist は公開 checkout 内では確認できなかった。そのため confidence は Medium とする。
 
-- Android 16 以上
-- GPU syscall filtering policy が有効な production build
-- Pixel 6-9 など Mali GPU device、または OEM が同等 policy に opt-in した Mali device
-- app process から Mali GPU IOCTL を direct に発行
-- deprecated / development-only / profiling IOCTL に該当
-- profiling IOCTL の場合、shell process / debuggable app では許可される可能性がある
+## 更新・再検証履歴
 
-Compat framework:
+### 再検証記録（2026-08-22）
 
-- 該当 Change ID は確認できず。
-- default state / force-enable / force-disable は compat framework evidence なし。
+<a id="調査日investigation-date"></a>
 
-## Expected Behavior Matrix
-
-| Scenario | Expected behavior |
-|---|---|
-| Android 16 / targetSdkVersion 35 | Pixel Mali production + blocked IOCTL なら deny。target SDK 35 でも影響し得る |
-| Android 16 / targetSdkVersion 36 | Pixel Mali production + blocked IOCTL なら deny。target SDK 36 固有ではない |
-| Android 15 / targetSdkVersion 36 | Android 16 の `set_xperm_filter` mechanism は Android 15 tag では確認できず、同じ platform-level filtering は未確認 |
-
-## Detailed Scenario Matrix
-
-| Scenario | Expected behavior |
-|---|---|
-| Android 16 / Pixel Mali / production build / targetSdkVersion 35 | direct blocked IOCTL は SELinux deny され得る |
-| Android 16 / Pixel Mali / production build / targetSdkVersion 36 | target 35 と同様。target SDK 固有ではない |
-| Android 16 / Pixel Mali / debuggable app | profiling / instrumentation IOCTL は許可される想定 |
-| Android 16 / Pixel Mali / non-debuggable app | profiling / instrumentation IOCTL は deny される想定 |
-| Android 16 / Pixel Mali / shell process | profiling / instrumentation IOCTL は許可される想定 |
-| Android 16 / Pixel Mali / deprecated IOCTL | production build で block される想定 |
-| Android 16 / Pixel Mali / development-only IOCTL | production build で block される想定 |
-| Android 16 / Pixel Mali / profiling IOCTL | shell / debuggable app 以外では制限される想定 |
-| Android 16 / Pixel Mali / ordinary allowed IOCTL | unprivileged IOCTL として allow される想定 |
-| Android 16 / Pixel Mali / Vulkan API | 公式文書上、影響なし |
-| Android 16 / Pixel Mali / OpenGL ES API | 公式文書上、影響なし |
-| Android 16 / Pixel Mali / Android GPU Inspector | 公式文書上、影響なし |
-| Android 16 / Pixel Mali / Streamline Performance Analyzer | 公式文書上、影響なし |
-| Android 16 / non-Mali GPU | 今回の公式 Pixel Mali scope 外 |
-| Android 16 / non-Pixel Mali device with OEM opt-in | OEM policy と IOCTL list 次第で類似影響の可能性 |
-| Android 16 / non-Pixel Mali device without OEM opt-in | 今回の公式 scope では影響なし |
-| Android 15 / Pixel Mali / same app behavior | Android 16 の `set_xperm_filter` mechanism は未確認 |
-| SELinux denial appears | `/dev/mali0` / `gpu_device` / `ioctl` denial は影響 signal |
-| SELinux denial absent because allowed API / shell / debuggable path | 通常 graphics API または profiling exception として問題なし |
-| SELinux denial appears but app has graceful fallback | denial は発生しているが business impact は限定的 |
-| SELinux denial appears and app crashes / feature fails | blocked IOCTL が実機能に直結している可能性が高い |
-
-## Customer-facing Impact
-
-OS update impact と targetSdkVersion impact は分けて説明する。
-
-- Android 16 へ OS update しただけでも、Pixel 6-9 など Mali GPU production build で該当 IOCTL を direct に使う app / native library は影響を受け得る。
-- targetSdkVersion 36 化そのものが GPU syscall filtering を有効化する evidence は確認できない。
-- Vulkan / OpenGL ES だけを使う通常の game / graphics app は、公式文書上は影響しない。
-- Android GPU Inspector / Streamline Performance Analyzer は supported profiling path では影響しないとされる。
-- `/dev/mali0` の `avc: denied { ioctl }` は影響判定の主要 signal だが、app crash / feature failure / graceful fallback のどれになるかは app 実装次第である。
-- non-Pixel / non-Mali / OEM opt-in device では、device policy と SoC / OEM の IOCTL list maintenance 次第で挙動が変わる。
-
-## Impacted App Categories
-
-影響対象:
-
-- NDK で Mali GPU device node に直接アクセスするアプリ
-- custom native rendering / GPU middleware を含むアプリ
-- GPU profiling / tracing / diagnostics tool
-- benchmarking / performance analysis tool
-- anti-cheat / device diagnostics / vendor tooling
-- non-debuggable production app で profiling IOCTL を使うアプリ
-- Pixel 6-9 ユーザーに配布されるアプリ
-- non-Pixel / OEM Mali device を対象にするアプリ
-- SELinux denial を監視する QA / support / observability team
-
-非影響と考えられる対象:
-
-- Vulkan / OpenGL ES など supported graphics APIs だけを使う通常の game / graphics app
-- Android GPU Inspector を通常の supported flow で使う開発者
-- Streamline Performance Analyzer を supported profiling flow で使う開発者
-- shell process または debuggable app として profiling IOCTL を使う開発用 flow
-
-## Recommended Action Candidates
-
-- `/dev/mali0` を直接 open / ioctl している native code がないか確認する。
-- app / SDK / middleware / anti-cheat / benchmark library が non-public Mali IOCTL に依存していないか確認する。
-- Pixel 6-9 / Android 16 production build で logcat / audit log の SELinux denial を確認する。
-- `avc: denied { ioctl }` の `ioctlcmd`, `scontext`, `tcontext`, `tclass`, package name を記録する。
-- denial が crash、feature failure、diagnostic-only failure、graceful fallback のどれに該当するかを切り分ける。
-- supported graphics API で代替できる場合は Vulkan / OpenGL / EGL 経由に移行する。
-- blocked IOCTL が業務上必要な場合は、再現手順と denial log を添えて bug を file し、`android-partner-security@google.com` に assign する。
-
-## Test Considerations
-
-- Android 15 端末上の targetSdkVersion 35
-- Android 16 端末上の targetSdkVersion 35
-- Android 16 端末上の targetSdkVersion 36
-- Android 15 端末上の targetSdkVersion 36 が検証可能な場合の比較
-- Pixel 6 / 7 / 8 / 9 の Mali GPU 端末
-- production build
-- userdebug / eng build
-- debuggable app
-- non-debuggable app
-- shell process
-- `/dev/mali0` への direct access
-- deprecated IOCTL の発行
-- development-only IOCTL の発行
-- profiling IOCTL の発行
-- ordinary allowed IOCTL の発行
-- Vulkan rendering
-- OpenGL ES rendering
-- Android GPU Inspector attach / capture
-- Streamline Performance Analyzer profiling
-- SELinux denial log の有無
-- `avc: denied { ioctl }` の `ioctlcmd` / `scontext` / `tcontext` / `tclass`
-- denial が app crash / feature failure / graceful fallback に繋がるか
-- bug filing に必要な最小情報
-- fallback behavior when IOCTL is denied
-- non-Mali GPU 端末での比較
-- OEM opt-in 端末 / non-opt-in 端末での比較
-
-## Conclusions
-
-- 現在の公式 `#faq` は、依頼文の診断系 FAQ ではなく、主に OEM / SoC / Pixel 適用範囲 / IOCTL list maintenance を説明している。診断系記述は親セクションの `#testing` にある。
-- GPU syscall filtering FAQ は targetSdkVersion 36 固有の app behavior change ではなく、Pixel Mali production build と OEM opt-in device に関係する platform-level SELinux / IOCTL policy hardening として説明するのが適切である。
-- Android 16 `system/sepolicy` には `set_xperm_filter` macro が追加され、restricted IOCTL と instrumentation IOCTL を appdomain に対して command 単位で制限できる仕組みが確認できる。
-- Pixel device repos は Mali EGL/Vulkan stack と `/dev/mali0` を示し、公式 Pixel Mali scope と整合する。
-- SELinux denial は impacted app の主要診断 signal だが、実際の customer impact は app が該当 IOCTL にどれだけ依存するかで変わる。
-- 具体的な Mali IOCTL category list と Pixel production policy invocation は公開 AOSP checkout では確認できなかったため、deprecated / development-only / profiling IOCTL の個別判定は実機 denial、vendor policy、Arm r54p2 documentation で追加確認が必要。
-
----
-
-## 再検証記録（2026-08-22）
-
-### 調査日（Investigation Date）
+#### 調査日
 
 - 2026-08-22
 
-### 公式ドキュメント再確認（Original Documentation Recheck）
+<a id="公式ドキュメント再確認original-documentation-recheck"></a>
+
+#### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
 - Android 16 compat framework 一覧も 2026-08-22 に再取得した。
 - 既存の引用は短い要約として扱い、適用条件は公式ページ種別と AOSP gate の両方で再評価した。
 
-### AOSP 証拠ワークスペース（AOSP Evidence Workspaces）
+<a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-| AOSP project | Official remote URL | Checkout path | Working tree | From tag / resolved commit | To tag / resolved commit | Comparison command | Dirty risk / limitations |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform/frameworks/base` | `https://android.googlesource.com/platform/frameworks/base` | `frameworks-base/` | Clean | `android-15.0.0_r36` / `396d32905ded85c082232bc510b525c9e372e585` | `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4` | `git -C frameworks-base diff --no-renames --name-only android-15.0.0_r36 android-16.0.0_r4` | なし。明示タグ比較のため working tree の内容は根拠に含めない。 |
-| `platform/system/sepolicy` | `https://android.googlesource.com/platform/system/sepolicy` | `tmp/aosp-checkouts/sepolicy/` | Clean | `android-15.0.0_r36` / `e4a36f4174b17bbab9dc043f4a65dc8d87377290` | `android-16.0.0_r4` / `43e4494a5a78317819dcc2766a11927c12ef3dfd` | `git -C tmp/aosp-checkouts/sepolicy diff --no-renames --name-only android-15.0.0_r36 android-16.0.0_r4` | なし。明示タグ比較のため working tree の内容は根拠に含めない。 |
+#### AOSP 証拠ワークスペース
 
-### ソース文脈・差分解釈の再確認（Source Context Reviewed / Diff Interpretation）
+
+##### `platform/frameworks/base`
+
+- AOSPプロジェクト: `platform/frameworks/base`
+- 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
+- チェックアウト先: `frameworks-base/`
+- 作業ツリー: Clean
+- 比較元タグ / 解決済みコミット: `android-15.0.0_r36` / `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ / 解決済みコミット: `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 比較コマンド: `git -C frameworks-base diff --no-renames --name-only android-15.0.0_r36 android-16.0.0_r4`
+- 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
+
+
+##### `platform/system/sepolicy`
+
+- AOSPプロジェクト: `platform/system/sepolicy`
+- 公式リモートURL: `https://android.googlesource.com/platform/system/sepolicy`
+- チェックアウト先: `tmp/aosp-checkouts/sepolicy/`
+- 作業ツリー: Clean
+- 比較元タグ / 解決済みコミット: `android-15.0.0_r36` / `e4a36f4174b17bbab9dc043f4a65dc8d87377290`
+- 比較先タグ / 解決済みコミット: `android-16.0.0_r4` / `43e4494a5a78317819dcc2766a11927c12ef3dfd`
+- 比較コマンド: `git -C tmp/aosp-checkouts/sepolicy diff --no-renames --name-only android-15.0.0_r36 android-16.0.0_r4`
+- 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
+
+
+<a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
+
+#### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
 - タグと解決済み commit が既存調査の比較対象から変わっていないため、本文の evidence record を別タグへ機械的に置換していない。
 - 実機 Observed は新規実施していない。既存の「未実施」「未確認」および不足根拠はそのまま維持した。
 
-### 事実（Facts）
+<a id="事実facts"></a>
+
+#### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
 - 公式 section と AOSP evidence の比較 pair は一致している。
 
-### 観察（Observations）
+<a id="観察observations"></a>
+
+#### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
-### 仮説（Hypotheses）
+<a id="仮説hypotheses"></a>
+
+#### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
-### 結論（Conclusions）
+<a id="結論conclusions"></a>
+
+#### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
-### Human Decision
+<a id="human-decision"></a>
+
+#### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
+
+## 要約の補足記録
+
+[関連要約](../../../summaries/target/security/gpu-syscall-filtering-faq-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
+
+### 対象
+
+- Androidバージョン: Android 16
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 以前のtargetSdkVersion: 35
+- 対象targetSdkVersion: 36
+- 公式文書URL: https://developer.android.com/about/versions/16/behavior-changes-16#faq
+- Parent section: GPU syscall filtering
+- カテゴリ: Security
+- 主レポート: `android16/behavior-changes/target/security/gpu-syscall-filtering-faq.md`
+
+<a id="facts-1"></a>
+
+### 事実
+
+- Android 16 `system/sepolicy/public/te_macros` には `set_xperm_filter(target_context, allowed_target, unpriv_ioctls, restricted_ioctls, instrumentation_ioctls)` がある。
+- Android 15 `android-15.0.0_r36` の `public/te_macros` には同 macro は確認できない。
+- `set_xperm_filter` は restricted IOCTL を `appdomain -allowed_target` に対して `neverallowxperm` し、instrumentation IOCTL は `allowed_target`, `runas_app`, `shell` に許可する。
+- Pixel Tensor device repos は Mali EGL/Vulkan stack と `/dev/mali0` を示しており、公式の Pixel 6-9 / Mali scope と整合する。
+- 公式文書は Vulkan / OpenGL など supported graphics APIs は影響しないと述べる。
+- `/dev/mali0` に対する `avc: denied { ioctl } ... tcontext=u:object_r:gpu_device:s0 tclass=chr_file` は影響判定の主要 signal である。
+
+<a id="observations-1"></a>
+
+### 観察
+
+- OS update impact と targetSdkVersion impact は混ぜない。Android 16 production build の Pixel Mali device では targetSdkVersion 35 でも 36 でも direct blocked IOCTL は deny され得る。
+- SELinux denial は診断 signal であり、実際の business impact は crash、feature failure、diagnostic-only failure、graceful fallback のどれになるかで変わる。
+- Android GPU Inspector / Streamline Performance Analyzer が影響しないという公式記述は、shell / debuggable app exception と整合する。
+- non-Pixel / non-Mali / OEM opt-in device では、device policy と SoC / OEM の IOCTL list maintenance 次第で挙動が変わる。
+
+<a id="hypotheses-1"></a>
+
+### 仮説
+
+- Pixel production build では vendor/arm/mali 側の policy が `set_xperm_filter(gpu_device, ...)` を呼び、Arm r54p2 の IOCTL categorization を取り込んでいる可能性が高い。
+- supported graphics APIs が影響しないのは、Vulkan / OpenGL / EGL に必要な IOCTL が unprivileged / allowed category に分類されるためと推測される。
+- `ioctlcmd` の具体値を Arm r54p2 document または compiled device policy と照合すれば、denial の category を追加確認できる。
+
+### 期待挙動
+
+| 条件 | 期待挙動 |
+|---|---|
+| Android 16 / targetSdkVersion 35 | Pixel Mali production + blocked IOCTL なら deny され得る |
+| Android 16 / targetSdkVersion 36 | target 35 と同様。target SDK 固有ではない |
+| Android 15 / targetSdkVersion 36 | Android 16 の `set_xperm_filter` mechanism は未確認 |
+| Vulkan / OpenGL ES | 公式文書上、影響なし |
+| Android GPU Inspector / Streamline | 公式文書上、影響なし |
+| non-debuggable app / profiling IOCTL | deny され得る |
+| shell / debuggable app / profiling IOCTL | 許可される想定 |
+| non-Pixel Mali / OEM opt-in | OEM policy 次第 |
+
+<a id="test-focus"></a>
+
+### 検証観点
+
+- Android 16 / Pixel 6-9 / production build
+- targetSdkVersion 35 vs 36
+- debuggable app vs non-debuggable app
+- shell process vs app process
+- direct `/dev/mali0` access
+- deprecated / development-only / profiling / ordinary allowed IOCTL
+- Vulkan / OpenGL ES rendering
+- Android GPU Inspector / Streamline Performance Analyzer
+- SELinux denial 有無と app 実影響
+- non-Mali GPU / non-Pixel Mali OEM opt-in / non-opt-in device
+
+### 再検証記録（2026-08-22）
+
+- Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
+- 対応する[主レポート](gpu-syscall-filtering-faq.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
+- 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
+- 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+
+<a id="developer-action-candidates"></a>
+
+### 対応候補
+
+- `/dev/mali0` を直接 open / ioctl している native code / SDK / middleware を確認する。
+- Pixel 6-9 / Android 16 production build で `avc: denied { ioctl }` を確認する。
+- denial の `ioctlcmd`, `scontext`, `tcontext`, `tclass`, package name を記録する。
+- denial が crash / feature failure / graceful fallback のどれに繋がるかを切り分ける。
+- 可能なら Vulkan / OpenGL / EGL など supported graphics APIs に移行する。
+- blocked IOCTL が必要な場合は再現手順と denial log を添えて bug を file し、`android-partner-security@google.com` に assign する。

@@ -1,42 +1,39 @@
-# SMS OTP protection
+<a id="sms-otp-protection"></a>
 
-## 基本情報（Metadata）
+# SMSのワンタイムパスワード保護
 
-### 調査対象 Android バージョン（Android Versions）
+## 結論と対応
 
-比較元:
-- android-16.0.0_r4
+Android 17 では、SMS OTP protection が WebOTP format messages にも拡張される。SMS を読む permission を持つアプリであっても、domain verification で WebOTP message の intended recipient と判定されない場合、受信後 3 時間はその message にアクセスできない、と公式文書は説明している。
 
-比較先:
-- android-17.0.0_r1
+Android 17 AOSP では、`TextClassifier.TYPE_SMS_WEB_OTP`、`Telephony.Sms.OTP_SUBTYPE_WEB_OTP`、`DomainVerificationManager.getVerifiedOwnersForDomain()`、`SmsManager.getSmsOtpTrustedPackages()` / `isAppTrustedForSmsOtp()` など、WebOTP の識別、domain verification、trusted package 判定に必要な framework API surface が追加されている。
 
-以前の targetSdkVersion:
-- 36
+ただし、broadcast withholding、SMS provider database query filtering、3 時間 delay の enforcement 本体は Telephony provider / module 側にまたがる。今回の `frameworks-base` 調査では API と判定補助 path までは確認できたが、runtime enforcement 全体は未完了のため confidence は Medium とする。
 
-対象 targetSdkVersion:
-- 37
+- 主分類: OS_UPDATE_ALL_APPS
+- 信頼度: Medium
 
-### Behavior Change 文書（Behavior Change Source）
+### 最初に確認する対応候補
 
-文書:
-- https://developer.android.com/about/versions/17/behavior-changes-all
+- SMS を直接読んで OTP を抽出している箇所、`SMS_RECEIVED_ACTION` receiver、`Telephony.Sms` provider query の利用を棚卸しする。
 
-関連文書:
-- https://developer.android.com/reference/android/provider/Telephony.Sms.Intents#SMS_RECEIVED_ACTION
-- https://developer.android.com/reference/android/provider/Telephony.Sms
-- https://developer.android.com/identity/sms-retriever
-- https://developers.google.com/identity/sms-retriever/user-consent/overview
-- https://developer.android.com/about/versions/17/behavior-changes-17#sms-otp-protection
+- SMS Retriever API または SMS User Consent API へ移行する。
 
-セクション:
-- SMS OTP protection
+- WebOTP / SMS Retriever / standard SMS format を分けて Android 17 で検証する。
 
-ページ種別:
-- Behavior changes: all apps
+適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
+### 主な未確認・制約
 
-### 分類スナップショット（Classification Snapshot）
+- `SMS_RECEIVED_ACTION`の配信保留、SMS provider queryのフィルタリング、3時間の遅延の実装本体はTelephony provider / module側にまたがり、実行時の制限全体は未確認。
+- 2026-08-22の再検証では、実機観測を新規実施していない。
 
-主分類（Primary classification）:
+## 対象条件と影響
+
+<a id="分類スナップショットclassification-snapshot"></a>
+
+### 分類スナップショット
+
+主分類:
 - OS_UPDATE_ALL_APPS
 
 公式文書からの初期適用条件判断:
@@ -46,7 +43,7 @@
 - Android 17 AOSP 根拠 では WebOTP OTP subtype、TextClassifier entity、domain verification query API、OTP trusted package 判定 API が追加されている。
 - targetSdkVersion 37 以上で standard SMS messages にも保護が拡張される点は、`behavior-changes-17` 側の別項目として分離する。
 
-早見表（At-a-glance impact）:
+早見表:
 
 | 確認項目 | 回答 | 根拠 |
 | --- | --- | --- |
@@ -55,22 +52,11 @@
 | 追加の実行時条件があるか | ある | SMS read permission、WebOTP format message、intended recipient ではないこと、domain verification、3 時間以内、exempted app ではないこと。 |
 | Compat Change ID が関係するか | WebOTP 側では確認できず | standard/generic SMS 側には `SmsManager.FILTER_GENERIC_OTP = 437043173L` があるが、これは targetSdkVersion 37 側の別項目。 |
 
-### 調査日（Investigation Date）
+<a id="適用条件分類applicability-classification"></a>
 
-2026-06-18
+### 適用条件分類
 
-### 信頼度（Confidence）
-
-- Medium
-
-理由:
-- 公式文書と一致する WebOTP / domain verification / trusted packages の AOSP API surface は確認できた。
-- `frameworks-base` 上で targetSdkVersion ゲートは WebOTP all-apps path には見つからない。
-- ただし `SMS_RECEIVED_ACTION` broadcast withholding、SMS provider query filtering、3 時間 delay の実装本体は Telephony provider / module 側にまたがるため、この checkout だけでは完全な runtime enforcement を確認できない。
-
-### 適用条件分類（Applicability Classification）
-
-適用される条件（Applies when）:
+適用される条件:
 - [x] OS update / all apps on Android 17 regardless of targetSdkVersion
 - [ ] targetSdkVersion >= 37 on Android 17+
 - [ ] targetSdkVersion >= 37, with additional runtime conditions
@@ -78,12 +64,12 @@
 - [ ] API addition only, not a behavior change
 - [ ] Unknown / 追加根拠が必要
 
-必要な実行時条件（Required runtime conditions）:
-- Android version: Android 17 以上。
+必要な実行時条件:
+- Androidバージョン: Android 17 以上。
 - targetSdkVersion: WebOTP format messages への追加保護では条件なし。
-- Device/form factor: 公式文書からは device / form factor 条件は確認できない。
-- Permission/API/component condition: app が SMS messages を読む permission を持つこと、WebOTP format message、intended recipient ではないこと、domain verification により recipient が判定されること、`SMS_RECEIVED_ACTION` broadcast または SMS provider query 経路を使うこと。
-- App state/process condition: SMS 受信後 3 時間以内に、対象 app が WebOTP message を programmatically read しようとする場合。
+- 端末・形態: 公式文書からは device / form factor 条件は確認できない。
+- 権限・API・コンポーネント条件: app が SMS messages を読む permission を持つこと、WebOTP format message、intended recipient ではないこと、domain verification により recipient が判定されること、`SMS_RECEIVED_ACTION` broadcast または SMS provider query 経路を使うこと。
+- アプリ・プロセス状態の条件: SMS 受信後 3 時間以内に、対象 app が WebOTP message を programmatically read しようとする場合。
 
 Compat framework:
 - Change ID: WebOTP all-apps 側では確認できず
@@ -91,24 +77,138 @@ Compat framework:
 - 既定状態: compat framework では確認できず
 - 補足: `SmsManager.FILTER_GENERIC_OTP = 437043173L` は `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)` で、standard/generic SMS protection の targetSdkVersion 37 側に関係する evidence として扱う。
 
-分類信頼度（Classification confidence）:
+分類信頼度:
 - Medium
 
----
+<a id="適用条件applicability"></a>
 
-# エグゼクティブサマリー
+### 適用条件
 
-Android 17 では、SMS OTP protection が WebOTP format messages にも拡張される。SMS を読む permission を持つアプリであっても、domain verification で WebOTP message の intended recipient と判定されない場合、受信後 3 時間はその message にアクセスできない、と公式文書は説明している。
+<a id="os-アップデート時の挙動os-update-behavior"></a>
 
-Android 17 AOSP では、`TextClassifier.TYPE_SMS_WEB_OTP`、`Telephony.Sms.OTP_SUBTYPE_WEB_OTP`、`DomainVerificationManager.getVerifiedOwnersForDomain()`、`SmsManager.getSmsOtpTrustedPackages()` / `isAppTrustedForSmsOtp()` など、WebOTP の識別、domain verification、trusted package 判定に必要な framework API surface が追加されている。
+#### OS アップデート時の挙動
 
-ただし、broadcast withholding、SMS provider database query filtering、3 時間 delay の enforcement 本体は Telephony provider / module 側にまたがる。今回の `frameworks-base` 調査では API と判定補助 path までは確認できたが、runtime enforcement 全体は未完了のため confidence は Medium とする。
+- Android 17 に OS アップデートしただけで適用されるか: Yes / Conditional。
+- targetSdkVersion に依存しない根拠: 公式文書は all apps ページに掲載し、WebOTP protection は target API level に関係なく適用されると説明している。確認済み WebOTP API surface に targetSdkVersion ゲートは見つからない。
+- Android 16 以前での挙動: 公式文書は、以前は主に SMS Retriever format messages が保護対象だったと説明している。Android 17 diff では WebOTP subtype / domain verification query / trusted package extra が追加されている。
 
----
+<a id="targetsdkversion-37-以上での挙動targetsdkversion-37-behavior"></a>
 
-# 公式ドキュメント確認
+#### targetSdkVersion 37 以上での挙動
 
-## 原文（Statement）
+- targetSdkVersion 37 以上で適用されるか: WebOTP protection では targetSdkVersion 37 は必要条件ではない。
+- Android 17 / targetSdkVersion 36: WebOTP format message について、intended recipient / trusted app でなければ 3 時間 access できない想定。
+- Android 17 / targetSdkVersion 37: WebOTP protection に加えて、standard/generic SMS protection の別 Behavior Change も確認が必要。
+- opt-out / temporary override の有無: 一般 app 向け opt-out は確認できない。exempted app categories と trusted package 判定がある。
+
+<a id="その他の条件other-conditions"></a>
+
+#### その他の条件
+
+- 端末・形態: 公式文書からは条件なし。
+- permission: app が SMS messages を読む permission を持つ場合に関係する。SMS permission がなければ従来通り SMS は読めない。
+- API usage: `SMS_RECEIVED_ACTION` broadcast、`Telephony.Sms` provider query、WebOTP format message、SMS Retriever API、SMS User Consent API。
+- exemption: system apps、role holders、`RECEIVE_SENSITIVE_NOTIFICATIONS` holders、carrier privileged apps、companion device associated apps、`OP_READ_OTP_SMS` allowed packages などが trusted 判定に含まれる。
+
+### 開発者影響
+
+影響を受ける可能性がある app:
+- SMS inbox、SMS provider、`SMS_RECEIVED_ACTION` broadcast から OTP を直接抽出しているアプリ。
+- ログイン、サインアップ、本人確認、決済、アカウント復旧などで OTP 自動入力を行うアプリ。
+- WebOTP format message を受信するが、その domain の intended recipient ではないアプリ。
+
+影響が限定的な app:
+- SMS を直接読まないアプリ。
+- SMS Retriever API または SMS User Consent API に移行済みのアプリ。
+- WebOTP message の intended recipient として domain verification で判定されるアプリ。
+- trusted / exempted category に該当するシステム、role、companion、carrier privileged などのアプリ。
+
+ユーザー影響:
+- OTP 自動入力が 3 時間以内に動作せず、手入力が必要になる可能性がある。
+- SMS inbox から直接 OTP を読んでいた補助アプリや認証連携が失敗する可能性がある。
+
+### サービス影響例
+
+このセクションは、公式文書と AOSP 根拠から導いた「起こりうる影響例」を記録する。特定サービスで実際に発生確認した事実ではない。
+
+<a id="例1example-1-paypay--line--メルカリのような-sms-認証ログイン"></a>
+
+#### 例1: PayPay / LINE / メルカリのような SMS 認証ログイン
+
+- 具体サービス例: PayPay、LINE、メルカリ、Yahoo! JAPAN ID など、SMS OTP をログイン・本人確認に使うサービス。
+- 影響を受ける実装パターン: WebOTP format message を SMS inbox / `SMS_RECEIVED_ACTION` / SMS provider から直接読み、intended recipient 判定に頼らず OTP を抽出する実装。
+- 発生条件: Android 17 で WebOTP message の intended recipient ではないアプリが、受信後 3 時間以内に SMS を programmatically read しようとする場合。
+- ユーザーに見える症状: OTP 自動入力が出ない、ログイン時に SMS を手入力する必要がある、認証 timeout が増える可能性。
+- 技術的に起きていること: WebOTP subtype / domain verification / trusted package 判定により、対象外アプリへの broadcast と provider query が一時的に制限される。
+- 推奨対応シーン: SMS 本文を直接読む OTP helper、認証 SDK、旧式の auto-fill fallback を持つログイン画面。
+- 検証観点: WebOTP format、domain verification、intended recipient、3 時間以内 / 以後、SMS Retriever / User Consent API への移行状態。
+- 根拠: 公式文書の WebOTP protection、`TextClassifier.TYPE_SMS_WEB_OTP`、`Telephony.Sms.OTP_SUBTYPE_WEB_OTP`、`DomainVerificationManager`、`SmsManager.isAppTrustedForSmsOtp()`。
+- Confidence（信頼度）: Medium。runtime enforcement 本体は Telephony provider / module 側の追加確認が必要。
+- 注意: 上記サービスで発生確認した事実ではない。実際の影響は SMS 文面形式、domain verification、OTP 取得 API に依存する。
+
+<a id="例2example-2-銀行--証券--クレジットカードアプリの本人確認-sms"></a>
+
+#### 例2: 銀行 / 証券 / クレジットカードアプリの本人確認 SMS
+
+- 具体サービス例: 三井住友銀行、楽天銀行、SBI証券、楽天カードなどの SMS 本人確認フロー。
+- 影響を受ける実装パターン: 自社アプリ以外の補助アプリや連携 SDK が SMS read permission を使って OTP を抽出する実装。
+- 発生条件: Android 17 で WebOTP message の intended recipient ではない caller が、受信直後に SMS provider query または broadcast から OTP を取得しようとする場合。
+- ユーザーに見える症状: SMS が届いているのに自動入力されない、認証補助アプリだけが OTP を読めない可能性。
+- 技術的に起きていること: trusted / exempted category ではないアプリに対し、OTP SMS の programmatic access が 3 時間遅延される。
+- 推奨対応シーン: 金融・決済系の SMS OTP 自動入力、端末移行時認証、アカウント復旧。
+- 検証観点: default SMS app / companion app / role holder 例外、SMS Retriever API、SMS User Consent API、手入力 fallback。
+- 根拠: 公式文書の exempted app 説明と `SmsManager.getSmsOtpTrustedPackages()` / `OP_READ_OTP_SMS` evidence。
+- Confidence（信頼度）: Medium。
+- 注意: 上記サービスで発生確認した事実ではない。金融サービスの実装は公開情報だけでは判断できないため、実アプリ検証が必要。
+
+<a id="顧客向け説明customer-facing-explanation"></a>
+
+### 顧客向け説明
+
+Android 17 では、OTP を含む SMS の保護が WebOTP format messages にも拡張されます。SMS を読む permission があるアプリでも、domain verification でその WebOTP message の intended recipient ではないと判断される場合、受信後 3 時間は `SMS_RECEIVED_ACTION` broadcast が配信されず、SMS provider query でも対象 message が filtered されます。
+
+OTP を SMS 本文から直接抽出している実装は、ログインや本人確認の自動入力に影響する可能性があります。継続して OTP 取得を行う場合は、SMS Retriever API または SMS User Consent API への移行を検討してください。targetSdkVersion 37 以上では standard SMS messages にも別の保護が適用されるため、WebOTP と standard SMS を分けて検証する必要があります。
+
+## 対応と検証
+
+<a id="推奨対応候補recommended-action-candidates"></a>
+
+### 対応候補
+
+開発者向け対応候補:
+- SMS を直接読んで OTP を抽出している箇所、`SMS_RECEIVED_ACTION` receiver、`Telephony.Sms` provider query の利用を棚卸しする。
+- SMS Retriever API または SMS User Consent API へ移行する。
+- WebOTP / SMS Retriever / standard SMS format を分けて Android 17 で検証する。
+- WebOTP を使う場合、domain verification と intended recipient の状態を確認する。
+- targetSdkVersion 37 以上では standard SMS protection の別項目も合わせて検証する。
+
+<a id="テスト観点test-matrix"></a>
+
+### 検証観点
+
+| 端末 OS | targetSdkVersion | 条件 | 期待挙動 |
+| --- | --- | --- | --- |
+| Android 16 | 36 | WebOTP format message / SMS read app | baseline。公式文書上、主保護対象は SMS Retriever format messages。 |
+| Android 17 | 36 | WebOTP format message / intended recipient ではない / 受信後 3 時間以内 | `SMS_RECEIVED_ACTION` broadcast withheld、SMS provider query filtered の想定。 |
+| Android 17 | 37 | WebOTP format message / intended recipient ではない / 受信後 3 時間以内 | targetSdkVersion 36 と同じ WebOTP protection に加え、standard SMS protection も別途確認する。 |
+| Android 17 | 37 | SMS Retriever API または SMS User Consent API 使用 | 直接 SMS read に依存しない flow として検証する。 |
+
+<a id="未解決事項open-questions"></a>
+
+### 未解決事項
+
+- `SMS_RECEIVED_ACTION` broadcast withholding の正確な実装箇所。
+- SMS provider query filtering と 3 時間 delay の exact implementation。
+- WebOTP domain parser / TextClassifier model 側の exact behavior。
+- Telephony provider / module 側の release flag default。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+<a id="原文statement"></a>
+
+#### 原文
 
 ページタイトル:
 - Behavior changes: all apps
@@ -133,17 +233,19 @@ Android 17 AOSP では、`TextClassifier.TYPE_SMS_WEB_OTP`、`Telephony.Sms.OTP_
 - Apps that rely on reading SMS messages for OTP extraction should transition to SMS Retriever or SMS User Consent APIs.
 - If an app targets Android 17 / API level 37 or higher, the protection is also extended to standard SMS messages; that targetSdkVersion 37 behavior is documented separately.
 
-## 解釈（Interpretation）
+<a id="解釈interpretation"></a>
+
+#### 解釈
 
 この変更は、OTP を含む SMS をアプリが直接読む経路を制限する privacy / security behavior change である。Android 17 では、従来の SMS Retriever format message に加えて WebOTP format message も、intended recipient ではないアプリから 3 時間隠される。
 
 All apps ページ上の変更として WebOTP format messages への保護が targetSdkVersion に依存しない点が重要である。Android 17 / targetSdkVersion 36 のままでも、SMS read permission を持ち、WebOTP message の intended recipient ではないアプリは、3 時間以内に broadcast / provider query から message を読めない可能性がある。
 
----
+<a id="aosp-調査aosp-investigation"></a>
 
-# AOSP 調査（AOSP Investigation）
+### AOSP 調査
 
-## チェックアウト状態
+#### チェックアウト状態
 
 確認コマンド:
 
@@ -158,7 +260,9 @@ git -C frameworks-base tag --list android-17.0.0_r1
 - `android-16.0.0_r4` tag は存在する。
 - `android-17.0.0_r1` tag は存在する。
 
-## 関連ファイル（Related Files）
+<a id="関連ファイルrelated-files"></a>
+
+#### 関連ファイル
 
 確認した主なファイル:
 - `core/java/android/view/textclassifier/TextClassifier.java`
@@ -169,9 +273,11 @@ git -C frameworks-base tag --list android-17.0.0_r1
 - `telephony/java/android/telephony/SmsManager.java`
 - `core/java/android/app/AppOpsManager.java`
 
-## 確認したソース文脈（Source Context Reviewed）
+<a id="確認したソース文脈source-context-reviewed"></a>
 
-| ファイル / シンボル（File / symbol） | Android 16 の基準挙動（baseline） | Android 17 の挙動 | このコードパスを根拠にする理由 |
+#### 確認したソース文脈
+
+| ファイル / シンボル | Android 16 の基準挙動（baseline） | Android 17 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
 | `TextClassifier.TYPE_SMS_WEB_OTP` | なし | `@FlaggedApi(android.view.flags.Flags.FLAG_REDACT_WEB_OTP_SMS_API)` 付きで `sms_web_otp` entity type が追加 | WebOTP SMS を OTP subtype として分類する framework API surface |
 | `TextClassifier.EXTRA_OTP_TRUSTED_PACKAGES` | なし | OTP を受信 / view できる trusted packages の extra が追加 | classifier が intended / trusted recipient 情報を返すための surface |
@@ -183,7 +289,11 @@ git -C frameworks-base tag --list android-17.0.0_r1
 | `SmsManager.isAppTrustedForSmsOtp()` | 既存の per-app trusted 判定がある | package 単位で OTP SMS を読める trusted app かを判定 | broadcast / provider 側 enforcement が呼び出す候補になる trusted-app helper |
 | `AppOpsManager.OP_READ_OTP_SMS` | あり | OTP SMS を読むための app op として利用される | trusted package 判定で app op exemption を表現する |
 
-## 実装 path（Runtime Path）
+<a id="実装-pathruntime-path"></a>
+
+<a id="実装-path"></a>
+
+#### 実装経路
 
 公式文書と AOSP 根拠 から推定できる path:
 1. SMS が受信され、TextClassifier / Telephony 側で OTP かつ WebOTP subtype と判定される。
@@ -194,7 +304,9 @@ git -C frameworks-base tag --list android-17.0.0_r1
 
 上記のうち 1-3 の framework API surface は確認済み。4-5 の exact enforcement は Telephony provider / module 側の追加調査が必要。
 
-## 差分確認（Diff Review）
+<a id="差分確認diff-review"></a>
+
+#### 差分確認
 
 確認コマンド:
 
@@ -219,184 +331,225 @@ git -C frameworks-base diff android-16.0.0_r4 android-17.0.0_r1 -- \
 - Behavior Change を支える evidence: WebOTP subtype、domain verification、trusted package 判定、provider query filtering helper が Android 17 tag に存在する。
 - 分類を支える evidence: WebOTP all-apps path に targetSdkVersion ゲートは確認できず、公式文書も all apps / regardless of target API level と説明している。
 
-## 関連しない / 除外した path
+<a id="関連しない--除外した-path"></a>
+
+#### 関連しない / 除外した経路
 
 - `SmsManager.FILTER_GENERIC_OTP = 437043173L` は `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)` の compat ChangeId であり、standard/generic SMS protection の targetSdkVersion 37 側に関係する。本 all-apps WebOTP 項目とは分離する。
 - `Telephony.ReadRestriction` は RCS restricted message 用の API も含むため、すべてを WebOTP evidence として扱わない。本項目では provider query filtering の helper として関係する範囲だけを参照する。
 
----
+## 調査情報と参照
 
-# 適用条件（Applicability）
+<a id="基本情報metadata"></a>
 
-## OS アップデート時の挙動（OS Update Behavior）
+### 基本情報
 
-- Android 17 に OS アップデートしただけで適用されるか: Yes / Conditional。
-- targetSdkVersion に依存しない根拠: 公式文書は all apps ページに掲載し、WebOTP protection は target API level に関係なく適用されると説明している。確認済み WebOTP API surface に targetSdkVersion ゲートは見つからない。
-- Android 16 以前での挙動: 公式文書は、以前は主に SMS Retriever format messages が保護対象だったと説明している。Android 17 diff では WebOTP subtype / domain verification query / trusted package extra が追加されている。
+<a id="調査対象-android-バージョンandroid-versions"></a>
 
-## targetSdkVersion 37 以上での挙動（targetSdkVersion 37 Behavior）
+#### 調査対象 Android バージョン
 
-- targetSdkVersion 37 以上で適用されるか: WebOTP protection では targetSdkVersion 37 は必要条件ではない。
-- Android 17 / targetSdkVersion 36: WebOTP format message について、intended recipient / trusted app でなければ 3 時間 access できない想定。
-- Android 17 / targetSdkVersion 37: WebOTP protection に加えて、standard/generic SMS protection の別 Behavior Change も確認が必要。
-- opt-out / temporary override の有無: 一般 app 向け opt-out は確認できない。exempted app categories と trusted package 判定がある。
+比較元:
+- android-16.0.0_r4
 
-## その他の条件（Other Conditions）
+比較先:
+- android-17.0.0_r1
 
-- device/form factor: 公式文書からは条件なし。
-- permission: app が SMS messages を読む permission を持つ場合に関係する。SMS permission がなければ従来通り SMS は読めない。
-- API usage: `SMS_RECEIVED_ACTION` broadcast、`Telephony.Sms` provider query、WebOTP format message、SMS Retriever API、SMS User Consent API。
-- exemption: system apps、role holders、`RECEIVE_SENSITIVE_NOTIFICATIONS` holders、carrier privileged apps、companion device associated apps、`OP_READ_OTP_SMS` allowed packages などが trusted 判定に含まれる。
+以前の targetSdkVersion:
+- 36
 
----
+対象 targetSdkVersion:
+- 37
 
-# 開発者影響
+<a id="behavior-change-文書behavior-change-source"></a>
 
-影響を受ける可能性がある app:
-- SMS inbox、SMS provider、`SMS_RECEIVED_ACTION` broadcast から OTP を直接抽出しているアプリ。
-- ログイン、サインアップ、本人確認、決済、アカウント復旧などで OTP 自動入力を行うアプリ。
-- WebOTP format message を受信するが、その domain の intended recipient ではないアプリ。
+<a id="behavior-change-文書"></a>
 
-影響が限定的な app:
-- SMS を直接読まないアプリ。
-- SMS Retriever API または SMS User Consent API に移行済みのアプリ。
-- WebOTP message の intended recipient として domain verification で判定されるアプリ。
-- trusted / exempted category に該当するシステム、role、companion、carrier privileged などのアプリ。
+#### 挙動変更の公式文書
 
-ユーザー影響:
-- OTP 自動入力が 3 時間以内に動作せず、手入力が必要になる可能性がある。
-- SMS inbox から直接 OTP を読んでいた補助アプリや認証連携が失敗する可能性がある。
+文書:
+- https://developer.android.com/about/versions/17/behavior-changes-all
 
----
+関連文書:
+- https://developer.android.com/reference/android/provider/Telephony.Sms.Intents#SMS_RECEIVED_ACTION
+- https://developer.android.com/reference/android/provider/Telephony.Sms
+- https://developer.android.com/identity/sms-retriever
+- https://developers.google.com/identity/sms-retriever/user-consent/overview
+- https://developer.android.com/about/versions/17/behavior-changes-17#sms-otp-protection
 
-# サービス影響例
+セクション:
+- SMS OTP protection
 
-このセクションは、公式文書と AOSP 根拠から導いた「起こりうる影響例」を記録する。特定サービスで実際に発生確認した事実ではない。
+ページ種別:
+- Behavior changes: all apps
 
-## 例1（Example 1）: PayPay / LINE / メルカリのような SMS 認証ログイン
+<a id="調査日investigation-date"></a>
 
-- 具体サービス例: PayPay、LINE、メルカリ、Yahoo! JAPAN ID など、SMS OTP をログイン・本人確認に使うサービス。
-- 影響を受ける実装パターン: WebOTP format message を SMS inbox / `SMS_RECEIVED_ACTION` / SMS provider から直接読み、intended recipient 判定に頼らず OTP を抽出する実装。
-- 発生条件: Android 17 で WebOTP message の intended recipient ではないアプリが、受信後 3 時間以内に SMS を programmatically read しようとする場合。
-- ユーザーに見える症状: OTP 自動入力が出ない、ログイン時に SMS を手入力する必要がある、認証 timeout が増える可能性。
-- 技術的に起きていること: WebOTP subtype / domain verification / trusted package 判定により、対象外アプリへの broadcast と provider query が一時的に制限される。
-- 推奨対応シーン: SMS 本文を直接読む OTP helper、認証 SDK、旧式の auto-fill fallback を持つログイン画面。
-- 検証観点: WebOTP format、domain verification、intended recipient、3 時間以内 / 以後、SMS Retriever / User Consent API への移行状態。
-- 根拠: 公式文書の WebOTP protection、`TextClassifier.TYPE_SMS_WEB_OTP`、`Telephony.Sms.OTP_SUBTYPE_WEB_OTP`、`DomainVerificationManager`、`SmsManager.isAppTrustedForSmsOtp()`。
-- Confidence（信頼度）: Medium。runtime enforcement 本体は Telephony provider / module 側の追加確認が必要。
-- 注意: 上記サービスで発生確認した事実ではない。実際の影響は SMS 文面形式、domain verification、OTP 取得 API に依存する。
+#### 調査日
 
-## 例2（Example 2）: 銀行 / 証券 / クレジットカードアプリの本人確認 SMS
+2026-06-18
 
-- 具体サービス例: 三井住友銀行、楽天銀行、SBI証券、楽天カードなどの SMS 本人確認フロー。
-- 影響を受ける実装パターン: 自社アプリ以外の補助アプリや連携 SDK が SMS read permission を使って OTP を抽出する実装。
-- 発生条件: Android 17 で WebOTP message の intended recipient ではない caller が、受信直後に SMS provider query または broadcast から OTP を取得しようとする場合。
-- ユーザーに見える症状: SMS が届いているのに自動入力されない、認証補助アプリだけが OTP を読めない可能性。
-- 技術的に起きていること: trusted / exempted category ではないアプリに対し、OTP SMS の programmatic access が 3 時間遅延される。
-- 推奨対応シーン: 金融・決済系の SMS OTP 自動入力、端末移行時認証、アカウント復旧。
-- 検証観点: default SMS app / companion app / role holder 例外、SMS Retriever API、SMS User Consent API、手入力 fallback。
-- 根拠: 公式文書の exempted app 説明と `SmsManager.getSmsOtpTrustedPackages()` / `OP_READ_OTP_SMS` evidence。
-- Confidence（信頼度）: Medium。
-- 注意: 上記サービスで発生確認した事実ではない。金融サービスの実装は公開情報だけでは判断できないため、実アプリ検証が必要。
+<a id="信頼度confidence"></a>
 
----
+#### 信頼度
 
-# 推奨対応候補（Recommended Action Candidates）
+- Medium
 
-開発者向け対応候補:
-- SMS を直接読んで OTP を抽出している箇所、`SMS_RECEIVED_ACTION` receiver、`Telephony.Sms` provider query の利用を棚卸しする。
-- SMS Retriever API または SMS User Consent API へ移行する。
-- WebOTP / SMS Retriever / standard SMS format を分けて Android 17 で検証する。
-- WebOTP を使う場合、domain verification と intended recipient の状態を確認する。
-- targetSdkVersion 37 以上では standard SMS protection の別項目も合わせて検証する。
+理由:
+- 公式文書と一致する WebOTP / domain verification / trusted packages の AOSP API surface は確認できた。
+- `frameworks-base` 上で targetSdkVersion ゲートは WebOTP all-apps path には見つからない。
+- ただし `SMS_RECEIVED_ACTION` broadcast withholding、SMS provider query filtering、3 時間 delay の実装本体は Telephony provider / module 側にまたがるため、この checkout だけでは完全な runtime enforcement を確認できない。
 
----
+## 所有者の判断
 
-# テスト観点（Test Matrix）
+<a id="人間の判断欄human-decision"></a>
 
-| 端末 OS | targetSdkVersion | 条件 | 期待挙動 |
-| --- | --- | --- | --- |
-| Android 16 | 36 | WebOTP format message / SMS read app | baseline。公式文書上、主保護対象は SMS Retriever format messages。 |
-| Android 17 | 36 | WebOTP format message / intended recipient ではない / 受信後 3 時間以内 | `SMS_RECEIVED_ACTION` broadcast withheld、SMS provider query filtered の想定。 |
-| Android 17 | 37 | WebOTP format message / intended recipient ではない / 受信後 3 時間以内 | targetSdkVersion 36 と同じ WebOTP protection に加え、standard SMS protection も別途確認する。 |
-| Android 17 | 37 | SMS Retriever API または SMS User Consent API 使用 | 直接 SMS read に依存しない flow として検証する。 |
 
----
-
-# 顧客向け説明（Customer-facing Explanation）
-
-Android 17 では、OTP を含む SMS の保護が WebOTP format messages にも拡張されます。SMS を読む permission があるアプリでも、domain verification でその WebOTP message の intended recipient ではないと判断される場合、受信後 3 時間は `SMS_RECEIVED_ACTION` broadcast が配信されず、SMS provider query でも対象 message が filtered されます。
-
-OTP を SMS 本文から直接抽出している実装は、ログインや本人確認の自動入力に影響する可能性があります。継続して OTP 取得を行う場合は、SMS Retriever API または SMS User Consent API への移行を検討してください。targetSdkVersion 37 以上では standard SMS messages にも別の保護が適用されるため、WebOTP と standard SMS を分けて検証する必要があります。
-
----
-
-# 未解決事項（Open Questions）
-
-- `SMS_RECEIVED_ACTION` broadcast withholding の正確な実装箇所。
-- SMS provider query filtering と 3 時間 delay の exact implementation。
-- WebOTP domain parser / TextClassifier model 側の exact behavior。
-- Telephony provider / module 側の release flag default。
-
----
-
-# 人間の判断欄（Human Decision）
-
-最終優先度（Final Priority）:
+最終優先度:
 - 人間による判断が必要
 
 判断（Decision）:
 - 未判断
 
----
+## 更新・再検証履歴
 
-## 再検証記録（2026-08-22）
+### 再検証記録（2026-08-22）
 
-### 調査日（Investigation Date）
+<a id="調査日investigation-date-1"></a>
+
+#### 調査日
 
 - 2026-08-22
 
-### 公式ドキュメント再確認（Original Documentation Recheck）
+<a id="公式ドキュメント再確認original-documentation-recheck"></a>
+
+#### 公式ドキュメント再確認
 
 - Android 17 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps / target: 2026-08-14 UTC。
 - Android 17 compat framework 一覧は 2026-08-22 時点でも HTTP 404 のため、公式 Behavior Change 文書と AOSP annotation / gate を正とした。
 - 既存の引用は短い要約として扱い、適用条件は公式ページ種別と AOSP gate の両方で再評価した。
 
-### AOSP 証拠ワークスペース（AOSP Evidence Workspaces）
+<a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-| AOSP project | Official remote URL | Checkout path | Working tree | From tag / resolved commit | To tag / resolved commit | Comparison command | Dirty risk / limitations |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform/frameworks/base` | `https://android.googlesource.com/platform/frameworks/base` | `frameworks-base/` | Clean | `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4` | `android-17.0.0_r1` / `94b4c163b7dfe5ce3607f7bb8456f9573f7de57d` | `git -C frameworks-base diff --no-renames --name-only android-16.0.0_r4 android-17.0.0_r1` | なし。明示タグ比較のため working tree の内容は根拠に含めない。 |
+#### AOSP 証拠ワークスペース
 
-### ソース文脈・差分解釈の再確認（Source Context Reviewed / Diff Interpretation）
+
+##### `platform/frameworks/base`
+
+- AOSPプロジェクト: `platform/frameworks/base`
+- 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
+- チェックアウト先: `frameworks-base/`
+- 作業ツリー: Clean
+- 比較元タグ / 解決済みコミット: `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 比較先タグ / 解決済みコミット: `android-17.0.0_r1` / `94b4c163b7dfe5ce3607f7bb8456f9573f7de57d`
+- 比較コマンド: `git -C frameworks-base diff --no-renames --name-only android-16.0.0_r4 android-17.0.0_r1`
+- 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
+
+
+<a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
+
+#### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 16 / 17 の最新通常リリースタグが `android-16.0.0_r4` / `android-17.0.0_r1` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
 - タグと解決済み commit が既存調査の比較対象から変わっていないため、本文の evidence record を別タグへ機械的に置換していない。
 - 実機 Observed は新規実施していない。既存の「未実施」「未確認」および不足根拠はそのまま維持した。
 
-### 事実（Facts）
+<a id="事実facts"></a>
+
+#### 事実
 
 - `android-16.0.0_r4` と `android-17.0.0_r1` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
 - 公式 section と AOSP evidence の比較 pair は一致している。
 
-### 観察（Observations）
+<a id="観察observations"></a>
+
+#### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
-### 仮説（Hypotheses）
+<a id="仮説hypotheses"></a>
+
+#### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
-### 結論（Conclusions）
+<a id="結論conclusions"></a>
+
+#### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android17/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
-### Human Decision
+<a id="human-decision"></a>
+
+#### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 17 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
+
+## 要約の補足記録
+
+[関連要約](../../../summaries/all/privacy/sms-otp-protection-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
+
+### 対象
+
+Android 17 Behavior Change
+
+比較元:
+- android-16.0.0_r4
+
+比較先:
+- android-17.0.0_r1
+
+以前の targetSdkVersion:
+- 36
+
+対象 targetSdkVersion:
+- 37
+
+<a id="早見マトリクス"></a>
+
+### 早見表
+
+| シナリオ | 影響 |
+| --- | --- |
+| Android 17 / targetSdkVersion 36 | WebOTP format message は intended recipient ではない app から 3 時間 access できない想定。 |
+| Android 17 / targetSdkVersion 37 | WebOTP protection に加え、standard SMS protection の別条件も発生する可能性がある。 |
+| Android 17 / targetSdkVersion 37 + 必須条件 | `SMS_RECEIVED_ACTION` broadcast withheld、SMS provider query filtered、3 時間後に利用可能と公式文書は説明。 |
+
+<a id="テストマトリクス"></a>
+
+### 検証の比較表
+
+| 端末 OS | targetSdkVersion | 期待挙動 |
+| --- | --- | --- |
+| Android 16 | 36 | Android 16 baseline。公式文書上、主保護対象は SMS Retriever format messages。 |
+| Android 17 | 36 | WebOTP format message は intended recipient ではない app から 3 時間 access できない想定。 |
+| Android 17 | 37 | WebOTP protection と standard SMS protection の両方を分けて確認する。 |
+
+### 顧客向け説明
+
+Android 17 では、OTP を含む SMS の保護が WebOTP format messages にも拡張されます。SMS を読む permission があるアプリでも、domain verification でその WebOTP message の intended recipient ではないと判断される場合、受信後 3 時間は `SMS_RECEIVED_ACTION` broadcast が配信されず、SMS provider query でも対象 message が filtered されます。
+
+OTP を SMS 本文から直接抽出している実装は、SMS Retriever API または SMS User Consent API への移行を検討してください。
+
+<a id="根拠evidence"></a>
+
+### 根拠
+
+- 公式ドキュメント: https://developer.android.com/about/versions/17/behavior-changes-all
+- 検証対象の原文: Android 17 から WebOTP format messages にも SMS OTP protection が適用され、intended recipient ではない app では受信後 3 時間まで access できない。
+- AOSP ファイル: `core/java/android/view/textclassifier/TextClassifier.java`, `core/java/android/provider/Telephony.java`, `core/java/android/content/pm/verify/domain/DomainVerificationManager.java`, `telephony/java/android/telephony/SmsManager.java`, `core/res/AndroidManifest.xml`
+- AOSP ソース文脈: WebOTP subtype、trusted package extra、domain verification query、OTP trusted package 判定、provider query filtering helper を確認。
+- 差分解釈: added behavior / added API surface / changed condition の evidence。
+- ゲート結論: WebOTP all-apps path に targetSdkVersion ゲートは確認できない。broadcast withholding / 3 時間 delay の exact enforcement は Telephony provider / module 側の追加確認が必要。
+
+### 再検証記録（2026-08-22）
+
+- Android 17 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
+- 対応する[主レポート](sms-otp-protection.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
+- 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
+- 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。

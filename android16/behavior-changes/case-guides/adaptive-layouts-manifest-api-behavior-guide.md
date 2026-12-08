@@ -67,13 +67,51 @@ Manifest / runtime API で値を指定
 
 属性・APIごとの違いは次のとおり。
 
-| 属性・API | 指定値そのもの | policy 内部での扱い | システムが実際に採用する結果 | デフォルト値化と呼べるか |
-| --- | --- | --- | --- | --- |
-| `android:screenOrientation` | `ActivityInfo.screenOrientation` に保持され得る | 制限対象となる固定方向は、最終的な画面の向きを決める際に`SCREEN_ORIENTATION_UNSPECIFIED`相当として扱われる | アプリの固定方向ではなくdisplay / window policyに従う | No。manifest値を書き換えるのではなく、解決時に制約から外す |
-| `setRequestedOrientation()` | 画面の向きの要求はsystem serverへ送られ、要求値が残る場合がある | 制限対象となる固定方向の要求を、最終的な画面の向きの制約にしない | 要求した向きと実際の画面の向きが一致しない場合がある | No。methodの引数をデフォルト値へ変更するわけではない |
-| `getRequestedOrientation()` | 要求値を返す経路が残る | getterの戻り値は、システムが実際に採用した画面の向きを示す正本にならない | portraitを返しても横長のウィンドウ領域で表示され得る | No。常に`UNSPECIFIED`やデフォルト値を返すわけではない |
-| `android:resizeableActivity="false"` | manifest value と `resizeMode` の入力経路は残る | `isUniversalResizeable()` により最終的な resizable 判定が true になり得る | 全画面以外に分割画面や可変boundsでも表示される | No。属性を `true` へ書き換えるのではなく、判定結果を上書きする |
-| `android:minAspectRatio` / `android:maxAspectRatio` | manifest指定値は保持され得る | あらゆるウィンドウサイズへ変更可能と判定された場合、aspect ratio policyは判定に使うmin / maxを`0`として扱う | 指定比率でウィンドウ領域を制限せず、利用可能な領域を使う | No。`0`はこのpolicyで「制約なし」を表す値であり、manifest値の書き換えではない |
+
+### `android:screenOrientation`
+
+- 属性・API: `android:screenOrientation`
+- 指定値そのもの: `ActivityInfo.screenOrientation` に保持され得る
+- policy 内部での扱い: 制限対象となる固定方向は、最終的な画面の向きを決める際に`SCREEN_ORIENTATION_UNSPECIFIED`相当として扱われる
+- システムが実際に採用する結果: アプリの固定方向ではなくdisplay / window policyに従う
+- デフォルト値化と呼べるか: No。manifest値を書き換えるのではなく、解決時に制約から外す
+
+
+### `setRequestedOrientation()`
+
+- 属性・API: `setRequestedOrientation()`
+- 指定値そのもの: 画面の向きの要求はsystem serverへ送られ、要求値が残る場合がある
+- policy 内部での扱い: 制限対象となる固定方向の要求を、最終的な画面の向きの制約にしない
+- システムが実際に採用する結果: 要求した向きと実際の画面の向きが一致しない場合がある
+- デフォルト値化と呼べるか: No。methodの引数をデフォルト値へ変更するわけではない
+
+
+### `getRequestedOrientation()`
+
+- 属性・API: `getRequestedOrientation()`
+- 指定値そのもの: 要求値を返す経路が残る
+- policy 内部での扱い: getterの戻り値は、システムが実際に採用した画面の向きを示す正本にならない
+- システムが実際に採用する結果: portraitを返しても横長のウィンドウ領域で表示され得る
+- デフォルト値化と呼べるか: No。常に`UNSPECIFIED`やデフォルト値を返すわけではない
+
+
+### `android:resizeableActivity="false"`
+
+- 属性・API: `android:resizeableActivity="false"`
+- 指定値そのもの: manifest value と `resizeMode` の入力経路は残る
+- policy 内部での扱い: `isUniversalResizeable()` により最終的な resizable 判定が true になり得る
+- システムが実際に採用する結果: 全画面以外に分割画面や可変boundsでも表示される
+- デフォルト値化と呼べるか: No。属性を `true` へ書き換えるのではなく、判定結果を上書きする
+
+
+### `android:minAspectRatio` / `android:maxAspectRatio`
+
+- 属性・API: `android:minAspectRatio` / `android:maxAspectRatio`
+- 指定値そのもの: manifest指定値は保持され得る
+- policy 内部での扱い: あらゆるウィンドウサイズへ変更可能と判定された場合、aspect ratio policyは判定に使うmin / maxを`0`として扱う
+- システムが実際に採用する結果: 指定比率でウィンドウ領域を制限せず、利用可能な領域を使う
+- デフォルト値化と呼べるか: No。`0`はこのpolicyで「制約なし」を表す値であり、manifest値の書き換えではない
+
 
 `SCREEN_ORIENTATION_UNSPECIFIED` 相当や aspect ratio `0` が内部処理に現れても、すべての属性・APIがそれぞれの宣言上のデフォルト値へ戻された、と一般化しない。共通する意味は「アプリ指定の制約を最終レイアウト決定に使わない」である。
 
@@ -130,15 +168,55 @@ Manifest / runtime API で値を指定
 
 ## 適用を変える属性・設定
 
-| 種別 | 属性・設定 | `true` / 選択時の効果 | Scope | 注意点 |
-| --- | --- | --- | --- | --- |
-| Manifest | `android:appCategory="game"` | game exceptionの判定対象となり、あらゆるウィンドウサイズへ変更可能とする処理経路から外れる | Application | gameであることを回避策として偽装しない。実際のcategoryと一致させる |
-| Manifest property | `android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY=true` | サイズ変更を制限する指定を一時的に許可し、従来のcompatibility mode側へ戻す | ApplicationまたはActivity | temporary opt-out。API level 37 targetでは適用されないと公式文書が説明している |
-| User setting | deviceのapp aspect ratio settingでapp default behaviorを明示選択 | user aspect ratio exceptionとして、あらゆるウィンドウサイズへ変更可能とする処理経路から外れる | User / app | 端末・OEM依存。アプリ側の恒久対応として扱わない |
-| Compat framework | `UNIVERSAL_RESIZABLE_BY_DEFAULT` / `357141415` | enable で新挙動、disable で旧挙動を比較できる | Package | debuggable build での検証用。製品仕様の opt-out として扱わない |
-| Device configuration | OEM / device config override | 画面の向きの要求やresize policyが既定と異なる可能性がある | Device | 公式Exceptionsの3項目とは分け、対象端末でObservedを記録する |
 
-## Temporary opt-out の記述例
+### Manifest
+
+- 種別: Manifest
+- 属性・設定: `android:appCategory="game"`
+- `true` / 選択時の効果: game exceptionの判定対象となり、あらゆるウィンドウサイズへ変更可能とする処理経路から外れる
+- 対象範囲: Application
+- 注意点: gameであることを回避策として偽装しない。実際のcategoryと一致させる
+
+
+### Manifest property
+
+- 種別: Manifest property
+- 属性・設定: `android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY=true`
+- `true` / 選択時の効果: サイズ変更を制限する指定を一時的に許可し、従来のcompatibility mode側へ戻す
+- 対象範囲: ApplicationまたはActivity
+- 注意点: temporary opt-out。API level 37 targetでは適用されないと公式文書が説明している
+
+
+### User setting
+
+- 種別: User setting
+- 属性・設定: deviceのapp aspect ratio settingでapp default behaviorを明示選択
+- `true` / 選択時の効果: user aspect ratio exceptionとして、あらゆるウィンドウサイズへ変更可能とする処理経路から外れる
+- 対象範囲: User / app
+- 注意点: 端末・OEM依存。アプリ側の恒久対応として扱わない
+
+
+### Compat framework
+
+- 種別: Compat framework
+- 属性・設定: `UNIVERSAL_RESIZABLE_BY_DEFAULT` / `357141415`
+- `true` / 選択時の効果: enable で新挙動、disable で旧挙動を比較できる
+- 対象範囲: Package
+- 注意点: debuggable build での検証用。製品仕様の opt-out として扱わない
+
+
+### Device configuration
+
+- 種別: Device configuration
+- 属性・設定: OEM / device config override
+- `true` / 選択時の効果: 画面の向きの要求やresize policyが既定と異なる可能性がある
+- 対象範囲: Device
+- 注意点: 公式Exceptionsの3項目とは分け、対象端末でObservedを記録する
+
+
+<a id="temporary-opt-out-の記述例"></a>
+
+## 大画面対応の一時的な適用除外 の記述例
 
 Application 全体を一時的に opt out する場合:
 
@@ -228,7 +306,7 @@ adb shell am compat reset UNIVERSAL_RESIZABLE_BY_DEFAULT <package>
 
 Pixel Tablet実機でAndroidアプリ画面の証跡を収集する場合は、[汎用実行プロンプト](../../../.codex/prompts/verify-app-rotation-on-pixel-tablet.md)を使用する。
 
-| Case | OS | targetSdkVersion | Compat change | Opt-out | Expected |
+| ケース | OS | targetSdkVersion | Compat change | Opt-out | 期待結果 |
 | --- | --- | --- | --- | --- | --- |
 | Baseline target | Android 16 | 35 | default | なし | 新挙動は既定適用されない |
 | Forced new behavior | Android 16 | 35 | enable | なし | 移行前に新挙動を先行確認 |
@@ -240,9 +318,18 @@ Pixel Tablet実機でAndroidアプリ画面の証跡を収集する場合は、[
 
 ## Expected / Observed 記録表
 
-| Case | 指定・要求値 | Getter / 保持値 | システムが実際に採用した画面の向き | アプリに割り当てられたウィンドウ領域 | UI状態 | Expected | Observed |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `<case>` | `<manifest/API value>` | `<getter result>` | `<portrait/landscape>` | `<width x height dp>` | `<preserved/lost>` | `<primary reportから導出>` | 未実施 |
+
+### `<case>`
+
+- ケース: `<case>`
+- 指定・要求値: `<manifest/API value>`
+- Getter / 保持値: `<getter result>`
+- システムが実際に採用した画面の向き: `<portrait/landscape>`
+- アプリに割り当てられたウィンドウ領域: `<width x height dp>`
+- UI状態: `<preserved/lost>`
+- 期待結果: `<primary reportから導出>`
+- 観測結果: 未実施
+
 
 Observed を未確認のまま Expected と混ぜない。端末モデル、build、OS、targetSdkVersion、compat state、display mode、window modeも合わせて記録する。
 
@@ -257,9 +344,11 @@ Observed を未確認のまま Expected と混ぜない。端末モデル、buil
 | split screen の窓幅が600dp未満なら変更対象外 | platform gate の600dpは display 基準。UI adaptation は現在の窓幅基準 |
 | opt-out を入れれば対応完了 | 一時的な移行猶予であり、API 37 target では適用されない |
 
-## References
+<a id="references"></a>
 
-Entry point:
+## 参照資料
+
+調査の起点:
 
 - https://developer.android.com/about/versions/16/behavior-changes-16#adaptive-layouts
 

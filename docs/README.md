@@ -37,6 +37,7 @@ docs/VERSIONING.md
 | AOSP checkout の扱いを確認する | `workflow/AOSP_CHECKOUT.md` |
 | 専門担当への委任・独立レビューを行う | [マルチエージェント調査の運用](workflow/MULTI_AGENT_WORKFLOW.md) |
 | レポートの見やすさの改善案・見本を確認する | [フォーマット改善案](planning/REPORT_FORMAT_IMPROVEMENT_PROPOSAL.md) |
+| Android 16・17の承認済み書式を使う | [調査資料の書式](workflow/REPORT_FORMAT.md) |
 | confidence の基準を確認する | `workflow/CONFIDENCE.md` |
 | やってはいけない進め方を確認する | `workflow/ANTI_PATTERNS.md` |
 | 情報源の優先順位を確認する | `overview/SOURCES.md` |

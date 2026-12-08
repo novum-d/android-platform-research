@@ -183,24 +183,32 @@ class RepositoryValidatorTest(unittest.TestCase):
             report.write_text(
                 """# Change
 
-Investigation Date
-Original Documentation
+## Investigation Date
+2026-08-22
+## Original Documentation
 https://developer.android.com/about/versions/16/behavior-changes-16#change
-AOSP Evidence Workspaces
-Official remote URL
-Checkout path
-resolved commit
-Comparison command
-Dirty risk
+## AOSP Evidence Workspaces
+- Official remote URL: https://android.googlesource.com/platform/frameworks/base
+- Checkout path: frameworks-base/
+- From tag / resolved commit: android-15.0.0_r36 / baseline-hash
+- Comparison command: git diff android-15.0.0_r36 android-16.0.0_r4
+- Dirty risk: none
 android-15.0.0_r36
 android-16.0.0_r4
-Source Context Reviewed
-Diff Interpretation
-Facts
-Observations
-Hypotheses
-Conclusions
-Human Decision
+## Source Context Reviewed
+Reviewed path and caller.
+## Diff Interpretation
+Changed condition.
+## Facts
+Official statement checked.
+## Observations
+Source diff reviewed.
+## Hypotheses
+No new hypothesis.
+## Conclusions
+Scope is conditional.
+## Human Decision
+Pending Human Decision
 """,
                 encoding="utf-8",
             )
@@ -212,7 +220,7 @@ Human Decision
                 encoding="utf-8",
             )
             summary = summary_root / "change-summary.md"
-            summary.write_text("# Summary\n\n主レポート\n\n## 再検証記録\n", encoding="utf-8")
+            summary.write_text("# Summary\n\n主レポート\n\n## 再検証記録\n未実施を維持。\n", encoding="utf-8")
             (version_root / "summaries" / "README.md").write_text(
                 "[Summary](target/category/change-summary.md)\n",
                 encoding="utf-8",
@@ -225,11 +233,180 @@ Human Decision
             self.assertEqual(errors, [])
 
             report.write_text(
-                report.read_text(encoding="utf-8").replace("Dirty risk\n", ""),
+                report.read_text(encoding="utf-8").replace("- Dirty risk: none\n", ""),
                 encoding="utf-8",
             )
             validator.validate_android_artifacts(scope, root, errors)
             self.assertTrue(any("'Dirty risk' is missing" in error for error in errors), errors)
+
+    def test_android_sections_accept_legacy_and_japanese_headings(self) -> None:
+        requirements = (
+            ("Facts", ("facts", "事実")),
+            ("Conclusions", ("conclusions", "調査上の結論")),
+            ("Confidence", ("confidence", "信頼度")),
+        )
+        versions = (
+            "# Report\n\n## 事実（Facts）\nEvidence.\n## 結論（Conclusions）\nLimited conclusion.\n- Confidence: Medium\n",
+            "# Report\n\n## 結論\nOpening.\n## 事実\n根拠。\n## 調査上の結論\n限界。\n- 信頼度: Medium\n",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "report.md"
+            for text in versions:
+                with self.subTest(text=text):
+                    path.write_text(text, encoding="utf-8")
+                    errors: list[str] = []
+                    validator.validate_android_sections(path, requirements, root, errors)
+                    self.assertEqual(errors, [])
+
+    def test_android_sections_reject_missing_or_empty_evidence(self) -> None:
+        requirements = (("Facts", ("facts", "事実")), ("Conclusions", ("conclusions", "調査上の結論")))
+        cases = (
+            "# Report\n## 結論\nOpening conclusion.\n",
+            "# Report\n## 事実\n\n<a id=\"old\"></a>\n---\n## 調査上の結論\n\n",
+            "# Report\n## 調査の根拠\nFacts and Conclusions are mentioned in prose.\n",
+            "# Report\n<!--\n## Facts\nHidden facts\n## Conclusions\nHidden conclusion\n-->\n",
+            "# Report\n```markdown\n## Facts\nExample\n## Conclusions\nExample\n```\n",
+            "# Report\n## Facts\n    Code example only\n## Conclusions\n\tAnother code example\n",
+            "# Report\n## Facts / Observations / Hypotheses / Conclusions\nAn undifferentiated paragraph.\n",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "report.md"
+            for text in cases:
+                with self.subTest(text=text):
+                    path.write_text(text, encoding="utf-8")
+                    errors: list[str] = []
+                    validator.validate_android_sections(path, requirements, root, errors)
+                    self.assertEqual(len(errors), 2, errors)
+
+    def test_android_each_required_section_is_checked(self) -> None:
+        sections = {"Facts": "事実", "Observations": "観察", "Hypotheses": "仮説", "Conclusions": "調査上の結論"}
+        requirements = tuple((english, (english.casefold(), japanese)) for english, japanese in sections.items())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "report.md"
+            for omitted in sections:
+                with self.subTest(omitted=omitted):
+                    path.write_text("# Report\n\n" + "\n".join(
+                        f"## {japanese}\n確認内容。\n" for english, japanese in sections.items() if english != omitted
+                    ), encoding="utf-8")
+                    errors: list[str] = []
+                    validator.validate_android_sections(path, requirements, root, errors)
+                    self.assertEqual(len(errors), 1, errors)
+                    self.assertIn(omitted, errors[0])
+
+    def test_android_provenance_accepts_table_and_vertical_records(self) -> None:
+        legacy = """# Evidence
+| Official remote URL | Checkout path | From tag / resolved commit | Comparison command | Dirty risk |
+| --- | --- | --- | --- | --- |
+| https://android.googlesource.com/platform/frameworks/base | frameworks-base/ | tag / hash | git diff from to | none |
+"""
+        japanese = """# 根拠
+- 公式リモートURL: https://android.googlesource.com/platform/frameworks/base
+- チェックアウト先: frameworks-base/
+- 比較元タグ / 解決済みコミット: tag / hash
+- 比較コマンド: git diff from to
+- 作業ツリーの変更リスク・制約: なし
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "report.md"
+            for text in (legacy, japanese):
+                path.write_text(text, encoding="utf-8")
+                errors: list[str] = []
+                validator.validate_android_provenance(path, root, errors)
+                self.assertEqual(errors, [])
+            for line in japanese.splitlines()[1:]:
+                with self.subTest(missing=line):
+                    path.write_text(japanese.replace(line + "\n", ""), encoding="utf-8")
+                    errors = []
+                    validator.validate_android_provenance(path, root, errors)
+                    self.assertEqual(len(errors), 1, errors)
+
+    def test_android_provenance_rejects_hidden_examples_and_empty_values(self) -> None:
+        examples = """- Official remote URL: url
+- Checkout path: path
+- resolved commit: hash
+- Comparison command: command
+- Dirty risk: none
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "report.md"
+            for text in (f"<!--\n{examples}-->\n", f"```text\n{examples}```\n", "".join("    " + line + "\n" for line in examples.splitlines()), "- Official remote URL:\n- unrelated: value\n"):
+                path.write_text(text, encoding="utf-8")
+                errors: list[str] = []
+                validator.validate_android_provenance(path, root, errors)
+                self.assertEqual(len(errors), 5, errors)
+
+    def test_android_structural_checks_ignore_tilde_fences(self) -> None:
+        text = "# Document\n~~~~markdown\n## Facts\nFake evidence\n~~~~\n## 事実\n実際の根拠。\n"
+        self.assertEqual(validator.markdown_sections(text)[-1], ("事実", "実際の根拠。"))
+        self.assertNotIn("Fake evidence", validator.visible_markdown(text))
+
+    def test_android_invalid_closing_fence_does_not_expose_fake_headings(self) -> None:
+        text = "```text\n## Facts\nExample\n```not-a-close\n## 仮説\nStill code\n"
+        self.assertEqual(validator.markdown_sections(text), [])
+        self.assertNotIn("Still code", validator.visible_markdown(text))
+
+    def test_new_summary_requires_visible_confidence_value(self) -> None:
+        requirements = (("Confidence", ("信頼度", "confidence")),)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "summary.md"
+            for suffix in ("", "- 信頼度:\n", "<!-- - 信頼度: High -->\n", "```text\n- 信頼度: High\n```\n", "    - 信頼度: High\n", "\t- 信頼度: High\n"):
+                path.write_text("# 要約\n## 結論\n変更の要点。\n" + suffix, encoding="utf-8")
+                errors: list[str] = []
+                validator.validate_android_sections(path, requirements, root, errors)
+                self.assertEqual(len(errors), 1, errors)
+
+    def test_new_summary_checks_each_missing_section_and_confidence(self) -> None:
+        sections = {
+            "Conclusion": "結論",
+            "Required Action": "必要な対応",
+            "Applicability": "対象条件",
+            "Verification": "検証と未確認",
+            "Evidence / Human Decision": "根拠と判断状態",
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "summary.md"
+            for omitted in (None, *sections):
+                with self.subTest(omitted=omitted):
+                    path.write_text("# 要約\n\n" + "\n".join(
+                        f"## {japanese}\n確認内容。\n" for english, japanese in sections.items() if english != omitted
+                    ), encoding="utf-8")
+                    errors: list[str] = []
+                    validator.validate_android_summary_format(path, root, errors)
+                    self.assertTrue(any("Confidence" in error for error in errors), errors)
+                    if omitted:
+                        self.assertTrue(any(f"content {omitted} is missing" in error for error in errors), errors)
+                    else:
+                        self.assertEqual(len(errors), 1, errors)
+            path.write_text(path.read_text(encoding="utf-8") + "- 信頼度: High\n", encoding="utf-8")
+            # The last iteration still lacks a section; adding confidence must not mask it.
+            errors = []
+            validator.validate_android_summary_format(path, root, errors)
+            self.assertEqual(len(errors), 1, errors)
+
+    def test_summary_history_requires_visible_nested_history_and_reverse_link(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            summary, primary = root / "summary.md", root / "primary.md"
+            summary.write_text("[主レポート](primary.md#要約の補足記録)\n", encoding="utf-8")
+            valid = "# Report\n## 要約の補足記録\n[関連要約](summary.md)\n### 再検証記録（2026-08-22）\n未実施を維持。\n"
+            primary.write_text(valid, encoding="utf-8")
+            self.assertTrue(validator.android_linked_summary_trace(summary, primary, root))
+            for text in (
+                valid.replace("[関連要約](summary.md)", "関連要約"),
+                "# Report\n[関連要約](summary.md)\n<!--\n## 要約の補足記録\n### 再検証記録\nHidden\n-->\n",
+                "# Report\n[関連要約](summary.md)\n## 要約の補足記録\n",
+                "# Report\n[関連要約](summary.md)\n## 要約の補足記録\n### 再検証記録\n## Other\nUnrelated content\n",
+            ):
+                with self.subTest(text=text):
+                    primary.write_text(text, encoding="utf-8")
+                    self.assertFalse(validator.android_linked_summary_trace(summary, primary, root))
 
     def test_agp_registry_rejects_stable_preview_path_collision(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

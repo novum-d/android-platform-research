@@ -1,8 +1,12 @@
-# Android 17 ナレッジグラフ（Knowledge Graph）
+<a id="android-17-ナレッジグラフknowledge-graph"></a>
+
+# Android 17 ナレッジグラフ
 
 ## Android 17
 
-### 中核機能（Core Functionality）
+<a id="中核機能core-functionality"></a>
+
+### 中核機能
 
 関連（Related）:
 - MessageQueue
@@ -10,7 +14,9 @@
 - Reflection
 - static final fields
 
-### セキュリティ / プライバシー（Security / Privacy）
+<a id="セキュリティ--プライバシーsecurity--privacy"></a>
+
+### セキュリティ / プライバシー
 
 関連（Related）:
 - Certificate Transparency
@@ -20,7 +26,9 @@
 - Cross-profile networking
 - SMS / OTP protection
 
-### 音声 / メディア（Audio / Media）
+<a id="音声--メディアaudio--media"></a>
+
+### 音声 / メディア
 
 関連（Related）:
 - Audio focus
@@ -28,7 +36,9 @@
 - Foreground service
 - Exact alarm permission
 
-### 接続性（Connectivity）
+<a id="接続性connectivity"></a>
+
+### 接続性
 
 関連（Related）:
 - BluetoothSocket
@@ -36,7 +46,9 @@
 - InputStream
 - Loopback traffic
 
-### 大画面（Large Screen）
+<a id="大画面large-screen"></a>
+
+### 大画面
 
 関連（Related）:
 - orientation

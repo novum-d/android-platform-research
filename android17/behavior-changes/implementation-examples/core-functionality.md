@@ -1,4 +1,6 @@
-# Android 17 Core functionality 対応例
+<a id="android-17-core-functionality-対応例"></a>
+
+# Android 17 コア機能 対応例
 
 ## 位置づけ
 
@@ -28,7 +30,9 @@ rg -n "LooperMode|LEGACY|PAUSED" app src
 検索結果は、アプリ本体、instrumentation test、unit test、同梱SDK、JNIの順に分類する。
 単に文字列が一致しただけの箇所は影響ありと断定しない。
 
-## 例1: MemoryLimiterによる終了を既存のprocess deathと統合する
+<a id="例1-memorylimiterによる終了を既存のprocess-deathと統合する"></a>
+
+## 例1: MemoryLimiterによる終了を既存のプロセス終了処理と統合する
 
 Android 17では、端末側で有効な場合にapp process別memory limitが設定され得る。
 アプリはlimiter固有の再起動処理を増やすのではなく、通常のprocess recreationを成立させた上で、
@@ -104,7 +108,9 @@ adb shell am memory-limiter manual <pid> none
 利用可否と現在のsyntaxは対象buildのcommand helpでも確認する。
 process終了後に、保存済みnavigation state、編集中data、再送可能な処理が復元できることを確認する。
 
-## 例2: `MessageQueue`のprivate構造依存をpublic APIへ移す
+<a id="例2-messagequeueのprivate構造依存をpublic-apiへ移す"></a>
+
+## 例2: `MessageQueue`の非公開構造への依存を公開APIへ移す
 
 避ける実装:
 
@@ -166,7 +172,9 @@ adb shell am force-stop com.example.app
 overrideは原因切り分け用であり、release対応として残さない。
 同一APKでHandler大量post、delayed task、removeCallbacks、quit、process recreationを比較する。
 
-## 例3: `static final` mutationを設定注入へ移す
+<a id="例3-static-final-mutationを設定注入へ移す"></a>
+
+## 例3: `static final`の書換えを設定注入へ移す
 
 避ける実装:
 
@@ -225,7 +233,7 @@ JNI mutationがprocess crashになり得ることを考慮し、isolated test pr
 
 ## 検証マトリクス
 
-| Case | Android 16 / target 36 | Android 17 / target 36 | Android 17 / target 37 |
+| ケース | Android 16 / target 36 | Android 17 / target 36 | Android 17 / target 37 |
 | --- | --- | --- | --- |
 | Memory growth | baseline peakと既存process death | limiter有効端末で終了・復元 | target 36と同じOS条件 |
 | Public Handler API | success | success | success |
@@ -242,11 +250,15 @@ JNI mutationがprocess crashになり得ることを考慮し、isolated test pr
 - reflectionとJNIの`static final` mutationを、設定注入またはsupported APIへ移した。
 - Android 17 / target 36とtarget 37を分けて結果を記録した。
 
-## References
+<a id="references"></a>
+
+## 参照資料
 
 - [Core functionality挙動比較](../version-comparisons/core-functionality.md)
 - [Android 17 Behavior Changes一覧](../README.md)
 
-## Human Decision
+<a id="human-decision"></a>
+
+## 所有者の判断
 
 この対応例では最終priority、severity、release readinessを決定しない。

@@ -1,23 +1,27 @@
-# Android 15 → 16 UI and Device Form Factors 挙動比較
+<a id="android-15--16-ui-and-device-form-factors-挙動比較"></a>
 
-## 1. 比較範囲
+# Android 15 → 16のUI・端末形態の挙動比較
 
-- [比較一覧](README.md)
-- [ケース別対応手順](../case-guides/ui-and-device-form-factors.md)
-- Baseline: Android 15 / `android-15.0.0_r36`
-- Target: Android 16 / `android-16.0.0_r4`
-- QPR項目: Automatic themed app icons は Android 16 QPR2 をtargetとする
-- Observed: screenshot、screen recording、assistive technology、projection端末で未実施
-
-## 2. 先に結論
+## 先に結論
 
 UI系では OS、targetSdkVersion、window size、navigation mode、QPR / launcher を混ぜないことが重要である。
 target 36 で変わる adaptive layouts、edge-to-edge、Predictive Back、font と、OS updateだけでも
 条件付きで変わる virtual projection、3-button Back、QPR2 themed icons を別々に比較する。
 
-## 3. 項目別比較
+## 比較範囲
 
-### Adaptive layouts
+- [比較一覧](README.md)
+- [ケース別対応手順](../case-guides/ui-and-device-form-factors.md)
+- 比較元: Android 15 / `android-15.0.0_r36`
+- 対象: Android 16 / `android-16.0.0_r4`
+- QPR項目: Automatic themed app icons は Android 16 QPR2 をtargetとする
+- 観測結果: screenshot、screen recording、assistive technology、projection端末で未実施
+
+## 項目別比較
+
+<a id="adaptive-layouts"></a>
+
+### 大画面に適応するレイアウト
 
 - [主レポート](../target/device-form-factors/adaptive-layouts.md)
 - [要約](../../summaries/target/device-form-factors/adaptive-layouts-summary.md)
@@ -31,7 +35,9 @@ target 36 で変わる adaptive layouts、edge-to-edge、Predictive Back、font 
 
 game、user aspect ratio、temporary opt-out などの例外は主レポートで確認する。
 
-### Virtual device owner overrides
+<a id="virtual-device-owner-overrides"></a>
+
+### 仮想デバイス所有者による設定の上書き
 
 - [主レポート](../all/device-form-factors/virtual-device-owner-overrides.md)
 - [要約](../../summaries/all/device-form-factors/virtual-device-owner-overrides-summary.md)
@@ -45,7 +51,9 @@ game、user aspect ratio、temporary opt-out などの例外は主レポート�
 
 通常のphone local displayには一般化しない。
 
-### Edge-to-edge opt-out going away
+<a id="edge-to-edge-opt-out-going-away"></a>
+
+### 画面端までの描画に対する回避設定の廃止
 
 - [主レポート](../target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away.md)
 - [要約](../../summaries/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away-summary.md)
@@ -57,7 +65,9 @@ game、user aspect ratio、temporary opt-out などの例外は主レポート�
 | App signal | contentはsystem bar内側に留められる | contentがsystem bar / cutout背後へ。未処理controlが重なり得る |
 | 対応 | opt-out依存画面をinventory | Compose / Viewsでbar、cutout、IME、gesture insetを処理 |
 
-### Predictive Back
+<a id="predictive-back"></a>
+
+### 予測型「戻る」
 
 - [主レポート](../target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back.md)
 - [Dispatcher / animation guide](../target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-dispatcher-animation-guide.md)
@@ -74,7 +84,9 @@ game、user aspect ratio、temporary opt-out などの例外は主レポート�
 toolbarやcustom buttonからDispatcherを呼ぶ操作はgesture progressを持たないため、
 edge swipeと同じpredictive animationを期待しない。
 
-### 3-button Predictive Back
+<a id="3-button-predictive-back"></a>
+
+### 3ボタン操作の予測型「戻る」
 
 - [主レポート](../all/user-experience-and-system-ui/support-for-3-button-navigation-predictive-back.md)
 - [要約](../../summaries/all/user-experience-and-system-ui/support-for-3-button-navigation-predictive-back-summary.md)
@@ -86,7 +98,9 @@ edge swipeと同じpredictive animationを期待しない。
 | App signal | short press中心 | short press commitに加えlong-press preview |
 | 対応 | gesture navigationだけのQAになりやすい | 3-button short / long press、deep link、task stackを画面録画 |
 
-### Accessibility announcements
+<a id="accessibility-announcements"></a>
+
+### アクセシビリティの読み上げ通知
 
 - [主レポート](../all/user-experience-and-system-ui/deprecating-disruptive-accessibility-announcements.md)
 - [要約](../../summaries/all/user-experience-and-system-ui/deprecating-disruptive-accessibility-announcements-summary.md)
@@ -100,7 +114,9 @@ edge swipeと同じpredictive animationを期待しない。
 
 「Android 16で突然届かなくなる」とは扱わない。
 
-### Elegant font APIs
+<a id="elegant-font-apis"></a>
+
+### Elegant font API
 
 - [主レポート](../target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled.md)
 - [要約](../../summaries/target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled-summary.md)
@@ -115,7 +131,9 @@ edge swipeと同じpredictive animationを期待しない。
 対象言語には Arabic、Lao、Myanmar、Tamil、Gujarati、Kannada、Malayalam、Odia、
 Telugu、Thai を含める。
 
-### Automatic themed app icons
+<a id="automatic-themed-app-icons"></a>
+
+### テーマに合わせたアプリアイコンの自動生成
 
 - [主レポート](../all/user-experience-and-system-ui/automatic-themed-app-icons.md)
 - [要約](../../summaries/all/user-experience-and-system-ui/automatic-themed-app-icons-summary.md)
@@ -129,7 +147,7 @@ Telugu、Thai を含める。
 
 Android 16 base releaseとQPR2を同一条件にしない。targetSdkVersion gateはない。
 
-## 4. OS / targetSdk / device マトリクス
+## OS / targetSdk / device マトリクス
 
 | 項目 | Android 15 | Android 16 / target35 | Android 16 / target36 | 追加条件 |
 | --- | --- | --- | --- | --- |
@@ -142,9 +160,9 @@ Android 16 base releaseとQPR2を同一条件にしない。targetSdkVersion gat
 | Elegant font | false override可 | target35はbaseline | false override無効 | script / layout |
 | Themed icons | launcher baseline | base release対象外 | base release対象外 | QPR2 / launcher |
 
-## 5. 比較試験
+## 比較試験
 
-| Case | 固定条件 | Expected Android 15 | Expected Android 16 | Observed |
+| ケース | 固定条件 | Expected Android 15 | Expected Android 16 | 観測結果 |
 | --- | --- | --- | --- | --- |
 | U1 | fixed portrait app / tablet | pillarbox等 | target36でfull bounds | 未実施 |
 | U2 | edge opt-out theme | opt-out機能 | target36で無視 | 未実施 |
@@ -156,7 +174,9 @@ Android 16 base releaseとQPR2を同一条件にしない。targetSdkVersion gat
 visual testではwindow size、orientation、font scale、navigation mode、IME、cutout、
 input modality、QPR、launcherを記録する。
 
-## 6. Evidence / Human Decision
+<a id="evidence--human-decision"></a>
+
+## 根拠と所有者の判断
 
 Facts、AOSP gate、例外、confidence は各主レポートを正とする。
 この資料は Expected behavior の synthesis であり、Observed result と Human Decision は確定しない。

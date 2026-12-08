@@ -1,14 +1,28 @@
-# BC-011: Edge-to-edge opt-out going away
+<a id="bc-011-edge-to-edge-opt-out-going-away"></a>
 
-## 基本情報
+# BC-011: 画面端までの描画に対する回避設定の廃止
 
-Behavior Change 文書:
-- URL: https://developer.android.com/about/versions/16/behavior-changes-16#edge-to-edge
-- Section: Edge-to-edge opt-out going away
 
-既存調査:
-- [android16/behavior-changes/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away.md](../../../behavior-changes/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away.md)
-- [android16/summaries/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away-summary.md](../../../summaries/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away-summary.md)
+## 結論と対応
+
+- status bar / navigation bar / cutout / IME と UI が重なる。
+
+この影響は既存調査の条件に基づく候補である。対象アプリの確認範囲と信頼度を以下で確認する。
+
+- 主分類: `TARGET_SDK_36_CONDITIONAL`
+- 信頼度: High。
+
+## アプリ影響
+
+想定される影響:
+- status bar / navigation bar / cutout / IME と UI が重なる。
+- full-screen camera preview の control overlay が system bars と重なる。
+- Android 15 で opt-out していた画面が Android 16 / targetSdkVersion 36 で崩れる。
+
+対応候補:
+- opt-out 属性を棚卸しする。
+- Compose / Views の insets 対応を実装する。
+- live view、image viewer、setup form、transfer progress を縦横で確認する。
 
 ## 対象アプリとの関係
 
@@ -32,8 +46,18 @@ Behavior Change 文書:
 - targetSdkVersion 36 以上。
 - opt-out 属性に依存している Activity / Window。
 
-Confidence:
+信頼度:
 - High。
+
+<a id="テスト観点"></a>
+
+## 検証観点
+
+- Android 15 / targetSdkVersion 35 / 36。
+- Android 16 / targetSdkVersion 35 / 36。
+- gesture navigation / 3-button navigation。
+- IME open / close。
+- landscape live view。
 
 ## AOSP / 公式根拠
 
@@ -42,27 +66,19 @@ Confidence:
 - `@EnabledSince(targetSdkVersion = BAKLAVA)`。
 - `PhoneWindow.isEdgeToEdgeEnforced()` が opt-out 可否を compat change で判定。
 
-## アプリ影響
+## 基本情報
 
-想定される影響:
-- status bar / navigation bar / cutout / IME と UI が重なる。
-- full-screen camera preview の control overlay が system bars と重なる。
-- Android 15 で opt-out していた画面が Android 16 / targetSdkVersion 36 で崩れる。
+Behavior Change 文書:
+- URL: https://developer.android.com/about/versions/16/behavior-changes-16#edge-to-edge
+- セクション: Edge-to-edge opt-out going away
 
-推奨対応:
-- opt-out 属性を棚卸しする。
-- Compose / Views の insets 対応を実装する。
-- live view、image viewer、setup form、transfer progress を縦横で確認する。
+既存調査:
+- [android16/behavior-changes/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away.md](../../../behavior-changes/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away.md)
+- [android16/summaries/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away-summary.md](../../../summaries/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away-summary.md)
 
-## テスト観点
+<a id="human-decision"></a>
 
-- Android 15 / targetSdkVersion 35 / 36。
-- Android 16 / targetSdkVersion 35 / 36。
-- gesture navigation / 3-button navigation。
-- IME open / close。
-- landscape live view。
+## 所有者の判断
 
-## Human Decision
-
-- Final priority: TBD by human
+- 最終優先度: TBD by human
 - Release readiness impact: TBD by human

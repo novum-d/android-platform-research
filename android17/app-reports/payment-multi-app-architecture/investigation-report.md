@@ -1,5 +1,72 @@
 # 決済サービスの顧客別アプリ・機能別アプリ分割に関するリスク評価
 
+## 結論と推奨構成
+
+### 結論
+
+現時点では、顧客別サービスアプリからカメラ・NFC などの機能別アプリへ処理を分割する構成は、**採用をいったん止め、単一アプリ内のモジュール分割を第一候補として再検討する**ことを推奨する。
+
+理由は、コードを分離できる利点よりも、次の境界コストが決済フロー全体へ継続的に発生するためである。
+
+- 1 回の決済状態が複数プロセス・複数 UID・複数タスクへ分散し、状態の正本、タイムアウト、再試行、二重実行、プロセス終了後の復旧をプロトコルとして実装する必要がある。
+- 各サービスアプリは、機能アプリから返る成功・失敗・取消・権限拒否・タイムアウト・バージョン不一致・応答なしを画面状態へ変換する必要がある。
+- 顧客別アプリ数を `N`、機能別アプリ数を `F` とすると、連携契約は最大 `N × F` 本になる。OS、targetSdkVersion、機能アプリ版、権限状態、foreground / background、process death を加えると、試験組合せはさらに乗算で増える。
+- Android 16 では、アプリをまたぐ ordered broadcast の priority 順序を保証できず、nested Intent の転送も強化される。Android 17 では、PendingIntent / IntentSender 経由の background Activity 起動条件が厳格化される。分割構成が依存しやすい連携方式そのものが、直近 OS の変更対象になっている。
+- UI、権限、監視、障害解析、段階配信、後方互換性、セキュリティ境界をアプリ数分だけ維持する必要がある。
+
+機能別アプリが独立したセキュリティ境界、別主体による配布、端末管理上の隔離、独立インストールという必須要件を持たない限り、アプリ分割の費用対効果は低いと判断する。
+
+### 推奨構成
+
+第一候補:
+
+- 顧客別サービスアプリの中に、カメラ・NFC をライブラリまたは feature module として組み込む。
+- 決済状態と画面遷移は 1 つのアプリが所有する。
+- 顧客差分は設定、依存性注入、branding、feature flag、product flavor などで吸収する。
+
+分割が避けられない場合:
+
+- 1 つのオーケストレーターアプリだけが決済状態と画面遷移の正本を持つ。
+- 機能アプリは UI とドメイン状態を持ち続けず、明示的でバージョン化された request / result 契約に限定する。
+- ordered broadcast や暗黙 Intent を連携の正本にしない。
+
+## 分割を採用する場合の最低条件
+
+以下を満たせない場合は、実装開始前に構成を差し戻す。
+
+1. 分割しなければ満たせない要件を明文化する。
+   - 独立した署名・配布主体、法令・監査上の隔離、端末管理、独立更新のどれかを示す。
+2. 状態の正本を 1 アプリに限定する。
+   - 機能アプリを決済状態の正本にしない。
+3. versioned contract を定義する。
+   - request / result schema、capability negotiation、最低対応版、unsupported result を含める。
+4. 全要求に transaction ID と idempotency key を付ける。
+   - timeout 後は再実行の前に最終状態を照会できるようにする。
+5. 明示的な連携だけを使う。
+   - explicit component / package、署名検証、必要なら signature permission を使用する。
+   - ordered broadcast の priority、暗黙 Intent、未検証の nested Intent を正本にしない。
+6. Activity 起動をユーザー操作と結び付ける。
+   - background service / receiver からの自動画面表示や notification trampoline に依存しない。
+7. URI grant を明示する。
+   - カメラ・共有 flow の read / write grant と有効期間を契約化する。
+8. process death を正常系として設計する。
+   - 呼び出し元のみ終了、機能側のみ終了、両方終了、更新中断を E2E で検証する。
+9. package 間の一貫した observability を用意する。
+   - transaction ID、package version、OS、targetSdkVersion、権限状態、起動経路をログへ残す。
+10. 互換性・配信マトリクスの所有者を決める。
+    - 顧客別アプリと feature app の rollout / rollback 順序、サポート期限、緊急停止手段を定義する。
+
+## 判断材料として不足している情報
+
+- 顧客別アプリ数 `N`、機能別アプリ数 `F`、各組合せの利用有無。
+- 分割しなければ満たせない業務・法令・セキュリティ・配布要件。
+- 現在の決済 state machine と、未確定取引の照会・取消仕様。
+- アプリ間の起動方式: Activity、PendingIntent、service、broadcast、ContentProvider、AIDL。
+- カメラ画像の受渡し方式とデータ保持ポリシー。
+- NFC の利用方式と SDK / native library。
+- 各 package の署名、exported component、custom permission、caller verification。
+- リリース頻度、後方互換期間、段階配信・rollback 手順。
+
 ## 基本情報
 
 調査日:
@@ -25,43 +92,9 @@ Android バージョンスコープ:
 - 対象アプリのソースコード、Manifest、画面仕様、決済シーケンス、署名・配布方式、実機ログは未確認である。
 - NFC 固有の Android 16 / 17 Behavior Change は、既存の調査済み一覧に含まれていない。NFC の最終判断には追加調査が必要である。
 
----
+## アーキテクチャ評価
 
-# エグゼクティブサマリー
-
-## 結論
-
-現時点では、顧客別サービスアプリからカメラ・NFC などの機能別アプリへ処理を分割する構成は、**採用をいったん止め、単一アプリ内のモジュール分割を第一候補として再検討する**ことを推奨する。
-
-理由は、コードを分離できる利点よりも、次の境界コストが決済フロー全体へ継続的に発生するためである。
-
-- 1 回の決済状態が複数プロセス・複数 UID・複数タスクへ分散し、状態の正本、タイムアウト、再試行、二重実行、プロセス終了後の復旧をプロトコルとして実装する必要がある。
-- 各サービスアプリは、機能アプリから返る成功・失敗・取消・権限拒否・タイムアウト・バージョン不一致・応答なしを画面状態へ変換する必要がある。
-- 顧客別アプリ数を `N`、機能別アプリ数を `F` とすると、連携契約は最大 `N × F` 本になる。OS、targetSdkVersion、機能アプリ版、権限状態、foreground / background、process death を加えると、試験組合せはさらに乗算で増える。
-- Android 16 では、アプリをまたぐ ordered broadcast の priority 順序を保証できず、nested Intent の転送も強化される。Android 17 では、PendingIntent / IntentSender 経由の background Activity 起動条件が厳格化される。分割構成が依存しやすい連携方式そのものが、直近 OS の変更対象になっている。
-- UI、権限、監視、障害解析、段階配信、後方互換性、セキュリティ境界をアプリ数分だけ維持する必要がある。
-
-機能別アプリが独立したセキュリティ境界、別主体による配布、端末管理上の隔離、独立インストールという必須要件を持たない限り、アプリ分割の費用対効果は低いと判断する。
-
-## 推奨構成
-
-第一候補:
-
-- 顧客別サービスアプリの中に、カメラ・NFC をライブラリまたは feature module として組み込む。
-- 決済状態と画面遷移は 1 つのアプリが所有する。
-- 顧客差分は設定、依存性注入、branding、feature flag、product flavor などで吸収する。
-
-分割が避けられない場合:
-
-- 1 つのオーケストレーターアプリだけが決済状態と画面遷移の正本を持つ。
-- 機能アプリは UI とドメイン状態を持ち続けず、明示的でバージョン化された request / result 契約に限定する。
-- ordered broadcast や暗黙 Intent を連携の正本にしない。
-
----
-
-# アーキテクチャ評価
-
-## 状態管理の複雑化
+### 状態管理の複雑化
 
 アプリ内の関数・画面遷移は同一プロセスの状態として扱えるが、別アプリへの分割後は分散トランザクションになる。少なくとも次の状態を全連携で定義する必要がある。
 
@@ -78,7 +111,7 @@ Android バージョンスコープ:
 
 特に決済では「結果を受け取れなかった」と「処理が実行されなかった」は同義ではない。再試行で二重実行を起こさないため、transaction ID、idempotency key、最終状態照会、期限、重複 result の破棄規則が必要になる。
 
-## 画面遷移と UX の複雑化
+### 画面遷移と UX の複雑化
 
 サービスアプリは、機能アプリの内部状態ではなく、公開された結果だけで画面を決める必要がある。そのため、各顧客アプリに同じ状態変換ロジックと例外画面が複製されやすい。
 
@@ -92,7 +125,7 @@ Android バージョンスコープ:
 
 Android 16 の edge-to-edge / predictive back、Android 16・17 の large screen 変更は、分割した各 UI アプリで個別に対応・検証する必要がある。UI 品質の差が、顧客別アプリと機能別アプリの境界でユーザーに見えやすくなる。
 
-## 開発・運用コスト
+### 開発・運用コスト
 
 | 領域 | 単一アプリ内モジュール | 顧客別アプリ + 機能別アプリ |
 | --- | --- | --- |
@@ -121,13 +154,11 @@ potential compatibility combinations
 
 全組合せを実行しない場合でも、どの組合せを契約テストで代替し、どこを E2E で保証するかを維持し続けるコストは残る。
 
----
-
-# 直近 Android OS アップデートによる増幅リスク
+## 直近 Android OS アップデートによる増幅リスク
 
 以下の「構成への評価」は、本リポジトリで確認済みの Behavior Change を提案構成へ適用した分析であり、対象アプリで障害を観測した事実ではない。
 
-| 優先度 | OS / 変更 | 適用条件 | 分割構成で増幅する理由 | 推奨対応 |
+| 優先度 | OS / 変更 | 適用条件 | 分割構成で増幅する理由 | 対応候補 |
 | --- | --- | --- | --- | --- |
 | Critical | Android 16: ordered broadcast priority scope | OS update / all apps | 別 process・別 app 間の priority 順序は保証されない。状態遷移や初期化順を ordered broadcast に依存できない | 明示的 IPC と request / response、永続 state machine に置換 |
 | Critical | Android 17: Activity Security | targetSdkVersion 37 + 起動条件 | background の service / receiver や trampoline から機能画面・結果画面を開く flow が制限対象になり得る | ユーザー操作から Activity PendingIntent へ直接接続し、background 自動起動を前提にしない |
@@ -139,7 +170,7 @@ potential compatibility combinations
 | Conditional | Android 17: local network permission | targetSdkVersion 37 + direct LAN access | カメラ機能アプリが Wi-Fi カメラ、ローカル HTTP / socket、mDNS / NSD を使う場合、機能アプリ側に独立した権限 UX が必要 | `ACCESS_LOCAL_NETWORK` の grant / denied / revoked と再接続を機能アプリ単位で検証 |
 | Conditional | Android 16: 16 KB page size compatibility | OS update + native library | カメラ画像処理や NFC SDK の native `.so` を複数 APK に含めると、棚卸し・更新・検証対象が増える | 全 APK / AAB と third-party SDK の native alignment を確認 |
 
-## 根拠となる既存調査
+### 根拠となる既存調査
 
 - [Android 16: ordered broadcast priority scope](../../../android16/behavior-changes/all/core-functionality/ordered-broadcast-priority-scope-no-longer-global.md)
 - [Android 16: Intent redirection hardening](../../../android16/behavior-changes/all/security/improved-security-against-intent-redirection-attacks.md)
@@ -153,11 +184,9 @@ potential compatibility combinations
 - [Android 17: local network permission](../../behavior-changes/target/privacy/local-network-permission.md)
 - [Android 17: large screen restrictions](../../behavior-changes/target/device-form-factors/large-screen-orientation-resizability-aspect-ratio.md)
 
----
+## カメラ・NFC 別の評価
 
-# カメラ・NFC 別の評価
-
-## カメラ機能アプリ
+### カメラ機能アプリ
 
 高リスクになりやすい境界:
 
@@ -170,7 +199,7 @@ potential compatibility combinations
 
 カメラ機能を別アプリにすることで、カメラ権限や画像データの責任範囲が自動的に単純化するわけではない。サービスアプリへ結果を返す時点で、URI grant、データ寿命、再送、取消、監査ログの package 間契約が必要になる。
 
-## NFC 機能アプリ
+### NFC 機能アプリ
 
 既存調査から確定できるのは、NFC 固有 API の変更ではなく、アプリ間連携に共通する Intent、Activity 起動、process death、back stack のリスクである。
 
@@ -185,48 +214,56 @@ potential compatibility combinations
 
 したがって、既存資料に NFC 固有の変更がないことを「NFC は OS 更新リスクなし」とは解釈しない。採用判断前に、実際に使用する NFC API と Android 16 / 17 の公式文書・AOSP 根拠を対象に追加調査する必要がある。
 
----
+## 代替案の比較
 
-# 代替案の比較
 
-| 案 | 状態・UI の所有 | 独立配信 | 主な利点 | 主な欠点 | 推奨度 |
-| --- | --- | --- | --- | --- | --- |
-| A. 顧客別アプリ内のモジュール / SDK | 顧客別アプリ | 不可またはアプリ単位 | 最小の runtime 境界、型安全、復旧が単純 | 各顧客アプリの更新が必要 | 第一候補 |
-| B. 共通 core + 顧客差分 shell | 各 shell、共通 state contract | 顧客アプリ単位 | 重複実装を抑えやすい | shell 間の更新統制が必要 | 推奨 |
-| C. 1 つのオーケストレーター + feature app | オーケストレーターのみ | feature 単位 | 分割要件を満たしつつ state 所有者を限定 | IPC、配信、権限、復旧コストは残る | 必須要件がある場合のみ |
-| D. 各顧客アプリ + 各 feature app が状態を分担 | 複数 app | 可能 | 組織単位で分離しやすい | 分散状態、`N × F` 契約、画面・運用不整合 | 非推奨 |
+### A. 顧客別アプリ内のモジュール / SDK
 
----
+- 案: A. 顧客別アプリ内のモジュール / SDK
+- 状態・UI の所有: 顧客別アプリ
+- 独立配信: 不可またはアプリ単位
+- 主な利点: 最小の runtime 境界、型安全、復旧が単純
+- 主な欠点: 各顧客アプリの更新が必要
+- 推奨度: 第一候補
 
-# 分割を採用する場合の最低条件
 
-以下を満たせない場合は、実装開始前に構成を差し戻す。
+<a id="b-共通-core--顧客差分-shell"></a>
 
-1. 分割しなければ満たせない要件を明文化する。
-   - 独立した署名・配布主体、法令・監査上の隔離、端末管理、独立更新のどれかを示す。
-2. 状態の正本を 1 アプリに限定する。
-   - 機能アプリを決済状態の正本にしない。
-3. versioned contract を定義する。
-   - request / result schema、capability negotiation、最低対応版、unsupported result を含める。
-4. 全要求に transaction ID と idempotency key を付ける。
-   - timeout 後は再実行の前に最終状態を照会できるようにする。
-5. 明示的な連携だけを使う。
-   - explicit component / package、署名検証、必要なら signature permission を使用する。
-   - ordered broadcast の priority、暗黙 Intent、未検証の nested Intent を正本にしない。
-6. Activity 起動をユーザー操作と結び付ける。
-   - background service / receiver からの自動画面表示や notification trampoline に依存しない。
-7. URI grant を明示する。
-   - カメラ・共有 flow の read / write grant と有効期間を契約化する。
-8. process death を正常系として設計する。
-   - 呼び出し元のみ終了、機能側のみ終了、両方終了、更新中断を E2E で検証する。
-9. package 間の一貫した observability を用意する。
-   - transaction ID、package version、OS、targetSdkVersion、権限状態、起動経路をログへ残す。
-10. 互換性・配信マトリクスの所有者を決める。
-    - 顧客別アプリと feature app の rollout / rollback 順序、サポート期限、緊急停止手段を定義する。
+### B. 共通コア + 顧客差分を担う外側のアプリ
 
----
+- 案: B. 共通 core + 顧客差分 shell
+- 状態・UI の所有: 各 shell、共通 state contract
+- 独立配信: 顧客アプリ単位
+- 主な利点: 重複実装を抑えやすい
+- 主な欠点: shell 間の更新統制が必要
+- 推奨度: 推奨
 
-# 推奨検証マトリクス
+
+<a id="c-1-つのオーケストレーター--feature-app"></a>
+
+### C. 1つのオーケストレーター + 機能アプリ
+
+- 案: C. 1 つのオーケストレーター + feature app
+- 状態・UI の所有: オーケストレーターのみ
+- 独立配信: feature 単位
+- 主な利点: 分割要件を満たしつつ state 所有者を限定
+- 主な欠点: IPC、配信、権限、復旧コストは残る
+- 推奨度: 必須要件がある場合のみ
+
+
+<a id="d-各顧客アプリ--各-feature-app-が状態を分担"></a>
+
+### D. 各顧客アプリ + 各機能アプリが状態を分担
+
+- 案: D. 各顧客アプリ + 各 feature app が状態を分担
+- 状態・UI の所有: 複数 app
+- 独立配信: 可能
+- 主な利点: 組織単位で分離しやすい
+- 主な欠点: 分散状態、`N × F` 契約、画面・運用不整合
+- 推奨度: 非推奨
+
+
+## 推奨検証マトリクス
 
 | ケース | 呼び出し元 | 機能アプリ | 期待結果 |
 | --- | --- | --- | --- |
@@ -251,22 +288,7 @@ OS / targetSdkVersion の最低組合せ:
 - Android 17 / targetSdkVersion 36: OS update impact。
 - Android 17 / targetSdkVersion 37: target 37 impact。
 
----
-
-# 判断材料として不足している情報
-
-- 顧客別アプリ数 `N`、機能別アプリ数 `F`、各組合せの利用有無。
-- 分割しなければ満たせない業務・法令・セキュリティ・配布要件。
-- 現在の決済 state machine と、未確定取引の照会・取消仕様。
-- アプリ間の起動方式: Activity、PendingIntent、service、broadcast、ContentProvider、AIDL。
-- カメラ画像の受渡し方式とデータ保持ポリシー。
-- NFC の利用方式と SDK / native library。
-- 各 package の署名、exported component、custom permission、caller verification。
-- リリース頻度、後方互換期間、段階配信・rollback 手順。
-
----
-
-# 推奨判断
+## 推奨判断
 
 暫定判断:
 

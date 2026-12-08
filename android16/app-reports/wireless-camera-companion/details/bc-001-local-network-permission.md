@@ -1,18 +1,28 @@
-# BC-001: Local Network Permission
+<a id="bc-001-local-network-permission"></a>
 
-## 基本情報
+# BC-001: ローカルネットワーク権限
 
-Behavior Change 文書:
-- URL: https://developer.android.com/about/versions/16/behavior-changes-16#local-network-permission
-- Section: Local Network Permission
 
-調査対象 Android バージョン:
-- From: android-15.0.0_r36
-- To: android-16.0.0_r4
+## 結論と対応
 
-既存調査:
-- [android16/behavior-changes/target/privacy/local-network-permission.md](../../../behavior-changes/target/privacy/local-network-permission.md)
-- [android16/summaries/target/privacy/local-network-permission-summary.md](../../../summaries/target/privacy/local-network-permission-summary.md)
+- opt-in testing では、permission denied 状態で camera discovery / local IP connection / image transfer が socket error になる可能性。
+
+この影響は既存調査の条件に基づく候補である。対象アプリの確認範囲と信頼度を以下で確認する。
+
+- 主分類: `UNKNOWN_NEEDS_MORE_EVIDENCE`
+- 信頼度: Medium。
+
+## アプリ影響
+
+想定される影響:
+- opt-in testing では、permission denied 状態で camera discovery / local IP connection / image transfer が socket error になる可能性。
+- Android 17 以降の default enforcement に備え、Android 16 で failure handling を先行確認できる。
+
+対応候補:
+- LAN access entry point を棚卸しする。
+- `NEARBY_WIFI_DEVICES` declaration / grant / denied / revoked を確認する。
+- Android 16 で `RESTRICT_LOCAL_NETWORK` を enable して mDNS / NSD / `.local` / HTTP / socket / WebView / native socket をテストする。
+- future `ACCESS_LOCAL_NETWORK` runtime permission UX に備える。
 
 ## 対象アプリとの関係
 
@@ -49,8 +59,18 @@ OS update と targetSdkVersion:
 - targetSdkVersion 36 化だけでも default restriction にはならない。
 - Android 16 では opt-in testing と future permission readiness として扱う。
 
-Confidence:
+信頼度:
 - Medium。
+
+<a id="テスト観点"></a>
+
+## 検証観点
+
+- Android 16 / targetSdkVersion 35 / flag disabled。
+- Android 16 / targetSdkVersion 36 / flag disabled。
+- Android 16 / flag enabled / `NEARBY_WIFI_DEVICES` granted。
+- Android 16 / flag enabled / `NEARBY_WIFI_DEVICES` denied。
+- カメラ探索、手動 IP、mDNS / NSD、UDP multicast / broadcast、画像 / 動画転送。
 
 ## AOSP / 公式根拠
 
@@ -63,27 +83,23 @@ Confidence:
 - current opt-in phase では `NEARBY_WIFI_DEVICES` permission state を確認
 - BPF map / packet drop path
 
-## アプリ影響
+## 基本情報
 
-想定される影響:
-- opt-in testing では、permission denied 状態で camera discovery / local IP connection / image transfer が socket error になる可能性。
-- Android 17 以降の default enforcement に備え、Android 16 で failure handling を先行確認できる。
+Behavior Change 文書:
+- URL: https://developer.android.com/about/versions/16/behavior-changes-16#local-network-permission
+- セクション: Local Network Permission
 
-推奨対応:
-- LAN access entry point を棚卸しする。
-- `NEARBY_WIFI_DEVICES` declaration / grant / denied / revoked を確認する。
-- Android 16 で `RESTRICT_LOCAL_NETWORK` を enable して mDNS / NSD / `.local` / HTTP / socket / WebView / native socket をテストする。
-- future `ACCESS_LOCAL_NETWORK` runtime permission UX に備える。
+調査対象 Android バージョン:
+- 比較元: android-15.0.0_r36
+- 比較先: android-16.0.0_r4
 
-## テスト観点
+既存調査:
+- [android16/behavior-changes/target/privacy/local-network-permission.md](../../../behavior-changes/target/privacy/local-network-permission.md)
+- [android16/summaries/target/privacy/local-network-permission-summary.md](../../../summaries/target/privacy/local-network-permission-summary.md)
 
-- Android 16 / targetSdkVersion 35 / flag disabled。
-- Android 16 / targetSdkVersion 36 / flag disabled。
-- Android 16 / flag enabled / `NEARBY_WIFI_DEVICES` granted。
-- Android 16 / flag enabled / `NEARBY_WIFI_DEVICES` denied。
-- カメラ探索、手動 IP、mDNS / NSD、UDP multicast / broadcast、画像 / 動画転送。
+<a id="human-decision"></a>
 
-## Human Decision
+## 所有者の判断
 
-- Final priority: TBD by human
+- 最終優先度: TBD by human
 - Release readiness impact: TBD by human

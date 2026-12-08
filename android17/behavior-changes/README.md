@@ -1,4 +1,6 @@
-# Android 17 Behavior Changes 調査一覧
+<a id="android-17-behavior-changes-調査一覧"></a>
+
+# Android 17 挙動変更の調査一覧
 
 Behavior Changes の各セクションごとに、顧客説明向け調査レポートを作成する。
 
@@ -75,19 +77,19 @@ Android 17 上で実行される全アプリに関係する可能性がある項
 
 ### コア機能
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [App memory limits](all/core-functionality/app-memory-limits.md) | Android 17 で端末の合計 RAM に基づくアプリごとのメモリ制限が導入される。 | [要約](../summaries/all/core-functionality/app-memory-limits-summary.md) | AOSP 根拠更新済み / High confidence |
 
 ### プライバシー
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [SMS OTP protection](all/privacy/sms-otp-protection.md) | Android 17 で WebOTP 形式のメッセージにも SMS OTP protection が適用される。 | [要約](../summaries/all/privacy/sms-otp-protection-summary.md) | AOSP API 根拠更新済み。Telephony provider による適用は未確認 / Medium confidence |
 
 ### セキュリティ
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [usesClearTraffic deprecation plan](all/security/usescleartexttraffic-deprecation-plan.md) | 将来の `usesCleartextTraffic` 廃止計画と Network Security Configuration への移行 guidance。 | [要約](../summaries/all/security/usescleartexttraffic-deprecation-plan-summary.md) | AOSP 根拠更新済み。compat default は未確認 / Medium confidence |
 | [Restrict implicit URI grants](all/security/restrict-implicit-uri-grants.md) | Android 18 に向けて implicit URI permission grant 依存を明示 grant へ移行する guidance。 | [要約](../summaries/all/security/restrict-implicit-uri-grants-summary.md) | AOSP StrictMode 根拠更新済み。Android 18 での適用は未確認 / Medium confidence |
@@ -96,25 +98,25 @@ Android 17 上で実行される全アプリに関係する可能性がある項
 
 ### ユーザー エクスペリエンスとシステム UI
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [Restoring default IME visibility after rotation](all/user-experience-and-system-ui/restoring-default-ime-visibility-after-rotation.md) | Android 17 で未処理の configuration change 後に以前の IME 表示状態が自動復元されない。 | [要約](../summaries/all/user-experience-and-system-ui/restoring-default-ime-visibility-after-rotation-summary.md) | AOSP 根拠更新済み。release flag/config 根拠は未確認 / Medium confidence |
 
 ### 入力
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [Touchpads deliver relative events by default during pointer capture](all/human-input/touchpads-relative-events-pointer-capture.md) | Android 17 で touchpad は pointer capture 中にデフォルトで relative motion events を送出する。 | [要約](../summaries/all/human-input/touchpads-relative-events-pointer-capture-summary.md) | AOSP 根拠更新済み。flag/native default は未確認 / Medium confidence |
 
 ### メディア
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [Background audio hardening](all/media/background-audio-hardening.md) | Android 17 でバックグラウンド音声操作に共通制限が導入され、targetSdkVersion 37 以上では WIU 条件が追加される。 | [要約](../summaries/all/media/background-audio-hardening-summary.md) | AOSP 根拠更新済み。native AudioPolicy details は未確認 / Medium confidence |
 
 ### 接続
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [Autonomous re-pairing for Bluetooth bond losses](all/connectivity/autonomous-repairing-bluetooth-bond-losses.md) | Android 17 で Bluetooth bond loss 後に system が自律的な再ペアリングを試行できる。 | [要約](../summaries/all/connectivity/autonomous-repairing-bluetooth-bond-losses-summary.md) | Bluetooth module 根拠更新済み / High confidence |
 
@@ -126,20 +128,20 @@ Android 17 以上を targetSdkVersion にしたアプリに関係する項目。
 
 ### コア機能
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [New lock-free implementation of MessageQueue](target/core-functionality/messagequeue-lock-free.md) | targetSdkVersion 37 以上で `MessageQueue` が lock-free implementation になる。 | [要約](../summaries/target/core-functionality/messagequeue-lock-free-summary.md) | AOSP 根拠更新済み / High confidence |
 | [Static final fields are now unmodifiable](target/core-functionality/static-final-fields.md) | targetSdkVersion 37 以上では reflection / JNI による `static final` field 変更が制限される。 | [要約](../summaries/target/core-functionality/static-final-fields-summary.md) | ART/libcore 根拠更新済み / High confidence |
 
 ### ユーザー補助
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [Accessibility support of complex IME physical keyboard typing](target/accessibility/accessibility-ime-physical-keyboard.md) | CJKV IME composition に関するアクセシビリティ フィードバックが改善される。 | [要約](../summaries/target/accessibility/accessibility-ime-physical-keyboard-summary.md) | AOSP API/TextView 根拠更新済み。target gate は未解決 / Medium confidence |
 
 ### プライバシー
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [ECH enabled](target/privacy/ech-encrypted-client-hello.md) | targetSdkVersion 37 以上で ECH が TLS 接続に使われる。 | [要約](../summaries/target/privacy/ech-encrypted-client-hello-summary.md) | AOSP 根拠更新済み / High confidence |
 | [Local network permission required for apps targeting Android 17](target/privacy/local-network-permission.md) | targetSdkVersion 37 以上で local network access に `ACCESS_LOCAL_NETWORK` runtime permission が必要になる。 | [要約](../summaries/target/privacy/local-network-permission-summary.md) | AOSP permission/AppOps 根拠更新済み。Connectivity による適用は未確認 / Medium confidence |
@@ -148,7 +150,7 @@ Android 17 以上を targetSdkVersion にしたアプリに関係する項目。
 
 ### セキュリティ
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [Activity Security](target/security/activity-security.md) | Background Activity Launch hardening など secure-by-default 移行に関する変更。 | [要約](../summaries/target/security/activity-security-summary.md) | AOSP 根拠更新済み / High confidence |
 | [Enable CT by default](target/security/enable-ct-by-default.md) | targetSdkVersion 37 以上で certificate transparency がデフォルト有効になる。 | [要約](../summaries/target/security/enable-ct-by-default-summary.md) | AOSP 根拠更新済み / High confidence |
@@ -158,18 +160,23 @@ Android 17 以上を targetSdkVersion にしたアプリに関係する項目。
 
 ### メディア
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [Background audio hardening - targetSdkVersion 37 additional restrictions](target/media/background-audio-hardening.md) | targetSdkVersion 37 以上で foreground service の WIU capability / exact alarm + `USAGE_ALARM` 条件が追加される。 | [要約](../summaries/target/media/background-audio-hardening-summary.md) | AOSP target gate 根拠更新済み。native AudioPolicy details は未確認 / Medium confidence |
 
 ### デバイス フォーム ファクタ
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [Platform API changes to ignore orientation, resizability and aspect ratio constraints on large screens](target/device-form-factors/large-screen-orientation-resizability-aspect-ratio.md) | targetSdkVersion 37 以上では large screen 上で orientation / resizability / aspect ratio restrictions が無視される。 | [要約](../summaries/target/device-form-factors/large-screen-orientation-resizability-aspect-ratio-summary.md) | AOSP 根拠更新済み / High confidence |
 
 ### 接続
 
-| レポート | 要約 | 1ページ要約 | 状態 |
+| レポート | 結論 | 1ページ要約 | 状態 |
 | --- | --- | --- | --- |
 | [Consistent BluetoothSocket read() behavior for RFCOMM](target/connectivity/consistent-bluetoothsocket-read-rfcomm.md) | targetSdkVersion 37 で RFCOMM `BluetoothSocket` の `read()` が close / disconnect 時に `-1` を返す。 | [要約](../summaries/target/connectivity/consistent-bluetoothsocket-read-rfcomm-summary.md) | Bluetooth module 根拠更新済み / High confidence |
+
+## 調査資料の読み方
+
+結論・対応候補・対象条件・信頼度と未確認を先に確認する。詳細な根拠と検証条件は主レポート、
+最初の判断材料は要約から読む。[共通書式](../../docs/workflow/REPORT_FORMAT.md)に従い、書式更新と技術的な再検証は区別する。

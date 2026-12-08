@@ -1,8 +1,12 @@
-# Android 16 Behavior Changes
+<a id="android-16-behavior-changes"></a>
+
+# Android 16の動作変更
 
 Behavior Changes の各セクションごとに、顧客説明向け調査レポートを作成する。
 
-## Quick View
+<a id="quick-view"></a>
+
+## 早見表
 
 Android 16 の各変更をアプリ条件別の対応手順へ落とす場合:
 - [Android 16 Behavior Changes - ケース別対応手順ガイド](CASE_BASED_ACTION_GUIDE.md)
@@ -12,7 +16,7 @@ Android 15 と Android 16 の挙動差を項目別に確認する場合:
 
 最初にここを見る。各 Behavior Change は必ず 1 つの primary classification に入れる。
 
-| Classification | When it applies | Customer-facing meaning | List |
+| 適用分類 | When it applies | Customer-facing meaning | List |
 | --- | --- | --- | --- |
 | [`OS_UPDATE_ALL_APPS`](APPLICABILITY_CLASSIFICATION.md#os_update_all_apps) | Android 16 上の全アプリ。targetSdkVersion に依存しない | OS アップデートだけで影響する可能性がある | [OS update / all apps](#os-update--all-apps) |
 | [`TARGET_SDK_36`](APPLICABILITY_CLASSIFICATION.md#target_sdk_36) | Android 16+ で targetSdkVersion >= 36 | targetSdkVersion 36 化で有効になる | [targetSdkVersion 36](#targetsdkversion-36) |
@@ -22,7 +26,9 @@ Android 15 と Android 16 の挙動差を項目別に確認する場合:
 | [`API_ADDITION_ONLY`](APPLICABILITY_CLASSIFICATION.md#api_addition_only) | 既存挙動変更ではなく API 追加 | 互換性リスクではなく採用機会 | [API addition only](#api-addition-only) |
 | [`UNKNOWN_NEEDS_MORE_EVIDENCE`](APPLICABILITY_CLASSIFICATION.md#unknown_needs_more_evidence) | 根拠不足、または許可ラベルに合わない documentation item | 顧客向け結論には条件を明記する | [Unknown / needs evidence](#unknown--needs-evidence) |
 
-## Template
+<a id="template"></a>
+
+## テンプレート
 
 Use:
 
@@ -48,7 +54,9 @@ Runtime behavior comparisons:
 - すべての比較対象へ同じ入力条件を与え、仕様から導く expected behavior と実機・テストの observed behavior を分ける。
 - runtime behavior comparison は primary report の classification / confidence / Human Decision を置き換えない。
 
-## Companion Artifacts
+<a id="companion-artifacts"></a>
+
+## 補助資料
 
 補助成果物もこの中央索引から直接到達できるようにする。primary reportの
 classification、confidence、evidence、Human Decisionを置き換えない。
@@ -69,13 +77,17 @@ classification、confidence、evidence、Human Decisionを置き換えない。
 | Category action guide | [Privacy and health](case-guides/privacy-and-health.md) | Multiple Behavior Changes |
 | Category action guide | [UI and device form factors](case-guides/ui-and-device-form-factors.md) | Multiple Behavior Changes |
 
-## Status Wording
+<a id="status-wording"></a>
+
+## 状態の表記
 
 Status の confidence は README index 上の到達状態を示す。
 個別 report の Applicability classification / Confidence を置き換えるものではない。
 `Documentation pointer`、`FAQ companion`、`Testing / debug controls`、`current opt-in testing` の項目は、独立した default-on runtime behavior としてではなく、その限定 scope の記述・根拠・caveat が揃っているかで判定する。
 
-## Subsection / Companion Report Policy
+<a id="subsection--companion-report-policy"></a>
+
+## サブセクションと補助レポートの扱い
 
 原則として、公式 Behavior Change の主項目は 1 つの primary report にまとめる。
 
@@ -92,11 +104,13 @@ Status の confidence は README index 上の到達状態を示す。
 - 顧客説明で primary behavior と別の変更に見えてしまう項目。
 - confidence / classification が primary report と異なる理由を説明できない項目。
 
-## OS Update / All Apps
+<a id="os-update--all-apps"></a>
+
+## OS更新・全アプリ対象
 
 Android 16 へ OS アップデートすると、targetSdkVersion を変更していないアプリにも影響する可能性がある項目。
 
-| Report | Summary | Notes | Status |
+| 主レポート | 結論 | 補足 | 状態 |
 | --- | --- | --- | --- |
 | [Improved bond loss handling](all/connectivity/improved-bond-loss-handling.md) | [Summary](../summaries/all/connectivity/improved-bond-loss-handling-summary.md) | Bluetooth remote bond loss handling / [Android 15→16 挙動比較](all/connectivity/improved-bond-loss-handling-android15-to-16-behavior-comparison.md) | AOSP 根拠更新済み / High confidence |
 | [16 KB page size compatibility mode](all/core-functionality/16-kb-page-size-compatibility-mode.md) | [Summary](../summaries/all/core-functionality/16-kb-page-size-compatibility-mode-summary.md) | 16 KB page-size device / native library alignment | AOSP 根拠更新済み / High confidence |
@@ -126,15 +140,17 @@ Android 16 へ OS アップデートすると、targetSdkVersion を変更して
 
 Android 16+ で targetSdkVersion を 36 以上にした場合に有効になる項目。
 
-| Report | Summary | Notes | Status |
+| 主レポート | 結論 | 補足 | 状態 |
 | --- | --- | --- | --- |
 | 現在、primary label が `TARGET_SDK_36` の tracked report はありません。 |  | 多くの targetSdkVersion 36 項目は追加条件を持つため `TARGET_SDK_36_CONDITIONAL` に分類。 |  |
 
-## targetSdkVersion 36 + Conditions
+<a id="targetsdkversion-36--conditions"></a>
+
+## targetSdkVersion 36と追加条件
 
 targetSdkVersion 36 以上に加えて、端末条件、権限、API 利用、manifest property、process state などの追加条件を満たす場合に影響する項目。
 
-| Report | Summary | Notes | Status |
+| 主レポート | 結論 | 補足 | 状態 |
 | --- | --- | --- | --- |
 | [Fixed rate work scheduling optimization](target/core-functionality/fixed-rate-work-scheduling-optimization.md) | [Summary](../summaries/target/core-functionality/fixed-rate-work-scheduling-optimization-summary.md) | `ScheduledThreadPoolExecutor` fixed-rate missed task behavior | AOSP 根拠更新済み / High confidence |
 | [Adaptive layouts](target/device-form-factors/adaptive-layouts.md) | [Summary](../summaries/target/device-form-factors/adaptive-layouts-summary.md) | Large screen orientation / resizability / aspect ratio behavior | AOSP 根拠更新済み / High confidence |
@@ -151,11 +167,13 @@ targetSdkVersion 36 以上に加えて、端末条件、権限、API 利用、ma
 | [Migration or opt-out required for predictive back](target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back.md) | [Summary](../summaries/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-summary.md) | Predictive back default enabled for targetSdkVersion 36 | AOSP 根拠更新済み / High confidence |
 | [Elegant font APIs deprecated and disabled](target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled.md) | [Summary](../summaries/target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled-summary.md) | Elegant text height APIs disabled | AOSP 根拠更新済み / High confidence |
 
-## Opt-in Only
+<a id="opt-in-only"></a>
+
+## 明示的な有効化が必要
 
 Android 16 の現時点では、OS アップデートや targetSdkVersion 36 化だけでは有効にならず、manifest 設定、compat flag、developer testing 手順などで明示的に opt-in した場合に影響する項目。
 
-| Report | Summary | Notes | Status |
+| 主レポート | 結論 | 補足 | 状態 |
 | --- | --- | --- | --- |
 | [Safer Intents](target/security/safer-intents.md) | [Summary](../summaries/target/security/safer-intents-summary.md) | Receiving app strict intent matching opt-in | Manifest opt-in scope verified / High confidence |
 | [Safer Intents - Impact](target/security/safer-intents-impact.md) | [Summary](../summaries/target/security/safer-intents-impact-summary.md) | Impact subsection | Opt-in impact scope verified / High confidence |
@@ -167,37 +185,47 @@ Android 16 の現時点では、OS アップデートや targetSdkVersion 36 化
 | [Local Network Permission - Errors](target/privacy/local-network-permission-errors.md) | [Summary](../summaries/target/privacy/local-network-permission-errors-summary.md) | Error surface under opt-in restriction | Opt-in error surface verified / High confidence |
 | [Local Network Permission - Local network definition](target/privacy/local-network-permission-local-network-definition.md) | [Summary](../summaries/target/privacy/local-network-permission-local-network-definition-summary.md) | Address / interface definition; enforcement gate remains opt-in | Definition scope verified / High confidence |
 
-## Mainline / Play System Update
+<a id="mainline--play-system-update"></a>
+
+## Mainline・Google Playシステム更新
 
 Mainline module または Google Play system update の配信状態に依存する項目。
 
-| Report | Summary | Notes | Status |
+| 主レポート | 結論 | 補足 | 状態 |
 | --- | --- | --- | --- |
 | [ART internal changes](all/core-functionality/art-internal-changes.md) | [Summary](../summaries/all/core-functionality/art-internal-changes-summary.md) | Android 16 platform and Android 12+ ART Mainline update | ART / Mainline scope verified / High confidence |
 
-## API Addition Only
+<a id="api-addition-only"></a>
+
+## API追加のみ
 
 既存アプリの挙動変更ではなく、新 API の利用機会として扱う項目。
 
-| Report | Summary | Notes | Status |
+| 主レポート | 結論 | 補足 | 状態 |
 | --- | --- | --- | --- |
 | [CompanionDeviceManager による Bluetooth bond 削除 API](target/connectivity/new-way-to-remove-bluetooth-bond.md) | [Summary](../summaries/target/connectivity/new-way-to-remove-bluetooth-bond-summary.md) | CDM association を使う明示的な unpair API。既存アプリへの自動適用なし | AOSP 根拠再検証済み / Medium confidence |
 
-## Unknown / Needs Evidence
+<a id="unknown--needs-evidence"></a>
+
+## 未確定・追加根拠が必要
 
 分類根拠が不足している、または documentation cross-reference / opt-in testing など許可ラベルに完全には合わない項目。
 
-| Report | Summary | Missing / caveat | Status |
+| 主レポート | 結論 | Missing / caveat | 状態 |
 | --- | --- | --- | --- |
 | [Apps targeting Android 16 cross-reference](all/overview/apps-targeting-android-16-cross-reference.md) | [Summary](../summaries/all/overview/apps-targeting-android-16-cross-reference-summary.md) | Documentation cross-reference only; independent runtime behavior ではない | Documentation role verified / High confidence |
 
-## App-Specific Reports
+<a id="app-specific-reports"></a>
 
-| Report | Scope | Status |
+## アプリ別レポート
+
+| 主レポート | 対象範囲 | 状態 |
 | --- | --- | --- |
 | [Wireless camera companion](../app-reports/wireless-camera-companion/investigation-report.md) | カメラ連携アプリ向け Android 16 横断影響調査 | Evidence map updated / High confidence |
 
-## Link Targets For Reports
+<a id="link-targets-for-reports"></a>
+
+## レポートへのリンク先
 
 各レポートを追加したら、上の一覧から該当箇所へ直接飛べるように以下の形式でリンクする。
 
@@ -205,3 +233,8 @@ Mainline module または Google Play system update の配信状態に依存す�
 | --- | --- |
 | Report top | `Title -> relative-report-path.md` |
 | One page summary | `Summary -> ../summaries/relative-summary-path.md` |
+
+## 調査資料の読み方
+
+結論・対応候補・対象条件・信頼度と未確認を先に確認する。詳細な根拠と検証条件は主レポート、
+最初の判断材料は要約から読む。[共通書式](../../docs/workflow/REPORT_FORMAT.md)に従い、書式更新と技術的な再検証は区別する。

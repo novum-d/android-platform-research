@@ -153,3 +153,9 @@ An Android 16 research item is complete only if:
 
 The item becomes Decision Complete only after the repository owner records the
 decision in `android16/decisions/DECISION_LOG.md`.
+
+## Report Format
+
+Use [the approved report format](../docs/workflow/REPORT_FORMAT.md) with this version's templates.
+Lead with conclusions, action candidates, applicability, confidence and material unknowns.
+Keep actual investigation dates, tags, evidence, untested results and Human Decision unchanged during formatting-only migrations.

@@ -1,14 +1,45 @@
-# BC-012: Predictive back default enabled
+<a id="bc-012-predictive-back-default-enabled"></a>
 
-## 基本情報
+# BC-012: 予測型「戻る」 default enabled
 
-Behavior Change 文書:
-- URL: https://developer.android.com/about/versions/16/behavior-changes-16#predictive-back
-- Section: Migration or opt-out required for predictive back
 
-既存調査:
-- [android16/behavior-changes/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back.md](../../../behavior-changes/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back.md)
-- [android16/summaries/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-summary.md](../../../summaries/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-summary.md)
+## 結論と対応
+
+- `onBackPressed()` / `KEYCODE_BACK` が呼ばれない。
+
+この影響は既存調査の条件に基づく候補である。対象アプリの確認範囲と信頼度を以下で確認する。
+
+- 主分類: `TARGET_SDK_36_CONDITIONAL`
+- 信頼度: High。
+
+## アプリ影響
+
+想定される影響:
+- `onBackPressed()` / `KEYCODE_BACK` が呼ばれない。
+- connection flow / pairing flow / transfer cancel の確認 UI が出ない可能性。
+- custom image viewer の back navigation が broken になる可能性。
+
+対応候補:
+- AndroidX Activity / Navigation / Compose BackHandler の対応版へ移行する。
+- `OnBackInvokedCallback` path を確認する。
+- temporary opt-out は対象 Activity に限定する。
+- 実装例は [Predictive back implementation examples](../../../behavior-changes/implementation-examples/migration-or-opt-out-required-for-predictive-back-implementation-examples.md) を参照する。
+
+代表例:
+
+```kotlin
+onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+    override fun handleOnBackPressed() {
+        if (viewModel.hasUnsavedChanges) {
+            showDiscardConfirmDialog()
+            return
+        }
+
+        isEnabled = false
+        onBackPressedDispatcher.onBackPressed()
+    }
+})
+```
 
 ## 対象アプリとの関係
 
@@ -32,46 +63,12 @@ Behavior Change 文書:
 - targetSdkVersion 36 以上。
 - legacy back handling 依存。
 
-Confidence:
+信頼度:
 - High。
 
-## AOSP / 公式根拠
+<a id="テスト観点"></a>
 
-既存 Android16 調査で確認済み:
-- package parsing で `targetSdk > VANILLA_ICE_CREAM` の場合 `enableOnBackInvokedCallback` default true。
-- window dispatcher / input stage が back event を `OnBackInvokedCallback` path に切り替える。
-- public compat Change ID は見つからない。
-
-## アプリ影響
-
-想定される影響:
-- `onBackPressed()` / `KEYCODE_BACK` が呼ばれない。
-- connection flow / pairing flow / transfer cancel の確認 UI が出ない可能性。
-- custom image viewer の back navigation が broken になる可能性。
-
-推奨対応:
-- AndroidX Activity / Navigation / Compose BackHandler の対応版へ移行する。
-- `OnBackInvokedCallback` path を確認する。
-- temporary opt-out は対象 Activity に限定する。
-- 実装例は [Predictive back implementation examples](../../../behavior-changes/implementation-examples/migration-or-opt-out-required-for-predictive-back-implementation-examples.md) を参照する。
-
-代表例:
-
-```kotlin
-onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-    override fun handleOnBackPressed() {
-        if (viewModel.hasUnsavedChanges) {
-            showDiscardConfirmDialog()
-            return
-        }
-
-        isEnabled = false
-        onBackPressedDispatcher.onBackPressed()
-    }
-})
-```
-
-## テスト観点
+## 検証観点
 
 - Android 16 / targetSdkVersion 35。
 - Android 16 / targetSdkVersion 36。
@@ -81,7 +78,26 @@ onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
 - unsaved transfer / cancel confirmation。
 - gesture navigation / 3-button navigation。
 
-## Human Decision
+## AOSP / 公式根拠
 
-- Final priority: TBD by human
+既存 Android16 調査で確認済み:
+- package parsing で `targetSdk > VANILLA_ICE_CREAM` の場合 `enableOnBackInvokedCallback` default true。
+- window dispatcher / input stage が back event を `OnBackInvokedCallback` path に切り替える。
+- public compat Change ID は見つからない。
+
+## 基本情報
+
+Behavior Change 文書:
+- URL: https://developer.android.com/about/versions/16/behavior-changes-16#predictive-back
+- セクション: Migration or opt-out required for predictive back
+
+既存調査:
+- [android16/behavior-changes/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back.md](../../../behavior-changes/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back.md)
+- [android16/summaries/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-summary.md](../../../summaries/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-summary.md)
+
+<a id="human-decision"></a>
+
+## 所有者の判断
+
+- 最終優先度: TBD by human
 - Release readiness impact: TBD by human

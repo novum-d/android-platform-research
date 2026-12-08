@@ -1,0 +1,1956 @@
+{
+  "schema_version": 1,
+  "format_version": 2,
+  "format_updated_at": "2026-12-08",
+  "baseline_commit": "6192c55e8fe74a8bd5432652daa5a69d26ef0381",
+  "technical_revalidation": false,
+  "coverage": 243,
+  "entries": [
+    {
+      "path": "android16/AGENTS.md",
+      "category": "instructions",
+      "changed": true,
+      "before_sha256": "69d54c42837751e2fe8a1cb61e589d08929d4a6ea996389e6d8457703a58357f",
+      "after_sha256": "cda6e3ab17279ed7d37b328efd8279278bfe9f3c52cb1f83495c2b8565b74d4e",
+      "preservation": "instructions extended"
+    },
+    {
+      "path": "android16/GETTING_STARTED.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "d711fdc53ded384086c0ef2dd3a41a8164b7d16f5d68d4ceaed06068a5735f9a",
+      "after_sha256": "31f40a128b30336bc59b14ba3653be50ad2c6128cab386873f6d1e05648064e8",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "1437ed3d03def65912796be1bc11d76a04481cc70a8a31969f85b284de485697",
+      "after_sha256": "72fab977b96bbbea010d588ec7841e262fc3c5ec19938a3ea9a39a73d642693d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/analysis/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "b3a2c3438e19a9d34d2bc50e5cf85d2b7efc5d3c207364552b54ad8c21e14682",
+      "after_sha256": "dbc00e24177c90fa96fdcf461373b6a17dcb1c02968a4fb2be686548400fd441",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/analysis/REEVALUATION.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "8e83a591361ea7d2d657ccf3a83f033712df152944406973a37638d7e1e0bed0",
+      "after_sha256": "9649911c07f7a7e367dc0c234f9e7f2505f466f8dbeb336eee3d2e9f304a83be",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/analysis/REVALIDATION_2026-08-22.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "afacbe06476d337d00272a635d0dc48cc0f4043e2498f1b4764c7a5190b11a77",
+      "after_sha256": "bd5cc8779c1b056c51dcd34f497c1ba1ad1edc0a384ab768a96e26665b696619",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "76089df562ffff5b270ffa1a79e7a40766242c3dec3cdeb7f893c18082919dd1",
+      "after_sha256": "3c7096a0878b64f08a51488cba2efcc8da9a8ceef2569537f4231df9e7399a04",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-001-local-network-permission.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "01e760d67603d33fcf7bf113ff072d5e733e35c12f975d86bd1b3d426ac975a7",
+      "after_sha256": "18d94288185f2950a981a9a106dfa0499fda67f4882a535882392749bcb87b05",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-002-improved-bond-loss-handling.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "036f8195371bf3fc97c3bb0004ebdb62a79be66522898ac529aa921ceb0596de",
+      "after_sha256": "8accfa82b77650ee97a2f02ae1cb3013bb5ade73c11687c0990e2ad20b6578d0",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-003-new-intents-bond-loss-encryption.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "a628ef23300ba602836cd19d017d6673c04baf5ba1817696c84a7fd3a5987c9c",
+      "after_sha256": "44dcac3ab6bfb4c12603d26f52429a2990b111a9d51fb69da12b1e29aacbd906",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-004-companion-device-discovery-timeout.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "06e7194fee3b9247f99f968aed29954301b59ce441d6c925ad12591ef6186bda",
+      "after_sha256": "417d927dee14207eb8ce9bf145c2cb8dbe919e07bad29d59c37c5cc9ccb6dd54",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-005-intent-redirection-hardening.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "43c3401adfef753cfa701b1372300eaaa500f9a6242d8967786c3d354dd46ab8",
+      "after_sha256": "e42b211232c3e621ba41b6966cd285d8c72fcd792712da373cc75667c8712ae7",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-006-safer-intents.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "28cd5c242589f9c4c0fe3604d75c604a70fddeec00af2b68143d6acbc74b0462",
+      "after_sha256": "2d8916e7f32acbb5c3600ac3013be7f7bb71b961672c50ed796e9b8458d950a6",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-007-16kb-page-size-compatibility-mode.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "b70e257dbb5576b1aa8afc35c782798321743ac7842efcadef3eeb7d6692c436",
+      "after_sha256": "10936a0a09c2a86236a34d73222f96678f7cd24c9aeba989b0fb5c3654df814d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-008-art-internal-changes.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "2144f34e6c3ed480d99479550fc0933d260850a5a873c93c402db6918e335a1e",
+      "after_sha256": "2c8f18ac2803ee23ed824ea930ad3fdd22c6430318e0e20c65e61c63d743bb1d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-009-adaptive-layouts-large-screen.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "d7eb8adc928454acd00866c32ed29125a822081e0b9c47e51be3578063fd16dc",
+      "after_sha256": "dbf4bc35c636d6e3cb0c81de8444992e37b19d534802e2aa23dcbc4365571955",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-010-virtual-device-owner-overrides.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "b8fe883a6b8bd35027e57fc5662b5db25b593b8366508d10a80a33a4049ee4a5",
+      "after_sha256": "6569cbd192dd28a1ba4effbb1a0d5e98ad85b5a46a2b7581061ce73ab33867da",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-011-edge-to-edge-opt-out.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "c48c3378ddd6ac69412ed684c86aabb0e926e8d27239721bcd4a6fd4e81e4e57",
+      "after_sha256": "8762f1ab6185ca56003d8d9298bca991750c993625f30b0468ae02478369f859",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-012-predictive-back.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "b55eeb67a6248758b1f0988786f3aac3bab0ae4496da9c5da7fdc91fad01a9a2",
+      "after_sha256": "6410d63c266ab6f874a5746fd6392a6789488013879df7ce0893526e39994073",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-013-mediastore-version-lockdown.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "b5efab596b0a20425ccf4596bbc6c093d21c42d8730d7103ef6564684a683c82",
+      "after_sha256": "b5d80a5ef668b1d59a66595484be91bb25a1652435e02993c71001a2c596131d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-014-gpu-syscall-filtering-pm-overview.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "10209b713b2de5b014714c242ae145516b4c6a4d66921247f0ba8fc246dbc31f",
+      "after_sha256": "86ae9ac8cef28311f2273aa759c3f5d88a86c6f575f8eface5abcb023adfdcc5",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-014-gpu-syscall-filtering.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "fcf59f99fa61b6e86d3441a522ad186e9735bcc440c4a58faf8856e64c01dfb6",
+      "after_sha256": "67ba673e819dc0faf06b0ab2c6b26a5166972fdd0bedce73900ad273acb6ef9f",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/details/bc-015-fixed-rate-work-scheduling-optimization.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "5e284bf004575b988c8c6221fdd0791742ba06322086356b3c04ac76db62b11e",
+      "after_sha256": "866babad802ddb81c99296cf13caad3453e0a7be0094658d65c5aa65a2cbec09",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/app-reports/wireless-camera-companion/investigation-report.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "c45393f85fd4556e0088190c87f2713e364da9b4530ccb8f480234549a35380f",
+      "after_sha256": "2c77b1e82bf8a2a1a007ca875d18040816d735e1ce26de7b00fae5a837d49976",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/APPLICABILITY_CLASSIFICATION.md",
+      "category": "support",
+      "changed": false,
+      "before_sha256": "0c73f57eaf44c58262fdee0f0606a503873b9e0f383960d94f4ca08331ccbd5b",
+      "after_sha256": "0c73f57eaf44c58262fdee0f0606a503873b9e0f383960d94f4ca08331ccbd5b",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/CASE_BASED_ACTION_GUIDE.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "6c3e8d35271fa315af3cc1b040488068a4f1c749531bee8610d1e6bff0ba0c35",
+      "after_sha256": "4bf4e2e68597fa94a6d083a466f1861d245196367cf8b8e2845ca90abbcd514e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "0dbc404ad357706c0d19541e111e4a9ef3a2bf5e89eda98119ccbf13ebec4c7b",
+      "after_sha256": "6a171f03ea03ca4639eb1ee85143b523290072a911148f66d81b08b49a96105f",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/connectivity/improved-bond-loss-handling-android15-to-16-behavior-comparison.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "0041eb2630bb9cbd6e57b5ede0323ac9931e7490aa868904d2666ce73cf4f5a2",
+      "after_sha256": "e1da563603d5dddf11972d6e3ff752b21588d429f326567ba93a2558431f99ab",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/connectivity/improved-bond-loss-handling.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "5e3660102b0fdb551567202649b145d682cd7558eb200e29cbe497057399cc84",
+      "after_sha256": "6a1420023bf2001c0d9acf14cb6fcb5fac79d5c80d3a4415fd2ae71ea882bda7",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/core-functionality/16-kb-page-size-compatibility-mode.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "5e5134f2f0d5985d329b3ade7289081bb09d732ca0a868c3408eafb9933d7a74",
+      "after_sha256": "81ec019b104c98b1a1c37a90816f21fa9e18cf9e6fb0ac1815a31e0af7174f9f",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/core-functionality/abandoned-empty-jobs-stop-reason.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "a92b976534fe3393144b34e49983c7389cdceba1e1b8e3a5e19bd75b61f67866",
+      "after_sha256": "01af06b493fe03e71471452f59dff9d0b9b7ebd0a7f6a4ae463480649f662bf0",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/core-functionality/art-internal-changes.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "988775eaa2c344bb9f6a537f3ea3be47e3114d53d0867cd96a9a827c1e7cf279",
+      "after_sha256": "12735f9d4c8ea21ac6fb3e4af50ef5ea5512a4605ffe538c5d754afcfff3276a",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/core-functionality/fully-deprecating-jobinfo-setimportantwhileforeground.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "4b55ad349d4758fa0beac6be42299851116e42e97caa3240b062bb04f9bffa40",
+      "after_sha256": "7cd9862c7824ee7f7583298f79a28703c324dd335fc6aa9a2c25986d36c39103",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/core-functionality/jobscheduler-quota-optimizations-testing.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "61d4f3b38459dfbb2f83d872d5474f693ffbb779bc61d4f136d6ff3c21a936c1",
+      "after_sha256": "b822ca90d4b7c56a0178621539607597998f57c5e1b9ee512a29603612d10168",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/core-functionality/jobscheduler-quota-optimizations.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "3e3ee07c6eeab7f8cd36f7376cf66e91c7239acf75f8ffd2a5b18c7532b4e88e",
+      "after_sha256": "615de81f5caa77fc4da69379c22f257dac66e435905cf174b0522ad5d882b484",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/core-functionality/ordered-broadcast-priority-scope-no-longer-global.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "90137a0b1073b56b9b4c4789c182e12ad32945c822606e50d32e3e6758278a3b",
+      "after_sha256": "06d373215a8e73ef63ab8915bd022b78d711737b663f9f202a1faa6ff513574d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/device-form-factors/virtual-device-owner-overrides-common-breaking-changes.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "65a5c3d34d9f7fa4acf29f0154213125c82873756f8d89d2e8fc65ff96024dcc",
+      "after_sha256": "68688e6fac090cefe6cfcb092a91567a811966422dbc14b4a7399d1b009f4a12",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/device-form-factors/virtual-device-owner-overrides-per-app-overrides.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "58e8a81f863653a64bc7a871a0fc8fc3ee065b233a3381ab4cca23d954ccb375",
+      "after_sha256": "cd4a31b675a5b8eec18a758133f62e467aa955bc252fe1ce2384c0b62ae05d38",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/device-form-factors/virtual-device-owner-overrides-references.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "671ca32d7b937b25d90ee994825c1dbff9928737174e890435ccb953fa989c8e",
+      "after_sha256": "d774ad7f2ed8688d8f3c546c602a82461ff4009332582318fa1b8ab0e7f7a4a7",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/device-form-factors/virtual-device-owner-overrides.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "5dbee17ce32b26148f7a56b471da20e328753b2f78ec0f5e1776db995d933447",
+      "after_sha256": "c48bf7809b40fad2e730ddd84d359084ee9971549229f5260af8c0640027760f",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/overview/apps-targeting-android-16-cross-reference.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "f9daec33056c31b5a852b97899110387911463b137d624af59dbfda23f77c2e1",
+      "after_sha256": "5bb204f429058bd6d85b25336953d496cf41d1d61f7cb8d48f65e57c4ca831c8",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/security/companion-apps-no-longer-notified-of-discovery-timeouts.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "0d70e3cc5b77569eef13afcf3308bfc926d08510e3466cc3e54d56992b2d1dc1",
+      "after_sha256": "d3220773496ea10f75ce283dd6ebc85b08173081e66139d3d9951f294021258d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/security/improved-security-against-intent-redirection-attacks-opt-out.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "79f075981f44ce0fa32cb8ae7d22facebdbc67558f478675b765ad7823472f6e",
+      "after_sha256": "77de03b4c57897b1e268819f5a1cb24915506f49febf05ad73166f4dc61bb944",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/security/improved-security-against-intent-redirection-attacks-targeting-before-16.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "211c654604436ca76440d9f4c81e174e0edb079d76ab63ed5759c73656983f85",
+      "after_sha256": "98135e3907bb5a4d909e93f0754f2ee257387f166ebd6b4b9e41ecf793f706f2",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/security/improved-security-against-intent-redirection-attacks.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "15342362a274fc96465b85c5d671e15aa1329942c809d9beb1572d3780adca17",
+      "after_sha256": "a8dd427f3405bb076cd4fe706c2ec82fff1f5ed65f3e27c2cbe78da5f37d1e9f",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/user-experience-and-system-ui/automatic-themed-app-icons.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "d2a1c67327b060305174e48c35d923447beb6e603656bfb71fcc4122e88191eb",
+      "after_sha256": "13dc678273ff57d9a7c15bdf447e470e7631be7b2ca070a8222759465e513d5d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/user-experience-and-system-ui/deprecating-disruptive-accessibility-announcements.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "540b6ae9510c211ba4570da590abea1afcf3a3e17ec1f1a7a14d69347ef7fc31",
+      "after_sha256": "601ea46e9550417b46cfff3ee9b5495ebb22ad2b19891a6dda4360ae9ece4542",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/all/user-experience-and-system-ui/support-for-3-button-navigation-predictive-back.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "13581edba29c9029541c7e9bb76e1a015fa2eaf04eef51cec2ccaad6b012cbd6",
+      "after_sha256": "90ae2a58864bb74b6f489cbb298514e1d751247493faab85447db63f46ef18d4",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/case-guides/adaptive-layouts-manifest-api-behavior-guide.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "74dd4e2204b1cc4e7ae5112ccf4709aa325f6bcb5ad2ab2eab9046233fb0fd52",
+      "after_sha256": "5b5d182d4ee3b6a0f978e63a5b387d5dcbb3775174dc5be91e10cb4b1fc416d6",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/case-guides/connectivity-and-security.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "58fe7dbbc482994baa909d1ce189e3beb84249ffacf0ef6edbcaea67a6a11b3e",
+      "after_sha256": "3d896064dae7b884096f41ee5bf528c4a0d88ad5c32d8c1b541674a81ee2a2fb",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/case-guides/core-functionality.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "700d4ef8ca9fac58c47fdc2a0d900ba518aaeef6b9437d8c7c7e23eadb193492",
+      "after_sha256": "d174c099c036e4e6e891615e16cd983da3c99f0b23fb62e64c0a613d3d677b3f",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/case-guides/privacy-and-health.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "7a68a83b5ea0210ea45049203b4766eeb2d3bf67c6325220578c86bce2b82f39",
+      "after_sha256": "cbe7c3177fa8fd891210bd2f74655c96e594a75c7ff56701762a229969ac272a",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/case-guides/ui-and-device-form-factors.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "f678a29a5583f84867b6e859125337f60fcd0e55e36dcb22cb3d08990ee259c8",
+      "after_sha256": "2ebbd7ad3da2c8ba5bce4c7c2ee063504789447df1a90931b7f1d53d46e70ad1",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/implementation-examples/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "13d5a463381c1f2f7834d3e9285b2e46585eb8d266d413f994e62b3f825bf0c0",
+      "after_sha256": "28bcc37f36a6238fb30aa67292fd27e00618653d8aa688418410dacc8acf6a97",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/implementation-examples/adaptive-layouts-implementation-examples.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "3040f828101581892bfc8d3e3a68ff8866195f3b15c429662ae73780a8dae5ab",
+      "after_sha256": "b9262575e88286368856476938e836a4004b9c3356dfd4251cafe67652f9447a",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/implementation-examples/fixed-rate-work-scheduling-optimization-implementation-examples.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "bacb1729183b6c7c58f389c5defb963f7fefdd98c607aa4ecbc7d0b7777362c9",
+      "after_sha256": "313f4eb802909934f6eda2029a8f81d3e1101e752b8af6b2bbc8decd0d19fe1c",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/implementation-examples/migration-or-opt-out-required-for-predictive-back-implementation-examples.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "f2d5782edcac404afab8fc531acd44faffe27e8b76a251083c36d8e4736159fb",
+      "after_sha256": "0282a66bea46ad2a1cbcf6539787ad9ffd29c1bc3a0ded83c744c332b6d64489",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/connectivity/adapting-to-varying-oem-implementations-bond-loss.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "894de3ae60afe71ef35c5250eda9865022dc2df60725db994b09d85767bfb960",
+      "after_sha256": "84eaf5ad5755b4ca0fe79c5859b9b3d448114cf42358b1e1eb541dcee56fb342",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/connectivity/new-intents-to-handle-bond-loss-and-encryption-changes.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "b2f4daeb159f0f6b204e93f974f0235e19099db87c9598f2e0da51e3e7ff9322",
+      "after_sha256": "a7b3a16871bb28044bbccb4231463ec950a68f5e1ff1b507ed12ba8a44b1ee5e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/connectivity/new-way-to-remove-bluetooth-bond.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "76e3455daf03e17892c19ba7cd0be9cfd044b21e74455921343098a3f8b1c02b",
+      "after_sha256": "215ec85c2a17ca80431a3707f48445ec2e54b1f3265010c4fed6ba83e66c1384",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/core-functionality/fixed-rate-work-scheduling-optimization-runtime-behavior-comparison.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "27f40061523bf6aa211d76a92f45e63015f1fbfcea9ffee97fe5aa28a1ec6c36",
+      "after_sha256": "85884348158746fa1be913d790910f5c34b7a4ab6f36dbddd4c419035f9ae150",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/core-functionality/fixed-rate-work-scheduling-optimization.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "cc8c6be3a6eda627ba4028d6ad2fbe4e7a8d472e1dafcb56f0d74d5e6e94bda8",
+      "after_sha256": "6d19ac65b6b6ff32a231038f27dfd3be81b7efdada75b4e645ed5ffb8ca10553",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/device-form-factors/adaptive-layouts.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "06f52cffba50f9ce333120a3caa77d295c2c034d9e14bd283a4cf3cdbe44cebb",
+      "after_sha256": "251783bfd61692062af279837376fc29da096001b724483c0aca3efe9a922fad",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/device-form-factors/common-breaking-changes-adaptive-layouts.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "28c458b1f9bd1e4582f05ee6c4a63b1b34d7292f9ced571dc241b9ba5a5e983f",
+      "after_sha256": "9fb8b9b2dda52df894d5d977cd61c2c9baea71e89bbafdaf80a142fa505a2155",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/device-form-factors/exceptions-adaptive-layouts.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "7d996d545a97069493da4558004f1e5fc3ae078db10afe62e38e00bd5f66c92a",
+      "after_sha256": "667647502688a2ff2eeaca50b3a6ebe794a80e8e5dcc7f28052de5d93e7ac6bc",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/device-form-factors/ignore-orientation-resizability-and-aspect-ratio-restrictions.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "e99369ed9c5a9b5291188a30b6d200371f3ad83bf1d888c9adc7ad96a74fbab5",
+      "after_sha256": "fa1e62cfde7eb92f3de227dc3f38270b664a00fcc5830c6521726073ef052b98",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/device-form-factors/implementation-details-adaptive-layouts.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "364db11e834aadd7a40055024c92336e1baf1a265ceaa95af6d8aec7a8fd42d4",
+      "after_sha256": "35af86399a577fa8c448e3a26f99db7bfd79dde0cefb6c2c5a934c59b48eeef9",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/device-form-factors/temporary-opt-out-adaptive-layouts.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "d81f34e7178d056d732c4e39f4d4460db7030dfe5ab4c4aab2160ecc37a2d867",
+      "after_sha256": "354600c1afe429621762ad0d17c575bce17f233d87f0a6434c1048d1f15cbe48",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/health-and-fitness/health-and-fitness-permissions.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "7c51f4e47f95063898e35e51a3989f7a12b17fa590c350b2876b96c3f5f39aac",
+      "after_sha256": "38d0aa540cba104da168cb587501d605d9ff82696b85cf05d4e251338c01a7a6",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/health-and-fitness/mobile-apps-health-fitness-permissions.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "4da34ebc061c9fe28db55567f1e8c69379311f1c5fdf4635bfc0a53121223b76",
+      "after_sha256": "b271a1e2b50c641a3e489d934d321002a1e8d013c45277f004843739f287c386",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/privacy/app-owned-photos.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "72ac1086f50358f978ed9ef869d08bfe72edeaf410882ab04a4323003f223dcd",
+      "after_sha256": "5b28dcd1554141cdf92d767d52d9302a29f3da5b4840e6f4a61d96e9afb4d21b",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/privacy/local-network-permission-developer-guidance-opt-in.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "bdc4e793994d102eec8de72970bd4301041a649c15a8acb3b67e33890d917dbd",
+      "after_sha256": "66474038d8cfee378af1bbfffd33392e4f790ce3400ecf62051287d84a148f8e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/privacy/local-network-permission-errors.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "3529d926a75c9201483a07e75ca384b140dbe4f2c0c46cb583ddbcb6e19be0cd",
+      "after_sha256": "3e3ae2f3837ae68a02fab24cac6a2ed4679cff263f6220b875d305d95d46970e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/privacy/local-network-permission-impact.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "a032aa8249a159e150bf61505ceb25013983e86979f85a5c9b4ea2f5f251e477",
+      "after_sha256": "b9d877177a86cdec1babd893843519381f1c899a158dd3bdf55e3627dd2277ad",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/privacy/local-network-permission-local-network-definition.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "9b2d6fa7d986e2f403f7a55af852643d19dcadb637e669ded3bb43880a5e2fe0",
+      "after_sha256": "b516f7a86bd8717e1f0316788227ce2c5be297fd0609dad59b6a489a7aced9a0",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/privacy/local-network-permission-release-plan.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "bfe1ff8a4785982b2a2087b09aa5f2c76444bba2068ec63da72fc73470a4a032",
+      "after_sha256": "bfd631e829084728f852b18282e9c4ff7e36c3dfd65bf1de12390f791299ff5e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/privacy/local-network-permission.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "441c52a583d7d67df57134669ab7da7124464c53b35cb3b4ea62b287b66e6342",
+      "after_sha256": "ef03e3f827fc1847e802798271229e3b215da8806e355618b9d40b8dc87bc3b0",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/security/gpu-syscall-filtering-concepts-faq.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "d3f8b54472f3e8ed00d94fd18381979c126aca6de443970dc523829463dfd726",
+      "after_sha256": "5458c174d41d4de08f136fb0613a2ad04b52231cd9ddbc2d2b323523d03733f3",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/security/gpu-syscall-filtering-faq.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "2ba798e6af3e0deb02d42f5a3c30cc791072a9f82b4d6861882df07d68301120",
+      "after_sha256": "eb55c72e8e9beeb262c7070fd49445c9f01064fdd2856d664cb02483cae646c3",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/security/gpu-syscall-filtering.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "da2c1608442a5de9ffb63a7631106cb08481b20c7067660d15264b2da1ddc911",
+      "after_sha256": "62e5ad29058456e2db9770b1a16a04f35a39c16426407ea3249c4359a5bac4ad",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/security/mediastore-version-lockdown.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "4f93db4e1dec42c3803d6b4896a08aea933ff0325da7680ccb8a3445347c87a6",
+      "after_sha256": "942547f2b7e8201bb72bcb6c850c1de2b4a66be721b850dfd02283f5a2468036",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/security/safer-intents-impact.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "58c2b4db0c1871e26593932cc68f69dd927fcbc78ccc7ac8793e6f29e8ceee65",
+      "after_sha256": "4f5ea61e09f89fd845b56c7423726ae9780cfc03944fa41714563111ab6e61f4",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/security/safer-intents-testing-and-debugging.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "f3819ff04236387ff8bd43cb40a3f69932a0014c8ffdf8ce8cf12d98e8c7656b",
+      "after_sha256": "853e9e078f7ccb3475e7b05f61b2d001e2fd24c50ce900b660c937e44d5d7083",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/security/safer-intents.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "28edaeef0f2f1994f9c7dcba7ee4151cf8c54420e6e4447fa16bd6835f8b4874",
+      "after_sha256": "74613fb58273d6cfe722e5371549e57fb754736a44863944cb2023a35d6e918e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "065d10a519b5feb5ca90e9856ac8ebb7df7f0ee83e3ef1f43c96d30b086ec6b8",
+      "after_sha256": "3f47ebe2aadafe686ef8168ae1a437be4b686b9dc9755031787af1ec495389cb",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "8084923234e55a9197c98fc028e20ebc4a5ad335bedc9cb27e2a289a4fb04807",
+      "after_sha256": "2aa3ce593dedd9ac56e8ee9f8214cc03e595da69f2ce7099a0eb30ad8d4f8484",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-dispatcher-animation-guide.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "4614373e5a1e6e2d5035458e21de485ddc5445775db59a8dd7bc933c4a54e9b1",
+      "after_sha256": "27feaadf65ed094e04eb0761ec44fdb036644bac16807a5c410576f07e446eed",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-runtime-behavior-comparison.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "5d635d32f282481ab82910326c37ac3dc59197a2b028545809c9eac33ac94b70",
+      "after_sha256": "4d231d155dc7eedc04c467bf727f47ceefb0cd99d2eaf16fd5299453796aeca0",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "341a4377c290da1fd30269d228e41970a1005320e4f2fd687f9fc65c72ffb532",
+      "after_sha256": "a1c41537ad8716c8da98d569c0f4f72141dea169708e2c51fbc6f54b28fc77e1",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/version-comparisons/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "56ad3568974b45e316a260440526f07fe9ccbdd4ab491fa9146a0d5ca60f63f9",
+      "after_sha256": "ae6d0de04d4561dd42d09d3742eaa9403f3f29762359fb55890a84dcd66cafc6",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/version-comparisons/connectivity-and-security.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "4c0432b56f7af5eefcb1a9b7e224cd45b1484c188ff262152ca96cccd76880d1",
+      "after_sha256": "de41d947b2329863a277be986fcde74e47760bcf57e630a89549ea2760adcb40",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/version-comparisons/core-functionality.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "6255e624b01c3815a235295818db63f77ec512364800e0c674b7df582a60661c",
+      "after_sha256": "61bfbce526388e99cbadd82034922bd94390de3cf79d47c818b4886c3ef46caf",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/version-comparisons/privacy-and-health.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "947193ab92e0f0ce725f328edf39ef41455490154e05feae3d48caafb460788f",
+      "after_sha256": "319be69c5eaf28e41e600bcd192aa768608332507b7fda57edfc4120032d654e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/behavior-changes/version-comparisons/ui-and-device-form-factors.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "a91aa6cc6678886854d5a410978ed8263091657c1838afa08818ab02efdc4ac9",
+      "after_sha256": "976e400bb6dae97caec2e91c039899ca83015a1ef51a25cd81dcdfcd60c222a5",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/decisions/DECISION_LOG.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "d446165a2ec6488532373046b61703de0080a09369c7ebc105b286d63c49a821",
+      "after_sha256": "033fa208855d3ddae7627d19636dfd2bc5b6f81bb07a1535c17c947682fca0bd",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/knowledge/KNOWLEDGE_GRAPH.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "8c5e804803cdc4155545bdc3449f677eb9d53e1cb43a6db97a98b31d43972e50",
+      "after_sha256": "8266b7a9c1776da42d2b9b6302ce84296040c1f15c5a6ea7308ad3e7de41dd6b",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/planning/RESEARCH_BACKLOG.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "e3a9356a92d5eba9d91ac4089ecc0501de9836accc13de5bc2d97d49bc78d40c",
+      "after_sha256": "a24a1fefe8cb6273dc9fb5fe066aeb9c5f035bae98783ef714c47287682655a7",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/planning/ROADMAP.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "787d2c6c4078761b5fe67dd116e6cf821cbb124d21eb27e09c84d2271c003492",
+      "after_sha256": "aace2b6ffe8bc66ba0bd8d3bb6f3fc53729debce72a84be597a10016da6140dd",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "2f9aa0170ddd2cf8fbb74d139a3d537147aa94f419da00d575c351b159f62d1d",
+      "after_sha256": "83ce133f22533f12e75e1bc17e6ca4664e5ab32ec0bb55bddd5ad002c1f6fa68",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/connectivity/improved-bond-loss-handling-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "70dcab980b3d56012bfb04c646e42811cfbb98095f7f3d2d12b0630d0116c91f",
+      "after_sha256": "7349a8635144ba7205ddf91eb78c787e8122be6e47db0f2b17e514efab11dd97",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/core-functionality/16-kb-page-size-compatibility-mode-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "da96b996b03eb32b7e204add357d88800d9b133ad924a375509708a4ba54db04",
+      "after_sha256": "21a7bd2927c59fbc1218b37ac9c6e5c2d9b27998746f5ec5f0ce7955b2beedc2",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/core-functionality/abandoned-empty-jobs-stop-reason-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "b4c028ad0e3532c9bf9fbbd4a7865c17af9c48b3aac7b99e4837f314fbad9131",
+      "after_sha256": "3769e215d7478d1d03b96fa953886496757d43e4028ecf22e55b3d04e8a3a825",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/core-functionality/art-internal-changes-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "c1fc8383c603504d7e4511078d8d10b3a096e7c8740d2afdeb9dd3ade8116485",
+      "after_sha256": "07ae6decf8b501bb80a1393455841c5f085a37e197a6e3d7f8d9b8d7453c589d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/core-functionality/fully-deprecating-jobinfo-setimportantwhileforeground-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "f20865402a8c4d41f572e55114ee783d007e8eeff07df8d919d8ef4d96cf4bd6",
+      "after_sha256": "4a7e6921727f2ce10b5667a82a8e1322e9063b5dc45247ffb26435df32d54a59",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/core-functionality/jobscheduler-quota-optimizations-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "e21256fd2dd97833727fc41381aeec2bd39ce5ec0b5ee4f8157464a19e8c8836",
+      "after_sha256": "ca858073b45117e910c0eae5ea7deda1e206ccaeaa1c449f233336f4ec30bfcd",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/core-functionality/jobscheduler-quota-optimizations-testing-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "b8f626ae0cc9beba5cc0c7016311e5dc0f9b7daf35ce2ce49fac014a341ac273",
+      "after_sha256": "2d249b173f9e233d991af1afa74c676ce6a2e623a3447f4071ec7ae0e4c78fa2",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/core-functionality/ordered-broadcast-priority-scope-no-longer-global-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "79b4179a6c7d8c2323a5005ef81cb3c85eb197cf87838642df4a0e9963e32e63",
+      "after_sha256": "3c7e70b1777211d068fced43b7bfa0d9937284cf2d529c624763ad36b38bdd49",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/device-form-factors/virtual-device-owner-overrides-common-breaking-changes-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "9a801d68ce5c967117a64c986d9b832ccfdf4efcdd30fcbef44503caee7706e6",
+      "after_sha256": "91601aaf16c3cfc9c5351df3d5b1fdfaf17f2b2701b5765cb05f419ddc5279d8",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/device-form-factors/virtual-device-owner-overrides-per-app-overrides-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "f7b794a7925a89a2fbd543423b0b4205d5c9f6a3420f0bee96f8b5c58415c0d9",
+      "after_sha256": "a049dd7657ab7e79b532e40f7b3d4e4453b9ffd576d580d94ece15c16fbc2a46",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/device-form-factors/virtual-device-owner-overrides-references-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "6942e95d3384a4ebcd66a30a49c7df0a31e7db9565a890a1586a1a53d903829f",
+      "after_sha256": "a05d6d04db07c0a4392e7160507b9e2321c501df0b622ddd8a6121008dfa1077",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/device-form-factors/virtual-device-owner-overrides-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "bc91b4a39aaa3e73175765ff6e63932660d2a09e6f653539a1ba158da90d48ce",
+      "after_sha256": "4c393687e8b648976b90ba6b4f75abff12216b0e9754c39d892b3784145d6c93",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/overview/apps-targeting-android-16-cross-reference-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "1e1e1bd07d3d87e4e6205dfebf98034e4a8ae05a00e5fbd4bf44852fa3854bc0",
+      "after_sha256": "c00d4b4f1ba5e8e76ffe293ad2d38007f8b3a0495a2981b53eae298f95028660",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/security/companion-apps-no-longer-notified-of-discovery-timeouts-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "8202d18832128cc270a9742678f9b86bf908f8f26eba60675fe6a1c364f4612d",
+      "after_sha256": "3f10c0bf550c142dda5f84e35a7a4895034e5de2c8308492ad9d5c60140d2210",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/security/improved-security-against-intent-redirection-attacks-opt-out-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "d8dc7243fb2b8c7ab08ac6bd23083029b7989df67bcf059993921a952120a19d",
+      "after_sha256": "90f66f127f0fe95f07a02fe0cb5e9dc1a22e9151cdba76ebc72bfb9771ce8a37",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/security/improved-security-against-intent-redirection-attacks-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "47aa16603ecc6dbe758f77c6b76613f09a259a9bef3336c99b364890a4c8a9ce",
+      "after_sha256": "f78aec021e0e37d786984e5a44cf5ef0fbe5d931d2b6a4dce2b8f688fc0ec85c",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/security/improved-security-against-intent-redirection-attacks-targeting-before-16-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "f8729ab44e0ae4c7903fe7a5fb60d1946e10dd4fef514935e91c6ccc285ff6de",
+      "after_sha256": "b28aaa52d6d02033584ce5a1c9a89de6f06f989fa178a00319cefa274d1d81ea",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/user-experience-and-system-ui/automatic-themed-app-icons-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "736b4441f49138a59582a4b1f8822bc8a66219baf8c4b01b6a3f57e162b768d7",
+      "after_sha256": "100e101c591ad0122d11314b44430dc41c18638a7e199f3cc12f5632c2026262",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/user-experience-and-system-ui/deprecating-disruptive-accessibility-announcements-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "e35e9d2a286b9ce854cebe250e954d761bb5a775e05035b10ca96cf198c2999c",
+      "after_sha256": "5c3b3a5a7590a8b57a59f3bf780ad332ff7fd5aa6bde4fd6b414da8fa445f399",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/all/user-experience-and-system-ui/support-for-3-button-navigation-predictive-back-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "aa12e4eda85817d85660c58bc85e3f8b934f968ce6840e627bd424ff9c6c93df",
+      "after_sha256": "049b54a83caa9997a5e403bf36c7d24e2197d29fb1eaec971a6eefe8429c529a",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/connectivity/adapting-to-varying-oem-implementations-bond-loss-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "91c03c39d906238bcae153fc1e6bb998aecdd878d0ba3c977fc825b2f2902ed4",
+      "after_sha256": "4e255e8fc9f74e2f38b0197704057b51f3c85521ae09b22866cb487b142a105e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/connectivity/new-intents-to-handle-bond-loss-and-encryption-changes-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "dc74e99eaea7337e2971ee338bb52bfa3e06e0a72e2949be61d5390cfc0ca421",
+      "after_sha256": "b06c65f84e5490ef7c9f5efc0b18179de39c3be2d01d4bc3644b43f2aeaff980",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/connectivity/new-way-to-remove-bluetooth-bond-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "75006e6c5ec83c6d79fdf5f39ab906df8ad653442c24040ad8ed22f3d3157a3c",
+      "after_sha256": "fc4a7baf8abdbd8a668abc9406118dc8ae7d437e5a20cf64b8016e75f021dcca",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/core-functionality/fixed-rate-work-scheduling-optimization-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "ad5aaf089d82c36bed50990a59cb199643e9b0f5dae5d74526991e7b1dc6f9fb",
+      "after_sha256": "5a7b65f3276c4804a6bb67d73bbcd778ed0dc8e0c15ea4729145b2abbd45c7bb",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/device-form-factors/adaptive-layouts-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "5771654879c667aa3f9113d824228069140fa52ad87093db2917361d88b59722",
+      "after_sha256": "a5f29f070257d4b65c17bb4e852eac2a925b77bf03f06447d3c1bc026518cb88",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/device-form-factors/common-breaking-changes-adaptive-layouts-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "0002525f21e0dc4d2bb74eb2c8527ca44ce9d6578c0d71d51eda83b9d15e0231",
+      "after_sha256": "2a93e82b7ebd538108269777e460c2f7540bcbf23f64acc01898430f2bac5291",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/device-form-factors/exceptions-adaptive-layouts-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "6f8423196bb9a107cf92c2ce05f7ee18abf3fad29d5959234dbc37c2b1ba0cc5",
+      "after_sha256": "e62d4fdb36ceaafd4a976c4d8204d0a876f2f5094e31cb5c22ec36a3c611d7ff",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/device-form-factors/ignore-orientation-resizability-and-aspect-ratio-restrictions-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "e4fc62a781620073b2dccb946cf6d5232ebc23bf02e30311a88d0dfd0a121874",
+      "after_sha256": "a081db07972cd9b54ab383184e605ec7eca89699e7a2abfdcdd8fd9698b4a9b5",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/device-form-factors/implementation-details-adaptive-layouts-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "3f23c21046294f1d676a2ef47aa4d8bcb601586803283306b125483ac7e7b2c5",
+      "after_sha256": "5101dbacb5e7f03399636ff4ae3088082927159b42d959907dfe8e565955f302",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/device-form-factors/temporary-opt-out-adaptive-layouts-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "5bafce1b8f503c288fc5f38224c9bbcb2c02e35d090cac6219851d292e003bed",
+      "after_sha256": "f848d9adec2d9fd4c3ae6112cd11246074750f6c870bcafefcfd5513a0829fbb",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/health-and-fitness/health-and-fitness-permissions-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "ac4b3feb5401ad8d4c93a21e24891d36b01cd152df009aa5ac24581bb638f3ac",
+      "after_sha256": "77a95711d0bb91c924552522e58944c44c627d43e84c55d2402e09a99037f554",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/health-and-fitness/mobile-apps-health-fitness-permissions-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "fc63a2879cd9bd9226cadbb0e67570835d50a36f3834e43490500c5a0c00130f",
+      "after_sha256": "54b7222c64430a84e806db2117f00397793024f0c1a95a435b621569be30d067",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/privacy/app-owned-photos-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "d2f5106437ebed5079a5c5541568a7cd5d4c5212ca15c1136cb7e4b8cd288206",
+      "after_sha256": "8871a133383cd5575885ee38a7e99cbf9f0ef4472a03f266c6c9e332222aa519",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/privacy/local-network-permission-developer-guidance-opt-in-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "6e1a3989dbb72ea921128a03199c49ced04bbb4b5db0cc2c458c1eb752d307d3",
+      "after_sha256": "6812f6647eb31bc2d81a894468743a7058ebcf2748f6596c9a34beb096345b81",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/privacy/local-network-permission-errors-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "548601b0e361ada69dad5daf098921dae06a474478525ed0bf220f24205af980",
+      "after_sha256": "c215ceb07a98d04072e48937425629e5e4ccc05e2acdc49fc9dd1fe7619cd349",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/privacy/local-network-permission-impact-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "df424ba4093a7bfb6b813ab23b330032008794e2fb577db819ae2f454b191d03",
+      "after_sha256": "f9c552ac7820772ec953ead758c921153e25d5a426be95bb2b18107ad873fe86",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/privacy/local-network-permission-local-network-definition-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "9c3e7b1957a3252c07a73eb45f050c713ade188c1563fb404e4cb6532502425c",
+      "after_sha256": "d119fb8d5c194620af98b7a8495e0c6fc5d555e1a286478db7c3e1c9a3449fc9",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/privacy/local-network-permission-release-plan-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "613f0efe1841f89f695f7e6232d4d62b07dd00ac16efe21e2753001f0b9acf34",
+      "after_sha256": "ea595c083e43ba95b2dbbc5d2ed290421d09e4f03e0448bc891cabe418de33d5",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/privacy/local-network-permission-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "ffefbbf19c78c1196978bcd9c0da09420a655d097c4ff0b806b365e5d1a17486",
+      "after_sha256": "aafba028dc5683c04d42227acad815917e72441a0cba915aba780c63e9238d5e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/security/gpu-syscall-filtering-faq-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "d1cec78a3504b8aa2a79556787af4ec4ea04a470a861a5a8c65c7d15f1594808",
+      "after_sha256": "8a63ab2cf860d9d7d2dd20dc780b414de43e7028f9eaf89b00924b5c72e40639",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/security/gpu-syscall-filtering-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "7aa7e82820d73a2d0a6aa858218871b03da2abaf4db03f7d3f1b4d9f9e020b8c",
+      "after_sha256": "1bf0fb467ea02860276113b520cf68ca14cd7dab67105c7545489e9cec9fb288",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/security/mediastore-version-lockdown-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "d0450e3fc848432d4497fb5fe9fd9b1034b66400d61e021da484ba011933412b",
+      "after_sha256": "99c968eedf68b15bda0e066d16cd465ef2bee2dce9a426e33e5a8e8245cda53a",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/security/safer-intents-impact-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "fd806768da997d9362c3cf0f6e0305286ab56e118687588ff0a101985d3d04d8",
+      "after_sha256": "aa4c96c73875dbdde7c505e7e10ae930fc32f456cc7d476a145c23668a56707d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/security/safer-intents-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "0fb05b6c0f162d98e9c649f021f6879d3860d57c983b3ba8b87ad3e499272eb4",
+      "after_sha256": "fd846393c681866c99a77d8266628f2973ff44abece314f574ae5bede36bd4b4",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/security/safer-intents-testing-and-debugging-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "61d7fdd113bdfffdcebc3ed1dbcf2acd0d3c1b956b178234bf4beecf3f7e5178",
+      "after_sha256": "03a321f842999afb11ff991579cfe2637fac5c8fb64c031fd6b9eb72ee8d8ff8",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "6077d19181f749f7a8f5c8c81e7a7be8750965310c8a4de8299b37fde55c087c",
+      "after_sha256": "628da85159957f23df314c018d3e4ce43c97933e22f2e19cbf6a5e5dabab545d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/user-experience-and-system-ui/elegant-font-apis-deprecated-and-disabled-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "812af476cabac135f7466e42088eac7486ce1dd8b72677a079866dc0778947ab",
+      "after_sha256": "07ebf608e5a071875b26c493a0b47ede485ac13b3fb90eed8873d3cd025ffa5f",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/summaries/target/user-experience-and-system-ui/migration-or-opt-out-required-for-predictive-back-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "cb7d7352336d9e811733263b14539c854fdbc353992bd4e5b19e74258b1d0e4b",
+      "after_sha256": "f453cc070d9555cd51470472d174e7e6a2b5ae7520195556e67e39b0db735f27",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/templates/behavior-change-faq-template.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "a4f7b87ca865a4fe09842055ac22c96a72ff44e7872ca28c26170007f7648d86",
+      "after_sha256": "844e91b8c144a9280940e1f3306fdbec5b517ea48dd73b15abe0d2c8f6bdd0a1",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/templates/customer-report-template.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "66054eb71f1b411bdf33f32fc10047b9753bacde9b71b3731dc0d2cabc30b065",
+      "after_sha256": "1f169724ece71d9f6d0dfea179d2082345e099d7d60b705ecae7f599e514f4e1",
+      "preservation": "template rewritten"
+    },
+    {
+      "path": "android16/templates/implementation-examples-template.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "bea434b44a40b953dbc618a722637b4e1164317761ed289bf2efdc22a52d9f47",
+      "after_sha256": "4665fdcee4bee7031f50f1758098894631d7daf936848e8412f3a368c0a7811a",
+      "preservation": "verified"
+    },
+    {
+      "path": "android16/templates/one-page-summary-template.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "85fd3671e3f00862b34bc8ba84900c8ac32bd9011c4163b7c23469aea7dd7b74",
+      "after_sha256": "41055372255cdd6588368152240d69359c205987826581a07a8f379040bf20c3",
+      "preservation": "template rewritten"
+    },
+    {
+      "path": "android16/templates/runtime-behavior-comparison-template.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "9bc8f811e1e8588a0adc3ee10c03d76ac4b7bde42a3b67664ffdb95b1a8f2e63",
+      "after_sha256": "8dd32cca19e42eede72ea2590ecca58a2d091920184d7fc016925d4daebeb149",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/AGENTS.md",
+      "category": "instructions",
+      "changed": true,
+      "before_sha256": "b903441d4559fd06f94cd7e866be4ad85308c25c84a5b0cf8f7edab7a747a711",
+      "after_sha256": "abf4e8c3d293d6041f971251cd196716db367fe2566ca3233d707f70dabbfeda",
+      "preservation": "instructions extended"
+    },
+    {
+      "path": "android17/GETTING_STARTED.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "5182efbf74d06ec1d00a444dd488921227393ca2013a4be0928a1b5e8765fd61",
+      "after_sha256": "7ffafeee28ecc0f3a467e2df8463b2ccb95433297cd6c53135a6d1fe3a395075",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "20e7c2b795b1e894ec858e85b013cd20e33123b8c2c1dd3de1e5e8d1cadf8486",
+      "after_sha256": "fdc8c1c2d8e62032a6e9c041fec8b0a869dd7c25a28193c03f4315a9d49265ac",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/analysis/README.md",
+      "category": "support",
+      "changed": false,
+      "before_sha256": "241363164308404173ad964b09d74fa92470fc9e1e3070d7c74fc4c38df636b4",
+      "after_sha256": "241363164308404173ad964b09d74fa92470fc9e1e3070d7c74fc4c38df636b4",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/analysis/REVALIDATION_2026-08-22.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "3a031a50ebc2c0ff6e16b4841c463d47213d4d273cd8575121a494963ed6df20",
+      "after_sha256": "1e7900964c4d6d2b9879475f9038e95b450ac8cbff64fd6aacaeedf1b2c6edc0",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "3ca91dff0364b245052e4f2c04e8092b152661b0207195b4f96109367879055a",
+      "after_sha256": "b222f6e4c7b63cb39129d6fb9873302cd1abbf40f673b0cd7794e5149ffa3fdf",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/payment-multi-app-architecture/investigation-report.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "286975b7625498e50151cfa6c96c4d579f7cef9b3acc86ff4c5cc1c546ba9b5f",
+      "after_sha256": "26de4708095228887520b882f8b534d4663e962198e5de803a26d82c0d60a0e8",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-001-local-network-permission.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "cff1813cb2d4092fe1b9a87f4ffc537ebebf16258fcd07f4eefda584d1dfcbb9",
+      "after_sha256": "16c12382b6ec93874f12b9842d489dae8d846a60874a35cb076ff6751134c9b8",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-002-bluetooth-bond-loss-repairing.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "e609bdd369525c8f4ea6c87d90e5d3f468cb56f4c734ab867a918546bcb36364",
+      "after_sha256": "17d428ffbbfdf76e9bf67fcd339f0b79fda8c790c02e6b794e7079c1168cd189",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-003-bluetoothsocket-rfcomm-read-eof.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "c9967406e54ab8bed40373fde150b6df3af42ec8a12f0c11e97f3efec217f30f",
+      "after_sha256": "8e9cd8476590eab99fdbc26f6715fcccee769660badc876a87f06e957412266b",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-004-certificate-transparency-default-enabled.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "aff7b41b2fa06b6524eaa6a044a64bb07200a6f110f0ffe6b9bb9f4e1fea3a7d",
+      "after_sha256": "1a8668bb860782db3cc142f9be2734b5072cc281c8e335f08752138961212d7c",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-005-ech-enabled.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "46629ad9ba8e795b69d296a9e7b4ef5713910539bf265454b22216f5675b1db3",
+      "after_sha256": "ef2c27257af17898d1b524def89d0f62227d810223f1f664166f01e10c8e5189",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-006-activity-security.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "681762f4d3f5e9b4a4222c4ada55bd8c5086d9a07b8b49641401f94ebe49b41a",
+      "after_sha256": "8d5530b520dab180969219991acd4894a227012b43e5504392af06786695a144",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-007-large-screen-orientation-resizability-aspect-ratio.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "b92b7254261aba3f875d7951581cfc7b94ad77e9ac068882194b64d7b87594e8",
+      "after_sha256": "e9c56c0f53512b4bcd12c3dc868faa2f3d71e44e0792408e7d41a1acb55ac219",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-008-app-memory-limits.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "cb5c6a3b15975ad9d029fe9d9cacd027c5d0094488e9d94d62dfddb3e73df28c",
+      "after_sha256": "eff7625b27f1dc7afa89745e08249360d145e5e08ce1a81e4fc7f811728d60b9",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-009-background-audio-hardening.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "830e9ee76ba4621532b936e9c5e05cc0f30a731d98a1badbaaac3decd0a7f519",
+      "after_sha256": "0f53ba647bcbc93bd1df7949bd4ab93ab6e457a75f83e75eb559527475f7f1f6",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-010-safer-native-dcl-c.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "96a19335f47754332ed5117ab7a2ed89688a4174c1c2efa24bae28f45b413282",
+      "after_sha256": "c959f9f7c79692da718147c7d542f70ced93916436a37887c3a2259db5126e56",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/details/bc-011-static-final-fields-unmodifiable.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "c72ac179da58806902fe8095bc0a0b13072c4f2b5877cdc723eb98497d82a705",
+      "after_sha256": "47be5119b7fd0f6001f916b32300e65ab6722ce1e54fac2a2b008558e4d97607",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/app-reports/wireless-camera-companion/investigation-report.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "a98ff348e2b765de7249c347a6b9d264857fac7a80c0b54638dda45602c4d195",
+      "after_sha256": "6d10920a50bc290a7d6a746a6ecf411024cee09000b1815abfaa473669df9871",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/APPLICABILITY_CLASSIFICATION.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "8179f06f8e6e11b3a9b515415126632ed75d5fcca87ad528c75ea65c25ee0e8d",
+      "after_sha256": "fee52da6268a79d9f11c27d2e10500ed91955931dd296011282f57f4392ca155",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "04d18b4971af4a79061f14f41dfa4069cd8dba650b401a9666808a1542a69480",
+      "after_sha256": "48bfe69b4d211efb47b8a2d12a1e6690b1879b64aa696c4cc8f0d8ec51413855",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/all/connectivity/autonomous-repairing-bluetooth-bond-losses.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "43d5e0650fd2cf8e92d791d3301df3d616c2dab45cd720e70354eb7ddbdb50b3",
+      "after_sha256": "95dda1fd10fe177e9e95d3700a192ea26217f647b6a346413addad16d05555b3",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/all/core-functionality/app-memory-limits.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "2ba02747f7c0cec14c45fda91b93589c403f552fd7b9352e470257e90722085c",
+      "after_sha256": "b455766914cb5ba3602a09c906a8cf66d138e9260a2026c2b42fd9f04f47eefa",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/all/human-input/touchpads-relative-events-pointer-capture.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "c7e72d9e80f3261f1392ff65673c47e98ec284cd03fd4eca903b2eec62d565fe",
+      "after_sha256": "e2e6b438189d0078100db3f20069c7284858c112ac794898296a3d263edf18e4",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/all/media/background-audio-hardening.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "a8bb89188e04ec523d6e3ae140935a5739e690cfb27a518d4522c649a4957018",
+      "after_sha256": "8699f6d86ece243577a44bf7d46b084fedbc8f9ea043455ba938e0567f1bad01",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/all/privacy/sms-otp-protection.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "e295a414e43fe75267187fbb24f0464f44df7524a75addf96277ef9b9f2c97c5",
+      "after_sha256": "efabbe30e1195521068fea75b008790fea17aab80defc0f123746e4512c189ef",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/all/security/block-cross-profile-loopback-traffic.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "a3d44e5024bf88c59e180fcebf940a5ab9d595d9f8efa550aead70002d84bca2",
+      "after_sha256": "18bfed90e18edc9277f8687607d80ee423f245c8feebb9106892e93116c5abe5",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/all/security/per-app-keystore-limits.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "b1df06ab670ecc1fd4fae0882faab7292f0b2ae1363227090dd77a143ae41d4b",
+      "after_sha256": "f5668476446934a45f5d574fbb0aba861fb95c061fa7401129e3a1976aff7290",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/all/security/restrict-implicit-uri-grants.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "4aa5433de9e323d16a10dd0623cf60e395ee8d26c06e393259a016df7315d6b2",
+      "after_sha256": "c62e2d4717f570061f6f27dacc53b109a4ecbd1bf608c3b97ef0247357c1c8e6",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/all/security/usescleartexttraffic-deprecation-plan.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "3f21ba0229a082f626ada4123b22176561eea0dbec91b8b2b4ccc10849dc2cf4",
+      "after_sha256": "1a75fbf992f6de4a629ec93d64d2ec537f834c0f63fa5f6bbad2671e73b48f60",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/all/user-experience-and-system-ui/restoring-default-ime-visibility-after-rotation.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "22378cc955d383635e8cf558361e1ca1686218c072460676b21c6a4b103df41f",
+      "after_sha256": "6af4b5317987e8b4be2c014a5a2e4d9780f02c6af840e27adbe228261fa6abb0",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/implementation-examples/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "66fcd47949c92c87453d6884310a7f54fb53f237b7acff41778208c1baf0f7ad",
+      "after_sha256": "57e2f2ec4171d748098e7ab74c168cf1df562ad7cba5f994300ceb63a08b5310",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/implementation-examples/connectivity-and-security.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "ff557ee22b94dda83e6c24c04f22c72b18bc40abdd189a5348a09bf8327b05ba",
+      "after_sha256": "216d918b339cafb33423ffaabb8fed0eff4d4e8b5220edc76046ad9198cccba3",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/implementation-examples/core-functionality.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "5e75ba5e418101adfcc1e3280abc01da7bd8cfe7b49af6fb84a4e8fd7b49733f",
+      "after_sha256": "66926e737d8dd15f5445b8c07429d0dfdc12e7b516107ed36ae732f3240eef60",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/implementation-examples/privacy-and-media.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "f0e7b8db041188c47c37854035f967851911209b3d51a7ead45dea5e2b19a8b8",
+      "after_sha256": "ae81644c4845e853d99cb3a223a13a1eee72d771820298557411aa86b1941b2f",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/implementation-examples/ui-input-and-device-form-factors.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "bf0d5afbed19e6e40085aea2fa2dfa0831a7d7c9cd7485c11090f5a82f74213f",
+      "after_sha256": "a7cdd69079876e5a15ddb159a9d06749edf355935afebe1bd78b5023436509ca",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/accessibility/accessibility-ime-physical-keyboard.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "704adffbce2b809d6dcb1d6159efe0986b911f784ac7b99412610581d6abdae3",
+      "after_sha256": "7b876a6f208095cde473ca50d95991fdb063abe511317ebfa1b1edf143e3881c",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/connectivity/consistent-bluetoothsocket-read-rfcomm.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "5fce48075578613779c9a101cf520789e4a387ac1135acf49e0a4dd58a7cf9f8",
+      "after_sha256": "9a399e9e47601c33f65b96cbc3eb82ed47d0ba88b1c02251fcf7c92a2b043f0c",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/core-functionality/messagequeue-lock-free.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "3284ab4889e180a342aee52a982e6d568eb3672c5700b363717bccf33d4e41b8",
+      "after_sha256": "243a8f7fb318d4dbfa7a51d8677176517b7c446125df66e125c277ef468e104d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/core-functionality/static-final-fields.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "8a00a407422e120c88155b6f6151e9409d6a42fa7c2d4d05539dc2f4ba7f86d2",
+      "after_sha256": "cfca32989be0f1e690837d496371158e1b44ec2d9124383d53ef70833482bb32",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/device-form-factors/large-screen-orientation-resizability-aspect-ratio.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "5d4b01c3071afb35b014d4818ce1198d75d179b25442a5786f9129d8d692664b",
+      "after_sha256": "1a28f29442c13912542715576409d488ecf37ac41ba9aac1cc5305eab558ef23",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/media/background-audio-hardening.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "6ed8726bf289829c0c3cff71e7d85eeb82d48f290febfacd9c588ca87da281fa",
+      "after_sha256": "0f1710882257501041581e8940d5728c41b91c248d6f171d2259a4fb99148535",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/privacy/ech-encrypted-client-hello.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "1742c39f37bc605b518ab32b32000aabd92f80a07abdf89389b54e6bfd9c8503",
+      "after_sha256": "a7f0e09c184aa3f26a8876858edf0b86c6b353256761d0dab97da9eed7dea87e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/privacy/hiding-passwords-physical-devices.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "baca2e6ac012a173a385d565f34e75a3315df19928fde5846abd25ae93cb497a",
+      "after_sha256": "7a6d32fd464deffe6a478b5cbf71fc4cf63b4ee4633beeecbbee896362410ee0",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/privacy/local-network-permission.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "18940a351b5926fda805bf6b367c5103f3f96bef38b11bbe59da2870128f5022",
+      "after_sha256": "9dfdfbc641d3bc24d2ea80f9b4aa621b23e9a8c31f7ae7f23feb2a94a35e0d8c",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/privacy/otp-protection-standard-sms.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "3bd36b6ee971eb7c6a0afe68ed2038d2f0f905a77ac530d15bcc1eecf7f90384",
+      "after_sha256": "807cc26677f5cdc11330ca8ff4cf233058810e60fd266f937da9faac6b3bbd2d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/security/activity-security.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "575497c4b68d1e7e037e38934aa8bf6448938ccbd25451a0addc9ff35853bb83",
+      "after_sha256": "6eea807bbdda53e325a9725a17dd1cfa17a8fb20b1b622a455197381539afa95",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/security/enable-ct-by-default.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "9e062c0be5dfc990350249c45d955e1505b39a00f1f6c2e9b67e686c3ebc27b7",
+      "after_sha256": "d9c1fb1fe0c3a9d9664a021ef31598181ef7c9d8a893d143edf1a0a4f1263435",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/security/enforce-strict-sql-checks-cp2.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "aebbcce4bd9127bc4d9057fb97b83b53f378d71c540e68bff93b784c503fe84e",
+      "after_sha256": "1416e1ded7df92a4d5302821a5f5c8da5540aab716fea9bda3c0c1c8f0310225",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/security/restrict-pii-fields-cp2-data-view.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "4519f9096edb3262feec9e3ad0786d022fb2fc80f6012a464473043b13fc759e",
+      "after_sha256": "3e6fc3d219862af7fe47d501aa7ab03fecebb395622c7c5c115202dda8bff3d0",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/target/security/safer-native-dcl-c.md",
+      "category": "primary",
+      "changed": true,
+      "before_sha256": "212bd7a72cd12a93854292be91b1e316dba875d74594696e5f107ae706c37e34",
+      "after_sha256": "19f31909e63fedeca1e489ba7803f8594a42a05c08af4c2624bd9d7c6da0c17e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/version-comparisons/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "064ec1b7d94622d5c374556f59ce349b02af57f9bc0038d71cce8211ea3b62ba",
+      "after_sha256": "88548dc9f50edbb3fff9abc15edfd6a4c74468b0b71cbb3d5a2cee1e75740fe7",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/version-comparisons/connectivity-and-security.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "34e8e5837c7675e795b302d4a188c1af71f5ba5749ebeb3c415c37c6167d843f",
+      "after_sha256": "746848198b6a37a982e51576f8e2fb02fecdfed822e78a91e118f6c289383862",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/version-comparisons/core-functionality.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "e6fc2806004475266aa236fc7b37ea4de7a8f7fdf2b179fba4fda6dca115fa5d",
+      "after_sha256": "fbc8b5a10d924b3e4ea3f382d561e11380328f34144821651fc3893efd52cb1f",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/version-comparisons/latest-documentation-gaps.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "ea443e32dd4c6db543ccc2fd9879fb312b97ed32adb1593fb28af664e8e29803",
+      "after_sha256": "e689965d706dba6f0d2f63672f048aae60fdd51cba336a4eb86974dafb8cb229",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/version-comparisons/privacy-and-media.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "b8b75c1c51290bad6240d113c7c8a8d8b8a237c51485849a48bfa677d75d3e65",
+      "after_sha256": "f59e7b23571a9eb6ea1931f0262b3c78fabcaf6adb20cd1744c3b3247d836ce9",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/behavior-changes/version-comparisons/ui-input-and-device-form-factors.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "0aaea87d0c0db73500373ba81b7347aa602ac957ca52c1269981f31b497f8305",
+      "after_sha256": "c378823c2d10473c0fcf2c18981adc524e07fe4ccc4f930a713de3b1b306dd8b",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/decisions/DECISION_LOG.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "4451ceaa473e287cfbec56eb2adba467702472c0296e3153988d3b3c4e4c3e7c",
+      "after_sha256": "00bacfdef706162829829a4fb70c3ffa581d0b7c5b702c7aa6abe2751f2054d8",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/knowledge/KNOWLEDGE_GRAPH.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "ea336b6588cfffdd116255260a7a877de4be26034754874b3b3595ffcdfe76c0",
+      "after_sha256": "0e57a426988dd04cbbda5fb95358f9bed6e40dad3f7e0b983653252e37b96009",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/planning/RESEARCH_BACKLOG.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "eaceeac70860d47e593df84f5e64217f87e3a9e5d73b680868f07455af827de9",
+      "after_sha256": "ed8fc195de3508da7f56bfc7a4dd5aaa3cde0bcdf374b6e03e6fb289a1604af6",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/planning/ROADMAP.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "631029cf5e13a375237ab099748f3a0061b2bcb6bb92637f0aea7c5d7f8e901e",
+      "after_sha256": "2bdbd3971a8fc3756b0699d5cde7ec76f87bd1eaa0e569cb45cfc117c6e5594f",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/README.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "d9cbafb9e97cdf89dcdd2e287be9dd642c48f8de0144121207692845d831c172",
+      "after_sha256": "f2164b32cc32ef6d6c08cb3d212c6320a13d0bf6a0e01b90d77b8a2222a828bf",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/all/connectivity/autonomous-repairing-bluetooth-bond-losses-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "ff1d173631be1cd1f1f53af7b6c29b0b8a3acc5a05becc8356cbfbd5b2240fa3",
+      "after_sha256": "848298d2943ea4da31655129aee8ae4ac58105ecd879fcd5ba8f45b0825c85ea",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/all/core-functionality/app-memory-limits-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "1dbb67a3189c6d2617f8428d8e0713f9174bf4aa3b80316365017e70717934eb",
+      "after_sha256": "cc734572c31572005e85029317455a19be53c2fabc2744d8ce02dbace3ed9577",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/all/human-input/touchpads-relative-events-pointer-capture-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "1dd2986e877963bcaccb5f646db59e22fd5d31a0b34193691bf464041ff2a6b2",
+      "after_sha256": "6541efefb5bd046c732891af858185036746b900dff7eda1fc2fda8912cccb93",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/all/media/background-audio-hardening-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "1068e334a6ca3d1a1481fbcbc42e53977d6d5e25b5f13af7382646b5540da5e2",
+      "after_sha256": "0e2c6a43ce5da9f537311beb9b65314d878d894c6edea95ef04c65c7a5e850f5",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/all/privacy/sms-otp-protection-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "5779aa06986dc05760a5ccc522ba9e48efc5c544a9429519a9e82700485011bb",
+      "after_sha256": "64189768ad727f10826cc1230f1b2ad0d465ba7a3540f903e3d4e3a951ce2b8f",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/all/security/block-cross-profile-loopback-traffic-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "46d1a31635d3673efb703ac4d9e76e04d94a0203a4ff1c4144f3c7d54f8c403c",
+      "after_sha256": "39e67a1ade4f4e8c7baf2dc2e4fc6da871da24bac3c2a30566f48d292e8da09c",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/all/security/per-app-keystore-limits-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "58fc095bc75a89bfaf8692dff1a5b35d34228f546af86c6b3430113abbcca8d1",
+      "after_sha256": "e245ed18789ad67bda78f8c2c951eaa0457644cc67c193b27f4c69f9e1fb3b00",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/all/security/restrict-implicit-uri-grants-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "098b1de016471d0e3e343e099eaf9a7ba05bedfdecaa116203d156867264e78a",
+      "after_sha256": "114aa4bbac9da04c188fb9b1700a0c247f2868218e89e3651255a1f3ecb1cdc8",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/all/security/usescleartexttraffic-deprecation-plan-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "4cff13d966b2444e1b9611d1f77f48e9cf34b4a59623f70315ba2389827654af",
+      "after_sha256": "6c4cdf0f3580239d56fec61a48c1f183210c1d2fec146e471c3d82078124474a",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/all/user-experience-and-system-ui/restoring-default-ime-visibility-after-rotation-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "196d38b1569040e0441a2da5cfc3bc216dd37e9814af9fb366194d65ff28b9b9",
+      "after_sha256": "0cd85bd42a353c219b578dc49b66df9d55d7d78e5d13252aa2b9db5d32aed9a5",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/accessibility/accessibility-ime-physical-keyboard-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "70f2dfecef225710adc43dd2b849fefc3a57d769e8325e3e8111a051e36135c3",
+      "after_sha256": "32c0e5faf7f7b2ea7fa576eb074f9795545869da510d0885d9017261f52e9591",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/connectivity/consistent-bluetoothsocket-read-rfcomm-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "e6b9bf7f7a487ec2d0da5ae11606f80953406d9123f5966cb465f90a547d9c15",
+      "after_sha256": "fe749c46a60541aec3a1ff660b715eace6aac1deb673ff1d81939c1612c7e0b7",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/core-functionality/messagequeue-lock-free-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "960db0df61d876584c52ac0708e5432154acb03783563ee3362c63cbd4956c8e",
+      "after_sha256": "7b6d3cc99db7bdacd7b835d9ba6a7973221c15242c70d22b497ab5e75329188e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/core-functionality/static-final-fields-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "894b098fdb8930ab4139fda238fd787e882ffb157628ae263f226f13b90135a8",
+      "after_sha256": "82b37ee3e3f2318182b0e9faf7dbdf568232beb98d9201bc0c0f7025d613f015",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/device-form-factors/large-screen-orientation-resizability-aspect-ratio-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "2b49a8e93971ea07c05c9e33641b654ff9a8e599e9a665e1baa8e66c1b3bc1dd",
+      "after_sha256": "734861b5d8f3774583bf57592305ab2b21b0317d4b31f8cbdc40df7b2bde64c8",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/media/background-audio-hardening-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "14cb8978147670d0593d29276d84365c25424b97514fcfba5d0892130c609f77",
+      "after_sha256": "3c140e172db1dc8771456fb65845421999db8dcfdf3a0f857de815b0d23b0b5e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/privacy/ech-encrypted-client-hello-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "99a0e3eb86b2d0b157db5f8dac1b4ba9ac67e0b949f909fa431cfb0cd6bd032a",
+      "after_sha256": "25a03d8ed41a71e05b12102de42d4ee40e4136288511b4a06073ca06cb75ce8e",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/privacy/hiding-passwords-physical-devices-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "9fc4b0267cf1f9fe1c8312d7fa1a1f6752a7e4d16c381a85339c6676ddcfac26",
+      "after_sha256": "89b072b4e80d833413c395171c7fd45855bc49c737fadf4e4d748f7ed2b62a90",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/privacy/local-network-permission-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "6bacc2cd417e200e4f79af8268acee05d363375311f16ad982ab6ccfb8528ca9",
+      "after_sha256": "27a2772dde79831ef81c73cc2b269866dcd56bf719315e404463cae9bbf74633",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/privacy/otp-protection-standard-sms-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "50657d75c4ff1164dc74b90aae045bf67c57cba33fcfdec6174276b7dafc568d",
+      "after_sha256": "eee60ea5de43728eb4630a1d02fbbaaf6bbeb695396cb02aa4c0d557cab43885",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/security/activity-security-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "68130fe78afb8ee1bca919638bb38866b5c53b913d51aec9754a640c30c9e315",
+      "after_sha256": "6dc917d989743020abf14e91069c4fad6751ab240a95fb263a590e39d207c079",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/security/enable-ct-by-default-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "81d950395b856159e2d6e6660325cb05b0783fca527c52328f3ebde661aeb2aa",
+      "after_sha256": "93a57d0eeef0b42df58a5f52b3bb77f0e65954d79e9fb4ef8ae5bef07649fee2",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/security/enforce-strict-sql-checks-cp2-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "e8b0c8d185afa49851cb5f833ab4652e63276c21505d43b57c29e00d813ff049",
+      "after_sha256": "72c6d7a20c1d64317958621282138b959ab2c6eeff83640d1be3a2b9e455eab1",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/security/restrict-pii-fields-cp2-data-view-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "3492419f5d7b4c4abf9c8bb449dd4500f192d10ffa287b8e3b435b31c42e516c",
+      "after_sha256": "303cd56914ed5eb7b3e0cd57f3ae08d8335fe5408a16659074d8691b6dc24888",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/summaries/target/security/safer-native-dcl-c-summary.md",
+      "category": "summary",
+      "changed": true,
+      "before_sha256": "70ce56490604163adcd6bdd860b942a05c9559184508a3dffbe9b9bfa8d08de0",
+      "after_sha256": "80ef398166711be9c07dbd19f366aa0e5b10c544b902ae6bfc6ee492118442b9",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/templates/app-investigation-report-template.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "6cb4429521140f3d54ee2ec102c87938d88f451aa9ae1e0580543eafc86204cc",
+      "after_sha256": "f594a7064b8247cf0616892261c4357de94aece523ee4213727bd2cb4a5267b3",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/templates/customer-report-template.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "b2b93e3163a9feeccd586468510c003f1337261cdd134027963962510c596751",
+      "after_sha256": "dd41543179895678fbcefc04091e81e0bcef92d53520dd7e77202dd58cfe949a",
+      "preservation": "template rewritten"
+    },
+    {
+      "path": "android17/templates/implementation-examples-template.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "3657e414cf7d244852d4d0d587adf0e386f483ec0e245557a8ffd605ecb7a049",
+      "after_sha256": "7de1a8e39d6f6a274f4713adecfa1ac24bed4295c9c64fce1c29670b8fe9854d",
+      "preservation": "verified"
+    },
+    {
+      "path": "android17/templates/one-page-summary-template.md",
+      "category": "support",
+      "changed": true,
+      "before_sha256": "c304fc31af2f570f184912e35faf1fec6a12697f0dbd6f236b19c6a693aacc70",
+      "after_sha256": "2a3abdf2036e60a869d76e9b8d7989c258638d2940b3baa69156f0a08c4a0349",
+      "preservation": "template rewritten"
+    }
+  ],
+  "preservation_issues": [],
+  "unchanged_machine_artifacts": "research-scope.json, analysis metadata, generated txt, AOSP checkouts"
+}

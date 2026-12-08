@@ -1,4 +1,6 @@
-# Android 17 UI, Input and Device Form Factors 対応例
+<a id="android-17-ui-input-and-device-form-factors-対応例"></a>
+
+# Android 17 UI・入力・端末形態 対応例
 
 ## 位置づけ
 
@@ -28,7 +30,9 @@ rg -n "screenOrientation|resizeableActivity|minAspectRatio|maxAspectRatio|setReq
 rg -n "PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" app src
 ```
 
-## 例1: Rotation後もIMEが必要なscreenだけ明示表示する
+<a id="例1-rotation後もimeが必要なscreenだけ明示表示する"></a>
+
+## 例1: 回転後もIMEが必要な画面だけ明示表示する
 
 常にIMEを表示する専用ActivityならManifestで意図を明示できる。
 
@@ -71,7 +75,9 @@ user intentを上書きするため避ける。
 - gesture navigationのbackでIMEを閉じた直後。
 - hardware keyboard接続時、multi-window、fold / unfold。
 
-## 例2: Pointer captureの目的に応じてmodeを選ぶ
+<a id="例2-pointer-captureの目的に応じてmodeを選ぶ"></a>
+
+## 例2: ポインタキャプチャの目的に応じてモードを選ぶ
 
 camera control、remote desktop、gameのようにdeltaで処理できる機能は、
 Android 17のrelative defaultを受け入れる。
@@ -106,7 +112,9 @@ relative / absoluteをeventの値から推測して切り替えず、機能要�
 mouse、touchpad、touchscreen、stylusを別々に試験し、scroll、button、
 capture loss、window focus lossも確認する。
 
-## 例3: CJKV accessibilityは標準editorを優先する
+<a id="例3-cjkv-accessibilityは標準editorを優先する"></a>
+
+## 例3: CJKV入力のアクセシビリティでは標準エディタを優先する
 
 通常の入力欄は標準`EditText` / `TextView`と標準`EditableInputConnection`を使い、
 Android 17 frameworkによるcomposition / commit / candidate metadataの伝播を利用する。
@@ -156,7 +164,9 @@ API 37 emulator / device、flag state、標準editorとの差分を記録する�
 TalkBack等で、日本語、中国語、韓国語、ベトナム語のcomposition、candidate移動、
 commit、取消を確認する。
 
-## 例4: Android 16のlarge-screen temporary opt-outを削除する
+<a id="例4-android-16のlarge-screen-temporary-opt-outを削除する"></a>
+
+## 例4: Android 16の大画面対応の一時的な適用除外を削除する
 
 削除対象の例:
 
@@ -217,9 +227,11 @@ state ownerへhoistする。
 幅600dpはこの例のscreen固有breakpointであり、端末種別判定ではない。
 実際にはcontentに必要な最小幅、navigation pattern、window size classを基に決める。
 
-## Large-screen試験セット
+<a id="large-screen試験セット"></a>
 
-| Case | 確認内容 |
+## 大画面の試験セット
+
+| ケース | 確認内容 |
 | --- | --- |
 | Portrait / landscape | `screenOrientation`に依存せず操作できる |
 | Split screen | 狭幅と広幅を跨いでもstate / scroll / selectionを保持 |
@@ -231,7 +243,7 @@ state ownerへhoistする。
 
 ## 検証マトリクス
 
-| Case | Android 16 / target 36 | Android 17 / target 36 | Android 17 / target 37 |
+| ケース | Android 16 / target 36 | Android 17 / target 36 | Android 17 / target 37 |
 | --- | --- | --- | --- |
 | IME表示中rotation |復元し得る | default visibilityへ | target 36と同じOS条件 |
 | Pointer capture default | absolute | flag条件でrelative | target 36と同じOS条件 |
@@ -251,11 +263,15 @@ state ownerへhoistする。
 - configuration changeとprocess recreationの両方でstateを復元した。
 - Android 17 / target 36とtarget 37を分けて結果を記録した。
 
-## References
+<a id="references"></a>
+
+## 参照資料
 
 - [UI, Input and Device Form Factors挙動比較](../version-comparisons/ui-input-and-device-form-factors.md)
 - [Android 17 Behavior Changes一覧](../README.md)
 
-## Human Decision
+<a id="human-decision"></a>
+
+## 所有者の判断
 
 この対応例では最終priority、severity、release readinessを決定しない。

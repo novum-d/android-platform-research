@@ -1,4 +1,6 @@
-# Android 17 Connectivity and Security 対応例
+<a id="android-17-connectivity-and-security-対応例"></a>
+
+# Android 17 接続とセキュリティ 対応例
 
 ## 位置づけ
 
@@ -35,7 +37,9 @@ rg -n "127\\.0\\.0\\.1|::1|localhost|System\\.load|System\\.loadLibrary|\\.so" a
 rg -n "ContactsContract\\.Data|ACCOUNT_NAME|ACCOUNT_TYPE|selectionArgs|sortOrder" app src
 ```
 
-## 例1: Android 17のBluetooth autonomous re-pairingと競合しない
+<a id="例1-android-17のbluetooth-autonomous-re-pairingと競合しない"></a>
+
+## 例1: Android 17のBluetoothの自動再ペアリングと競合しない
 
 Android 17 / API 37で追加されたpairing contextを読み、systemによる修復中は
 アプリ独自の`createBond()`、pairing UI、timeout recoveryを開始しない。
@@ -124,7 +128,9 @@ bond loss
 - user confirmationのaccept / reject、app foreground / background、process recreationを分ける。
 - system dialogとapp dialogが重複しないことを確認する。
 
-## 例2: RFCOMM read loopでEOFとexceptionの両方を終了扱いにする
+<a id="例2-rfcomm-read-loopでeofとexceptionの両方を終了扱いにする"></a>
+
+## 例2: RFCOMMの読取りループでEOFと例外の両方を終了扱いにする
 
 ```kotlin
 import android.bluetooth.BluetoothSocket
@@ -162,7 +168,9 @@ suspend fun readRfcomm(
 `read() == -1`でloopを継続するとbusy loopまたは切断検知漏れになる。
 Android 16でexception、Android 17 / target 37でEOFになる経路を同じdisconnect eventへ集約する。
 
-## 例3: URI grantをIntentへ明示する
+<a id="例3-uri-grantをintentへ明示する"></a>
+
+## 例3: URIアクセス権をIntentで明示的に付与する
 
 単一URIの共有:
 
@@ -194,7 +202,9 @@ cameraLauncher.launch(captureIntent)
 `file://`へ戻したり、providerを広くexportしたり、永続grantを不要に付けたりしない。
 受信側packageが決まっている特殊flowでは、必要最小限のURIと期間を検討する。
 
-## 例4: Cleartext許可をdomain単位へ絞る
+<a id="例4-cleartext許可をdomain単位へ絞る"></a>
+
+## 例4: 平文通信の許可をドメイン単位へ絞る
 
 Manifest:
 
@@ -221,7 +231,9 @@ API 24未満もsupportする場合は、Manifest fallbackの挙動を別途確�
 cleartext許可には対象endpoint、owner、TLS移行条件、削除期限を残す。
 Android 17で`usesCleartextTraffic`が突然無効になる例ではない。
 
-## 例5: PendingIntent送信時のBAL privilegeをvisible条件へ絞る
+<a id="例5-pendingintent送信時のbal-privilegeをvisible条件へ絞る"></a>
+
+## 例5: PendingIntent送信時のバックグラウンドActivity起動権限を可視状態の条件へ絞る
 
 ```kotlin
 import android.app.ActivityOptions
@@ -258,7 +270,9 @@ notificationや既存画面のin-app stateへ誘導する。
 `ALLOW_ALWAYS`はconnected deviceなどの正当なBAL exceptionを満たす限定flowでのみ検討し、
 用途、threat model、削除条件を記録する。
 
-## 例6: Keystore key数をbounded lifecycleで管理する
+<a id="例6-keystore-key数をbounded-lifecycleで管理する"></a>
+
+## 例6: Keystoreの鍵数を上限のあるライフサイクルで管理する
 
 key creation失敗を一括catchして握りつぶさず、API 37では専用errorを診断する。
 
@@ -304,7 +318,9 @@ account削除時のcleanup、transaction失敗時のorphan回収である。
 通常の試験でlimit到達まで数万keyを作るのではなく、key lifecycleのcount / cleanupを
 fake repositoryで検証し、実機limit試験は隔離したtest packageで計画する。
 
-## 例7: Dynamic native libraryをload前にread-only化する
+<a id="例7-dynamic-native-libraryをload前にread-only化する"></a>
+
+## 例7: 動的ネイティブライブラリを読込み前に読み取り専用にする
 
 可能ならdynamic native code loading自体を廃止し、APK / App Bundleへ同梱する。
 やむを得ず生成・展開する場合は、完全に書き終え、closeし、read-only化してからloadする。
@@ -330,7 +346,9 @@ fun loadVerifiedNativeLibrary(
 実装では、app-private directory、atomic rename、signature / hash検証、symlink拒否、
 同時更新の排他、失敗時cleanupも必要である。load後に同じfileを再びwritableにしない。
 
-## 例8: CP2 Data queryとaccount queryを分離する
+<a id="例8-cp2-data-queryとaccount-queryを分離する"></a>
+
+## 例8: CP2のDataクエリとアカウントクエリを分離する
 
 Data viewでは`RAW_CONTACT_ID`だけを取得し、account情報が本当に必要な処理だけ
 `RawContacts`へ問い合わせる。
@@ -392,14 +410,18 @@ documented column / grammarへ限定する。
 
 ## 設定だけでは解決しない項目
 
-### Cross-profile loopback
+<a id="cross-profile-loopback"></a>
+
+### プロファイル間ループバック通信
 
 `127.0.0.1`、`::1`、`localhost`を別profileとのIPCとして使わない。
 同一profile内loopbackは維持しつつ、profile境界はsupported cross-profile API、
 Binder、明示的に認証されたnetwork endpointへ設計変更する。
 一般アプリからblockを解除する設定例は置かない。
 
-### Certificate Transparency
+<a id="certificate-transparency"></a>
+
+### 証明書の透明性（CT）
 
 production、staging、private PKI、pinning対象をinventory化し、
 Android 17 / target 37のplatform TLSでcertificate chainとCT log inclusionを確認する。
@@ -408,7 +430,7 @@ security要件を全体解除する汎用例は置かず、endpoint / certificat
 
 ## 検証マトリクス
 
-| Case | Android 16 / target 36 | Android 17 / target 36 | Android 17 / target 37 |
+| ケース | Android 16 / target 36 | Android 17 / target 36 | Android 17 / target 37 |
 | --- | --- | --- | --- |
 | Bluetooth bond loss | user-driven recovery | autonomous repair | target 36と同じOS条件 |
 | RFCOMM peer close | exception中心 | legacy compatibility | EOF `-1` |
@@ -432,11 +454,15 @@ security要件を全体解除する汎用例は置かず、endpoint / certificat
 - CP2のData projection、account lookup、SQL grammarを分離した。
 - Android 17 / target 36とtarget 37を分けて結果を記録した。
 
-## References
+<a id="references"></a>
+
+## 参照資料
 
 - [Connectivity and Security挙動比較](../version-comparisons/connectivity-and-security.md)
 - [Android 17 Behavior Changes一覧](../README.md)
 
-## Human Decision
+<a id="human-decision"></a>
+
+## 所有者の判断
 
 この対応例では最終priority、severity、release readinessを決定しない。

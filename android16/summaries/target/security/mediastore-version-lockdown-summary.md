@@ -1,15 +1,33 @@
-# MediaStore version lockdown - One Page Summary
+<a id="mediastore-version-lockdown---one-page-summary"></a>
 
-## Summary
+<a id="mediastoreのバージョン固定---one-page-summary"></a>
+
+# MediaStoreのバージョン固定 - 1ページ要約
+
+## 結論
 
 Android 16 / targetSdkVersion 36 以上では、`MediaStore#getVersion()` の戻り値がアプリごとに unique になる。AOSP では `LOCKDOWN_MEDIASTORE_VERSION` (`343977174`) が `@EnabledSince(targetSdkVersion = BAKLAVA)` として定義され、MediaProvider が `versionLockdown()` と compat change を確認したうえで `dbUuid + calling uid` の hash を返す。
 
 この変更は `MediaStore#getVersion()` の戻り値から database version や UUID のような identifying properties を直接読み取れないようにし、fingerprinting / cross-app correlation 的な利用を抑止するためのもの。
 
-## Applicability
+- 信頼度: High
 
-- Classification: `TARGET_SDK_36_CONDITIONAL`
-- Applies when:
+## 必要な対応
+
+- `MediaStore#getVersion()` の戻り値を opaque string として扱う。
+- format parsing、cross-app comparison、device identifier 的な利用を削除する。
+- cache invalidation では same app 内の equality comparison に限定する。
+- media item 単位の差分検出には generation API の利用を検討する。
+- targetSdkVersion 36 化の検証では、Android 16 端末で異なるアプリから同じ volume の `getVersion()` を呼び、値が一致しないことを確認する。
+
+## 対象条件
+
+<a id="applicability"></a>
+
+### 適用条件
+
+- 適用分類: `TARGET_SDK_36_CONDITIONAL`
+- 適用される条件:
   - Android 16 以上の MediaProvider behavior が使われる
   - app targets Android 16 / API level 36 以上
   - app calls `MediaStore#getVersion(Context)` or `MediaStore#getVersion(Context, String)`
@@ -18,24 +36,9 @@ Android 16 / targetSdkVersion 36 以上では、`MediaStore#getVersion()` の戻
   - Android 16 / targetSdkVersion 35 apps, unless compat / module behavior is explicitly changed
   - apps that treat the value only as an opaque same-app cache invalidation token
 
-## Key Evidence
+<a id="customer-impact"></a>
 
-- `MediaStore#getVersion(Context)` は `getVersion(context, VOLUME_EXTERNAL_PRIMARY)` を呼ぶ。
-- `MediaStore#getVersion(Context, String)` は MediaProvider に `GET_VERSION_CALL` を送る。
-- MediaProvider lockdown 有効時は `hash(dbUuid + callingUid)` を返す。
-- MediaProvider lockdown 無効時は legacy format `db.getVersion() + ":" + dbUuid` を返す。
-- AOSP compat Change ID は `343977174` / `LOCKDOWN_MEDIASTORE_VERSION`。
-- 公式 compat framework changes ページでは該当 ID は確認できなかったため、force-enable / force-disable の顧客向け説明は断定しない。
-
-## Expected Behavior
-
-| Scenario | Expected behavior |
-|---|---|
-| Android 16 / targetSdkVersion 35 | legacy version format が維持される見込み |
-| Android 16 / targetSdkVersion 36 | app ごとに unique な opaque token を返す |
-| Android 15 / targetSdkVersion 36 | 公式 Android 16 behavior の対象外。module / flag 状態に依存する可能性があるため参考扱い |
-
-## Customer Impact
+### 顧客への影響
 
 影響が大きいのは、`MediaStore#getVersion()` の戻り値を opaque token ではなく、識別子や parse 可能な format として扱っているアプリ。
 
@@ -49,25 +52,22 @@ Android 16 / targetSdkVersion 36 以上では、`MediaStore#getVersion()` の戻
 
 自アプリ内 cache invalidation で「前回保存値と今回値が等しいか」だけを見ている場合は、多くのケースで継続可能。ただし app reinstall、work profile、volume unavailable、media database reset の扱いは実機で確認する。
 
-## Recommended Actions
+## 検証と未確認
 
-- `MediaStore#getVersion()` の戻り値を opaque string として扱う。
-- format parsing、cross-app comparison、device identifier 的な利用を削除する。
-- cache invalidation では same app 内の equality comparison に限定する。
-- media item 単位の差分検出には generation API の利用を検討する。
-- targetSdkVersion 36 化の検証では、Android 16 端末で異なるアプリから同じ volume の `getVersion()` を呼び、値が一致しないことを確認する。
+- アプリ更新・再インストール、仕事用プロファイル、ユーザーやvolumeの違いによるトークン変化は、原調査では実装からの推論を含む。端末上での実測結果と区別する。
 
-## Human Decision Placeholder
+詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/target/security/mediastore-version-lockdown.md#要約の補足記録)を参照する。
 
-- Final priority: TBD by human
+## 根拠と判断状態
+
+[主レポート](../../../behavior-changes/target/security/mediastore-version-lockdown.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/target/security/mediastore-version-lockdown.md#要約の補足記録)を参照する。
+
+<a id="human-decision-placeholder"></a>
+
+### 所有者の判断
+
+- 最終優先度: TBD by human
 - Final severity: TBD by human
 - Release readiness impact: TBD by human
-- Customer communication priority: TBD by human
+- 顧客説明の優先度: TBD by human
 - Owner decision / next action: TBD by human
-
-## 再検証記録（2026-08-22）
-
-- Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
-- 対応する[主レポート](../../../behavior-changes/target/security/mediastore-version-lockdown.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
-- 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
-- 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。

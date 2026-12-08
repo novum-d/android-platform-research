@@ -406,35 +406,26 @@ def validate_android_artifacts(scope: dict, root: Path, errors: list[str]) -> No
         )
         and report.relative_to(behavior_root).as_posix() not in exempt_files
     )
-    provenance_terms = (
-        "Official remote URL",
-        "Checkout path",
-        "resolved commit",
-        "Comparison command",
-        "Dirty risk",
-    )
     for report in investigation_reports:
-        validate_required_content(
+        validate_android_sections(
             report,
             (
-                ("Investigation Date", ("investigation date",)),
-                ("Original Documentation", ("original documentation",)),
-                ("AOSP Evidence Workspaces", ("aosp evidence workspaces",)),
-                ("Source Context Reviewed", ("source context reviewed",)),
-                ("Diff Interpretation", ("diff interpretation",)),
-                ("Facts", ("facts",)),
-                ("Observations", ("observations",)),
-                ("Hypotheses", ("hypotheses",)),
-                ("Conclusions", ("conclusions",)),
-                ("Human Decision", ("human decision",)),
+                ("Investigation Date", ("investigation date", "調査日")),
+                ("Original Documentation", ("original documentation", "公式ドキュメント確認", "公式ドキュメント再確認")),
+                ("AOSP Evidence Workspaces", ("aosp evidence workspaces", "AOSP証拠ワークスペース", "AOSP 証拠ワークスペース")),
+                ("Source Context Reviewed", ("source context reviewed", "確認したソース文脈", "ソース文脈・差分解釈の再確認")),
+                ("Diff Interpretation", ("diff interpretation", "差分解釈", "ソース文脈・差分解釈の再確認")),
+                ("Facts", ("facts", "事実")),
+                ("Observations", ("observations", "観察", "観測")),
+                ("Hypotheses", ("hypotheses", "仮説")),
+                ("Conclusions", ("conclusions", "調査上の結論")),
+                ("Human Decision", ("human decision", "所有者の判断", "人間の判断欄")),
             ),
             root,
             errors,
         )
+        validate_android_provenance(report, root, errors)
         report_text = report.read_text(encoding="utf-8")
-        for term in provenance_terms:
-            if term not in report_text:
-                fail(errors, f"AOSP provenance field {term!r} is missing from {relative(report, root)}")
         if scope["baseline"]["aosp_tag"] not in report_text or scope["target"]["aosp_tag"] not in report_text:
             fail(errors, f"current scope tag pair is missing from {relative(report, root)}")
         expected_document_prefix = (
@@ -473,8 +464,15 @@ def validate_android_artifacts(scope: dict, root: Path, errors: list[str]) -> No
         if summary.resolve() not in expected_summaries:
             fail(errors, f"one-page summary has no primary report: {relative(summary, root)}")
         text = summary.read_text(encoding="utf-8")
-        if "再検証記録" not in text or "主レポート" not in text:
+        report_relative = summary.relative_to(summaries_root)
+        primary = behavior_root / report_relative.parent / f"{summary.stem.removesuffix('-summary')}.md"
+        direct_trace = "主レポート" in visible_markdown(text) and any(
+            title.startswith("再検証記録") and body for title, body in markdown_sections(text)
+        )
+        linked_trace = android_linked_summary_trace(summary, primary, root)
+        if not direct_trace and not linked_trace:
             fail(errors, f"one-page summary lacks current revalidation traceability: {relative(summary, root)}")
+        validate_android_summary_format(summary, root, errors)
 
     app_reports_root = version_root / "app-reports"
     if app_reports_root.is_dir():
@@ -571,6 +569,144 @@ def validate_build_artifacts(root: Path, errors: list[str]) -> None:
                 checklist = checklist_root / f"{report.stem}-migration-checklist.md"
                 if not checklist.is_file():
                     fail(errors, f"stable Build System report has no migration checklist: {relative(report, root)}")
+
+
+def visible_markdown(text: str) -> str:
+    """Exclude comments, anchors and code examples from structural checks.
+
+    Structural fields must be at most three spaces deep. Indented examples and
+    deeply nested list continuations cannot establish a required section alone.
+    """
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    lines: list[str] = []
+    fence: str | None = None
+    for line in text.splitlines():
+        match = re.match(r"^\s{0,3}(`{3,}|~{3,})", line)
+        if match:
+            token = match.group(1)
+            if fence is None:
+                fence = token
+            elif token[0] == fence[0] and len(token) >= len(fence) and not line[match.end():].strip():
+                fence = None
+            continue
+        if fence is None and not re.match(r"^(?: {4}| *\t)", line):
+            lines.append(EXPLICIT_ANCHOR.sub("", line))
+    return "\n".join(lines)
+
+
+def markdown_sections(text: str) -> list[tuple[str, str]]:
+    """Return visible headings with their body, including descendant sections."""
+    visible = visible_markdown(text)
+    headings = list(HEADING.finditer(visible))
+    sections: list[tuple[str, str]] = []
+    for index, heading in enumerate(headings):
+        end = next(
+            (other.start() for other in headings[index + 1:] if len(other.group(1)) <= len(heading.group(1))),
+            len(visible),
+        )
+        body = visible[heading.end():end]
+        body = HEADING.sub("", body)
+        body = re.sub(r"(?m)^\s*(?:[-|: ]+|<a\b[^>]*>.*?</a>)\s*$", "", body).strip()
+        sections.append((heading.group(2).strip(), body))
+    return sections
+
+
+def heading_names(title: str) -> set[str]:
+    """Accept a Japanese heading, legacy English heading, or bilingual pair."""
+    title = re.sub(r"^\d+\.\s*", "", title)
+    names = {title}
+    match = re.fullmatch(r"(.+?)\s*[（(]([^）)]+)[）)]", title)
+    if match:
+        names.update((match.group(1), match.group(2)))
+    return {re.sub(r"\s+", " ", name).strip().casefold() for name in names}
+
+
+def android_linked_summary_trace(summary: Path, primary: Path, root: Path) -> bool:
+    """Moved history must remain in a nonempty, mutually linked primary section."""
+    if not primary.is_file() or primary.resolve() not in linked_paths(summary, root):
+        return False
+    if summary.resolve() not in linked_paths(primary, root):
+        return False
+    visible = visible_markdown(primary.read_text(encoding="utf-8"))
+    headings = list(HEADING.finditer(visible))
+    for index, heading in enumerate(headings):
+        if heading.group(2).strip() != "要約の補足記録":
+            continue
+        end = next(
+            (other.start() for other in headings[index + 1:] if len(other.group(1)) <= len(heading.group(1))),
+            len(visible),
+        )
+        body = visible[heading.end():end]
+        return any(title.startswith("再検証記録") and content for title, content in markdown_sections(body))
+    return False
+
+
+def validate_android_sections(
+    path: Path,
+    requirements: tuple[tuple[str, tuple[str, ...]], ...],
+    root: Path,
+    errors: list[str],
+) -> None:
+    """Require an actual nonempty section or visible field, not keyword mentions."""
+    text = path.read_text(encoding="utf-8")
+    sections = markdown_sections(text)
+    fields = re.findall(r"(?m)^ {0,3}[-*][ \t]+([^:：\n]+)[:：][ \t]*(\S[^\n]*)", visible_markdown(text))
+    for label, alternatives in requirements:
+        names = {name.casefold() for name in alternatives}
+        section_found = any(body and heading_names(title) & names for title, body in sections)
+        field_found = any(value.strip() and heading_names(title) & names for title, value in fields)
+        if not section_found and not field_found:
+            fail(errors, f"required content {label} is missing from {relative(path, root)}")
+
+
+def validate_android_summary_format(path: Path, root: Path, errors: list[str]) -> None:
+    """Recognize the new layout from any distinctive section, then check all fields."""
+    titles = {title for title, _ in markdown_sections(path.read_text(encoding="utf-8"))}
+    if not titles & {"必要な対応", "対象条件", "検証と未確認", "根拠と判断状態"}:
+        return
+    validate_android_sections(
+        path,
+        (
+            ("Conclusion", ("結論",)),
+            ("Required Action", ("必要な対応",)),
+            ("Applicability", ("対象条件",)),
+            ("Verification", ("検証と未確認",)),
+            ("Evidence / Human Decision", ("根拠と判断状態",)),
+            ("Confidence", ("信頼度", "confidence")),
+        ),
+        root,
+        errors,
+    )
+
+
+def validate_android_provenance(path: Path, root: Path, errors: list[str]) -> None:
+    """Accept legacy evidence tables and project-by-project Japanese records."""
+    text = visible_markdown(path.read_text(encoding="utf-8"))
+    requirements = (
+        ("Official remote URL", ("official remote url", "公式リモートurl")),
+        ("Checkout path", ("checkout path", "チェックアウト先")),
+        ("resolved commit", ("resolved commit", "解決済みコミット")),
+        ("Comparison command", ("comparison command", "比較コマンド")),
+        ("Dirty risk", ("dirty risk", "作業ツリーの変更リスク")),
+    )
+    fields = re.findall(r"(?m)^ {0,3}[-*][ \t]+([^:：\n]+)[:：][ \t]*(\S[^\n]*)", text)
+    lines = text.splitlines()
+    table_fields: list[tuple[str, str]] = []
+    for index, line in enumerate(lines[:-2]):
+        if not re.match(r"^ {0,3}\|", line) or not re.match(r"^ {0,3}\|\s*:?-{3,}", lines[index + 1]):
+            continue
+        headers = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        for row in lines[index + 2:]:
+            if not row.strip().startswith("|"):
+                break
+            values = [cell.strip() for cell in row.strip().strip("|").split("|")]
+            table_fields.extend(zip(headers, values))
+    for label, alternatives in requirements:
+        if not any(
+            value.strip() and any(alias in name.casefold() for alias in alternatives)
+            for name, value in fields + table_fields
+        ):
+            fail(errors, f"AOSP provenance field {label!r} is missing from {relative(path, root)}")
 
 
 def validate_required_content(
@@ -913,49 +1049,46 @@ def validate_build_evidence_policy(root: Path, errors: list[str]) -> None:
 
 
 def validate_templates(root: Path, scopes: list[dict], errors: list[str]) -> None:
-    required_terms = ("Official remote URL", "Checkout path", "resolved commit", "Comparison command", "Dirty risk")
     for scope in scopes:
         template_root = root / scope["version_dir"] / "templates"
         path = template_root / "customer-report-template.md"
-        text = path.read_text(encoding="utf-8")
-        for term in required_terms:
-            if term not in text:
-                fail(errors, f"AOSP provenance field {term!r} is missing from {relative(path, root)}")
-        validate_required_content(
+        validate_android_provenance(path, root, errors)
+        validate_android_sections(
             path,
             (
-                ("Original Documentation", ("original documentation",)),
-                ("Applicability Classification", ("applicability classification",)),
-                ("Confidence", ("confidence",)),
-                ("OS Update Behavior", ("os update behavior",)),
-                ("targetSdkVersion behavior", ("targetsdkversion",)),
-                ("compat framework", ("compat framework",)),
-                ("AOSP Investigation", ("aosp investigation",)),
-                ("Source Context Reviewed", ("source context reviewed",)),
-                ("Diff Interpretation", ("diff interpretation",)),
-                ("Verification Method", ("verification method",)),
-                ("Conclusion", ("conclusion",)),
-                ("References", ("references",)),
-                ("Pending Human Decision", ("pending human decision",)),
+                ("Original Documentation", ("original documentation", "公式ドキュメント確認")),
+                ("Applicability Classification", ("applicability classification", "適用条件分類")),
+                ("Confidence", ("confidence", "信頼度")),
+                ("OS Update Behavior", ("os update behavior", "OS更新時の挙動", "OS アップデート時の挙動")),
+                ("targetSdkVersion behavior", ("targetSdkVersion更新時の挙動", f"targetSdkVersion {scope['target']['target_sdk']} Behavior")),
+                ("compat framework", ("compat framework", "Compat frameworkと適用ゲート")),
+                ("AOSP Investigation", ("aosp investigation", "AOSP調査", "AOSP 調査")),
+                ("Source Context Reviewed", ("source context reviewed", "確認したソース文脈")),
+                ("Diff Interpretation", ("diff interpretation", "差分解釈")),
+                ("Verification Method", ("verification method", "検証方法")),
+                ("Conclusion", ("conclusion", "結論と対応")),
+                ("References", ("references", "参照資料")),
+                ("Human Decision", ("human decision", "所有者の判断", "人間の判断欄")),
             ),
             root,
             errors,
         )
         summary = template_root / "one-page-summary-template.md"
-        validate_required_content(
+        validate_android_sections(
             summary,
             (
-                ("Target", ("target",)),
-                ("Applicability", ("applicability",)),
-                ("scenario matrix", ("matrix",)),
-                ("Customer Impact", ("customer impact",)),
-                ("Required Action", ("required action",)),
-                ("Evidence", ("evidence",)),
-                ("Pending Human Decision", ("pending human decision",)),
+                ("Conclusion", ("summary", "要約", "結論")),
+                ("Target / Applicability", ("target", "applicability", "対象条件", "適用条件")),
+                ("Required Action", ("required action", "必要な対応", "対応要否")),
+                ("Verification", ("test matrix", "検証と未確認", "テストマトリクス")),
+                ("Evidence / Human Decision", ("evidence", "根拠と判断状態", "根拠")),
             ),
             root,
             errors,
         )
+        for artifact in (path, summary):
+            if "pending human decision" not in visible_markdown(artifact.read_text(encoding="utf-8")).casefold():
+                fail(errors, f"required content Pending Human Decision is missing from {relative(artifact, root)}")
 
 
 def validate_ignored_workspaces(root: Path, errors: list[str]) -> None:

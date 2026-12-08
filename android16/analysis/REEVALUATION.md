@@ -1,4 +1,6 @@
-# Re-evaluation: Applicability Classification Readiness
+<a id="re-evaluation-applicability-classification-readiness"></a>
+
+# 適用条件分類の調査体制に関する再評価
 
 > Historical record: this re-evaluation used the tag pair available for this
 > run. It is not the current Android 16 version scope. Use `android16/README.md`
@@ -8,10 +10,12 @@ Date:
 - 2026-06-07
 
 Historical version scope used by this record:
-- From: android-15.0.0_r36
-- To: android-16.0.0_r1
+- 比較元: android-15.0.0_r36
+- 比較先: android-16.0.0_r1
 
-## Result
+<a id="result"></a>
+
+## 結果
 
 The repository is now ready to classify Android 16 Behavior Changes by applicability with high precision, provided that each individual finding still completes the required AOSP evidence checks.
 
@@ -21,7 +25,9 @@ Overall readiness:
 - Generated candidate lists: High
 - Individual Behavior Change findings: Not yet rated, because per-section reports have not been written.
 
-## AOSP Availability
+<a id="aosp-availability"></a>
+
+## AOSPの利用状況
 
 Confirmed:
 - `frameworks-base` is a git repository.
@@ -29,7 +35,9 @@ Confirmed:
 - Tag `android-16.0.0_r1` exists.
 - `scripts/generate_target.sh` runs successfully.
 
-## Generated Analysis
+<a id="generated-analysis"></a>
+
+## 生成した分析資料
 
 The analysis script now generates:
 - `changed_files.txt`: full raw AOSP diff file list
@@ -47,7 +55,9 @@ Latest observed counts:
 - compat candidates: 20
 - target candidates: 1748
 
-## Fixes Made During Re-evaluation
+<a id="fixes-made-during-re-evaluation"></a>
+
+## 再評価で修正した内容
 
 The previous script produced an imprecise `target.txt` because it included `changed_files.txt` in the union. That made `target.txt` equivalent to the full raw diff.
 
@@ -56,7 +66,9 @@ Fixed:
 - `git diff` uses `--no-renames` to avoid large-diff rename detection warnings.
 - generated candidate lists exclude ignored files and test-only paths.
 
-## Spot Checks
+<a id="spot-checks"></a>
+
+## 個別項目の確認
 
 Large screen / adaptive layout:
 - AOSP evidence found for `UNIVERSAL_RESIZABLE_BY_DEFAULT`.
@@ -74,12 +86,14 @@ Companion Device remove bond:
 - Evidence includes `removeBond(int associationId)` and `ICompanionDeviceManager.removeBond(...)`.
 - Classification still needs official Behavior Change statement and implementation-side permission/association checks before High confidence.
 
-Fixed rate work scheduling optimization:
+固定周期の処理スケジュールの最適化:
 - `frameworks/base` search did not find `STPE_SKIP_MULTIPLE_MISSED_PERIODIC_TASKS`.
 - This likely requires evidence outside `frameworks/base` or another source package.
 - Do not assign High confidence for this item using `frameworks/base` evidence alone.
 
-## Remaining Requirement For High Confidence Findings
+<a id="remaining-requirement-for-high-confidence-findings"></a>
+
+## 信頼度を高とするために残る確認事項
 
 Each individual Behavior Change report must still include:
 - official Behavior Change page and original statement
@@ -91,6 +105,8 @@ Each individual Behavior Change report must still include:
 - additional device, permission, API usage, manifest, opt-out, and exception conditions
 - confidence reason and missing evidence
 
-## Current Assessment
+<a id="current-assessment"></a>
+
+## 現時点の評価
 
 The research framework can now support High confidence classification. The repository should not claim High confidence for all Android 16 Behavior Changes globally until each Behavior Change section has a completed report.

@@ -36,6 +36,8 @@ companion examplesである。
 - 主レポート未作成の公式追加項目は、[追加調査待ち一覧](../version-comparisons/latest-documentation-gaps.md)
   で管理し、根拠確認前の対応例は作らない。
 
-## Human Decision
+<a id="human-decision"></a>
+
+## 所有者の判断
 
 このファイル群では最終priority、severity、release readinessを決定しない。

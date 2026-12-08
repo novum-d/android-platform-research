@@ -1,6 +1,8 @@
 # 固定間隔処理のスケジューリング最適化 - 実装例
 
-## 位置づけ（Scope）
+<a id="位置づけscope"></a>
+
+## 位置づけ
 
 このファイルは、固定間隔処理のスケジューリング最適化に関する調査レポートの実装例である。
 根拠、適用条件、分類、confidence、人間の判断は、主レポートと1ページ要約を正とする。
@@ -14,7 +16,9 @@
 実行挙動の比較:
 - [fixed-rate-work-scheduling-optimization-runtime-behavior-comparison.md](../target/core-functionality/fixed-rate-work-scheduling-optimization-runtime-behavior-comparison.md)
 
-## 対象（Target）
+<a id="対象target"></a>
+
+## 対象
 
 Android 16 Behavior Change:
 - 文書: https://developer.android.com/about/versions/16/behavior-changes-16#schedule-at-fixed-rate
@@ -31,14 +35,18 @@ Android 16 Behavior Change:
 - `Timer#scheduleAtFixedRate(TimerTask, long, long)`
 - `Timer#scheduleAtFixedRate(TimerTask, Date, long)`
 
-## 使い方（How to Use）
+<a id="使い方how-to-use"></a>
+
+## 使い方
 
 - この Behavior Change は、API の単純な置き換えを要求するものではない。まず、「実行できなかった分だけ callback が複数回呼ばれること」を業務ロジックが必要としているか判定する。
 - 最新状態を取得できればよいポーリングは、復帰後に1回だけ再取得し、正しい状態へ収束するよう設計する。
 - 実行できなかった周期ごとの処理が必要な場合は、callback の回数ではなく、最後に成功した時刻と現在時刻から論理的な周期数を計算する。
 - 実装例は、そのまま貼り付けて使う完成コードではない。永続化、排他制御、再試行上限、ネットワーク制約、プロセスのライフサイクルに合わせて調整する。
 
-## 対応方針（Implementation Strategy）
+<a id="対応方針implementation-strategy"></a>
+
+## 対応方針
 
 推奨方針:
 - fixed-rate callback の実行回数を業務データとして扱わない。
@@ -66,7 +74,9 @@ Android 16 Behavior Change:
 | `Timer#schedule` / `scheduleWithFixedDelay` へ移行 | 改善する設計へ変更可能 | fixed-rate backlog の根本原因を避ける | 対象 call site の警告は解消される |
 | `scheduleAtFixedRate` を維持して suppress | 実装次第 | fixed-rate risk は残る | 表示だけ消える。問題解消ではない |
 
-## 移行対象の見つけ方（Finding Existing Code）
+<a id="移行対象の見つけ方finding-existing-code"></a>
+
+## 移行対象の見つけ方
 
 探すコード:
 - executor / Timer の fixed-rate scheduling。
@@ -80,7 +90,7 @@ rg -n "scheduleAtFixedRate|ScheduledExecutorService|ScheduledThreadPoolExecutor|
 
 分類:
 
-| 既存実装（Existing pattern） | 対応先（Migration target） | 優先度 | Notes |
+| 既存実装（Existing pattern） | 対応先（Migration target） | 優先度 | 補足 |
 | --- | --- | --- | --- |
 | callback ごとに最新 camera state を取得 | 1 回の idempotent reconciliation | Recommended | missed 回数を補う必要はない |
 | callback ごとに retry count を加算 | deadline / current connection state ベース | Must | callback 回数を retry semantics にしない |
@@ -90,7 +100,9 @@ rg -n "scheduleAtFixedRate|ScheduledExecutorService|ScheduledThreadPoolExecutor|
 | absolute-time fixed-rate が必須 | fixed-rate を維持し business logic を時刻ベースへ変更 | Conditional | Lint 警告理由と Android 15 以下を含むリスク受容が必要 |
 | process death 後も必要な deferrable work | 本件から分離し、WorkManager / JobScheduler を別途設計 | Separate concern | `scheduleAtFixedRate` の移行ではない |
 
-## 移行マップ（Migration Map）
+<a id="移行マップmigration-map"></a>
+
+## 移行マップ
 
 | Before | After | 目的 |
 | --- | --- | --- |
@@ -259,7 +271,9 @@ timer.schedule(
 - 対応 B では連続 callback が来ても、5 秒以内の camera request が 1 回だけになる。
 - 対応 A / B は Lint 警告が残り、対応 C では対象 call site の警告が消える。
 
-## 例 2: missed period を checkpoint から計算する
+<a id="例-2-missed-period-を-checkpoint-から計算する"></a>
+
+## 例2：未実行の周期数を保存済みの処理位置から計算する
 
 目的:
 - period ごとの処理が必要な場合に、executor が callback を何回 catch-up したかへ依存しない。
@@ -441,7 +455,9 @@ executor.shutdown();
 - 例外時の次回実行方針が要件どおりである。
 - cached / uncached 復帰後に backlog が連続実行されない。
 
-## 例 5: fixed-delay が要件に合う場合だけ切り替える
+<a id="例-5-fixed-delay-が要件に合う場合だけ切り替える"></a>
+
+## 例5：完了から一定時間後の実行が要件に合う場合だけ切り替える
 
 目的:
 - 「前回処理の完了から一定時間後に次回を実行」でよい処理を fixed-delay として表現する。
@@ -465,7 +481,9 @@ executor.scheduleWithFixedDelay({
 注意点:
 - fixed-rate から fixed-delay へ変えると実行開始間隔が変わる。Android 16 対応という理由だけで機械的に置き換えない。
 
-## 例 6: fixed-rate を維持できる例外条件
+<a id="例-6-fixed-rate-を維持できる例外条件"></a>
+
+## 例6：固定周期実行を維持できる例外条件
 
 次をすべて満たす場合に限り、`scheduleAtFixedRate` の維持を検討する。
 
@@ -477,7 +495,9 @@ executor.scheduleWithFixedDelay({
 
 Lint suppression は移行ではない。まず fixed-delay へ変更できない理由を確認し、必要な呼び出しだけに局所化する。
 
-## 別要件: process death 後も再実行する background work
+<a id="別要件-process-death-後も再実行する-background-work"></a>
+
+## 別要件：プロセス終了後も再実行するバックグラウンド処理
 
 この section は本 Behavior Change の対応手順ではなく、棚卸し中に「process death 後も処理を再実行したい」という別要件が見つかった場合の設計分岐である。
 cached / frozen process は process と in-memory scheduler queue が残るが、process death では Timer / executor queue は失われる。両者を同じ復帰問題として扱わない。
@@ -491,7 +511,9 @@ cached / frozen process は process と in-memory scheduler queue が残るが�
 
 WorkManager の periodic work は短周期 polling や `scheduleAtFixedRate` の等価な置換先ではない。接続中だけ必要な短周期処理は lifecycle-bound とし、process death を跨ぐ同期や cleanup という別要件がある場合だけ WorkManager 等へ責務を分ける。
 
-## テスト観点（Verification）
+<a id="テスト観点verification"></a>
+
+## 検証観点
 
 - Android 16 / targetSdkVersion 35: 旧 catch-up behavior と business logic の最終結果を記録する。
 - Android 16 / targetSdkVersion 36: executor / Timer とも復帰時 immediate catch-up が最大 1 回でも正しく収束することを確認する。
@@ -516,7 +538,9 @@ adb shell am compat disable 351566728 <PACKAGE_NAME>
 - Android Developers の公開 compat page と Behavior Change 文書が明示する test flag は STPE 側 288912692 である。
 - Timer 側 351566728 は AOSP `Timer.java` / libcore test から確認した Change ID であり、override 可否や aconfig force-enable 状態は対象 device build で確認する。
 
-## テストコード例（Test Code Examples）
+<a id="テストコード例test-code-examples"></a>
+
+## テストコード例
 
 目的:
 - freeze 自体を unit test で再現せず、「callback が 1 回しか来なくても経過 period を正しく計算できる」business logic を deterministic に検証する。
@@ -579,7 +603,9 @@ public void capsCatchUpBatch() {
 - callback 回数が異なっても、camera connection、transfer state、sync checkpoint の最終状態が同じであることを確認する。
 - `Timer#scheduleAtFixedRate(TimerTask, Date, long)` の過去 first time、task 実行時間が period を超えるケースも確認する。
 
-## References
+<a id="references"></a>
+
+## 参照資料
 
 - https://developer.android.com/about/versions/16/behavior-changes-16#schedule-at-fixed-rate
 - https://developer.android.com/about/versions/16/reference/compat-framework-changes#stpe_skip_multiple_missed_periodic_tasks

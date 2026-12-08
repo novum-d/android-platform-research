@@ -1,11 +1,13 @@
-# Android 17 はじめに（Getting Started）
+<a id="android-17-はじめにgetting-started"></a>
+
+# Android 17 はじめに
 
 このファイルは、Android 17 調査を進める時に読む場所をまとめる。
 
 ## バージョンスコープ
 
-- Baseline: `android-16.0.0_r4` / targetSdkVersion 36
-- Target: `android-17.0.0_r1` / targetSdkVersion 37
+- 比較元: `android-16.0.0_r4` / targetSdkVersion 36
+- 対象: `android-17.0.0_r1` / targetSdkVersion 37
 - 機械可読な正本: [research-scope.json](research-scope.json)
 
 ## 読む順番
@@ -28,7 +30,7 @@
 
 主要ドキュメント（Primary documentation）:
 
-- All apps: https://developer.android.com/about/versions/17/behavior-changes-all
+- 全アプリ向け: https://developer.android.com/about/versions/17/behavior-changes-all
 - Apps targeting Android 17+: https://developer.android.com/about/versions/17/behavior-changes-17
 - Android 17 overview: https://developer.android.com/about/versions/17
 
@@ -54,7 +56,9 @@ Codex CLI で Android 17 調査を実行する場合は、共通手順書を読�
 ../docs/workflow/CODEX_CLI_RESEARCH_GUIDE.md
 ```
 
-## analysis 生成（Analysis Generation）
+<a id="analysis-生成analysis-generation"></a>
+
+## 分析補助資料の生成
 
 最新の version scope で analysis files を再生成する場合:
 
@@ -63,3 +67,8 @@ VERSION_DIR=android17 scripts/generate_target.sh
 ```
 
 tagとcodenameは[research-scope.json](research-scope.json)から読み取る。
+
+## 調査資料の読み方
+
+結論・対応候補・対象条件・信頼度と未確認を先に確認する。詳細な根拠と検証条件は主レポート、
+最初の判断材料は要約から読む。[共通書式](../docs/workflow/REPORT_FORMAT.md)に従い、書式更新と技術的な再検証は区別する。

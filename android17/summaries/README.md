@@ -1,14 +1,20 @@
-# Android 17 1ページ要約（One Page Summaries）
+<a id="android-17-1ページ要約one-page-summaries"></a>
+
+# Android 17 1ページ要約
 
 顧客説明・社内共有に使える1ページ要約を配置する。
 
-## 公式カテゴリ別索引（Official Category Index）
+<a id="公式カテゴリ別索引official-category-index"></a>
+
+## 公式カテゴリ別索引
 
 1ページ要約は、公式 Behavior Change 文書のページ種別（All apps / Apps targeting Android 17）とカテゴリに合わせて配置する。
 
-### All apps
+<a id="all-apps"></a>
 
-| カテゴリ（Category） | 要約（Summaries） |
+### 全アプリ向け
+
+| カテゴリ | 要約（Summaries） |
 | --- | --- |
 | Core functionality | [App memory limits](all/core-functionality/app-memory-limits-summary.md) |
 | Privacy | [SMS OTP protection](all/privacy/sms-otp-protection-summary.md) |
@@ -18,9 +24,11 @@
 | Media | [Background audio hardening](all/media/background-audio-hardening-summary.md) |
 | Connectivity | [Autonomous re-pairing for Bluetooth bond losses](all/connectivity/autonomous-repairing-bluetooth-bond-losses-summary.md) |
 
-### Apps targeting Android 17
+<a id="apps-targeting-android-17"></a>
 
-| カテゴリ（Category） | 要約（Summaries） |
+### Android 17を対象にするアプリ向け
+
+| カテゴリ | 要約（Summaries） |
 | --- | --- |
 | Core functionality | [New lock-free implementation of MessageQueue](target/core-functionality/messagequeue-lock-free-summary.md), [Static final fields are now unmodifiable](target/core-functionality/static-final-fields-summary.md) |
 | Accessibility | [Accessibility support of complex IME physical keyboard typing](target/accessibility/accessibility-ime-physical-keyboard-summary.md) |
@@ -30,7 +38,9 @@
 | Device form factors | [Platform API changes to ignore orientation, resizability and aspect ratio constraints on large screens](target/device-form-factors/large-screen-orientation-resizability-aspect-ratio-summary.md) |
 | Connectivity | [Consistent BluetoothSocket read() behavior for RFCOMM](target/connectivity/consistent-bluetoothsocket-read-rfcomm-summary.md) |
 
-## 命名規則（Naming）
+<a id="命名規則naming"></a>
+
+## 命名規則
 
 ```text
 target/core-functionality/messagequeue-lock-free-summary.md
@@ -38,10 +48,17 @@ all/core-functionality/app-memory-limits-summary.md
 all/media/background-audio-hardening-summary.md
 ```
 
-## テンプレート（Template）
+<a id="テンプレートtemplate"></a>
+
+## テンプレート
 
 Use:
 
 ```text
 android17/templates/one-page-summary-template.md
 ```
+
+## 調査資料の読み方
+
+結論・対応候補・対象条件・信頼度と未確認を先に確認する。詳細な根拠と検証条件は主レポート、
+最初の判断材料は要約から読む。[共通書式](../../docs/workflow/REPORT_FORMAT.md)に従い、書式更新と技術的な再検証は区別する。

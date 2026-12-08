@@ -1,12 +1,18 @@
-# Android 16 Decision Log
+<a id="android-16-decision-log"></a>
+
+# Android 16の判断ログ
 
 Codexの調査結果をもとに、人間が行った最終判断を記録する。
 
-## Template
+<a id="template"></a>
 
-### YYYY-MM-DD - Behavior Change Title
+## テンプレート
 
-Final Priority:
+<a id="yyyy-mm-dd---behavior-change-title"></a>
+
+### YYYY-MM-DD - 動作変更の名称
+
+最終優先度:
 - Critical / High / Medium / Low
 
 Customer Explanation Priority:
@@ -16,6 +22,6 @@ Decision:
 
 Reason:
 
-Evidence:
+根拠:
 
 Notes:

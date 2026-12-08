@@ -1,4 +1,6 @@
-# Android 17 Privacy and Media 対応例
+<a id="android-17-privacy-and-media-対応例"></a>
+
+# Android 17 プライバシーとメディア 対応例
 
 ## 位置づけ
 
@@ -30,7 +32,9 @@ rg -n "PasswordTransformationMethod|TYPE_TEXT_VARIATION_PASSWORD|setTransformati
 rg -n "requestAudioFocus|startForeground|mediaPlayback|SCHEDULE_EXACT_ALARM" app src
 ```
 
-## 例1: OTPをSMS inbox直接読取からuser-mediated flowへ移す
+<a id="例1-otpをsms-inbox直接読取からuser-mediated-flowへ移す"></a>
+
+## 例1: OTP取得をSMS受信ボックスの直接読取りからユーザー操作を介する方式へ移す
 
 標準SMSのOTPをアプリ側で広く受信・検索する設計は、OS protectionと競合しやすい。
 認証providerとmessage formatを調整できる場合はSMS Retriever、
@@ -72,7 +76,9 @@ fun onAutoRetrieveUnavailable(state: OtpUiState): OtpUiState =
 検証では、正常受信だけでなく、timeout、複数SMS、誤ったcode、user拒否、
 Play servicesなし、process recreationを含める。
 
-## 例2: Local Network Permissionを機能開始時に要求する
+<a id="例2-local-network-permissionを機能開始時に要求する"></a>
+
+## 例2: ローカルネットワーク権限を機能開始時に要求する
 
 Manifest（targetSdkVersion 37へ更新するbuildで追加）:
 
@@ -139,7 +145,9 @@ app process recreation後も、接続開始直前に現在のpermission stateを
 試験対象はIPv4/IPv6、unicast/multicast、NSD、device discovery、direct IP入力、
 VPN、hotspotなど、アプリが実際に使う経路だけに絞る。
 
-## 例3: ECH policyをNetwork Security Configで明示する
+<a id="例3-ech-policyをnetwork-security-configで明示する"></a>
+
+## 例3: ECHの方針をNetwork Security Configで明示する
 
 Manifest:
 
@@ -181,7 +189,9 @@ ECHを利用するdomainの例:
 自前のTLS stackやWebViewなど、platform TLS policyがそのまま適用されない経路は別に確認する。
 DNS resolver、network、endpointのECH対応差も含めて実機試験する。
 
-## 例4: Physical keyboard向けに独自password revealを行わない
+<a id="例4-physical-keyboard向けに独自password-revealを行わない"></a>
+
+## 例4: 物理キーボード入力向けに独自のパスワード表示を行わない
 
 標準widgetで足りる場合は、platform maskingへ委ねる。
 
@@ -207,7 +217,9 @@ passwordEditText.transformationMethod = CustomRevealLastCharacterTransformation(
 画面録画、shoulder surfing、accessibility serviceの観点を含め、
 USB / Bluetooth keyboardとon-screen keyboardを分けて試験する。
 
-## 例5: Background audioをuser action、audio focus、FGSへ揃える
+<a id="例5-background-audioをuser-actionaudio-focusfgsへ揃える"></a>
+
+## 例5: バックグラウンド音声をユーザー操作・音声フォーカス・FGSの条件へ揃える
 
 audio focus requestの結果を必ず処理する。
 
@@ -262,7 +274,7 @@ exact alarm exceptionは、background audio全般の回避策として利用し�
 
 ## 検証マトリクス
 
-| Case | Android 16 / target 36 | Android 17 / target 36 | Android 17 / target 37 |
+| ケース | Android 16 / target 36 | Android 17 / target 36 | Android 17 / target 37 |
 | --- | --- | --- | --- |
 | SMS Retriever / manual fallback | success / timeout | OS protection下でも正規flowを確認 | target 37条件も確認 |
 | LAN discovery | permissionなしbaseline | compatibility behaviorを記録 | grant / denial / revoke |
@@ -280,11 +292,15 @@ exact alarm exceptionは、background audio全般の回避策として利用し�
 - audio focus failureとforeground service開始失敗をUI stateへ反映する。
 - Android 17 / target 36とtarget 37を分けて結果を記録した。
 
-## References
+<a id="references"></a>
+
+## 参照資料
 
 - [Privacy and Media挙動比較](../version-comparisons/privacy-and-media.md)
 - [Android 17 Behavior Changes一覧](../README.md)
 
-## Human Decision
+<a id="human-decision"></a>
+
+## 所有者の判断
 
 この対応例では最終priority、severity、release readinessを決定しない。

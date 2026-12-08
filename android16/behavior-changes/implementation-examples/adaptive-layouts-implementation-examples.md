@@ -1,6 +1,12 @@
-# Adaptive layouts - 実装例（Implementation Examples）
+<a id="adaptive-layouts---実装例implementation-examples"></a>
 
-## 位置づけ（Scope）
+<a id="大画面に適応するレイアウト---実装例implementation-examples"></a>
+
+# 大画面に適応するレイアウト - 実装例
+
+<a id="位置づけscope"></a>
+
+## 位置づけ
 
 このファイルは、Android 16 の Adaptive layouts に関する調査レポートの対応候補を、Compose と Jetpack Navigation 3 を使うアプリ向けに具体化する実装例である。
 根拠、適用条件、classification、confidence、Human Decision は主レポートと1ページ要約を正とする。
@@ -14,7 +20,9 @@
 Manifest / API の挙動:
 - [adaptive-layouts-manifest-api-behavior-guide.md](../case-guides/adaptive-layouts-manifest-api-behavior-guide.md)
 
-## 対象（Target）
+<a id="対象target"></a>
+
+## 対象
 
 Android 16 Behavior Change:
 - 文書: https://developer.android.com/about/versions/16/behavior-changes-16#adaptive-layouts
@@ -31,7 +39,9 @@ Android 16 Behavior Change:
 - アプリの layout は、現在利用できる app window の bounds に応じて切り替える。
 - tablet の split screen で app window 幅が 600dp 未満になっても、display が `sw >= 600dp` なら platform gate は成立し得る。UI の breakpoint に display の `smallestScreenWidthDp` を流用しない。
 
-## 前提と使い方（Prerequisites / How to Use）
+<a id="前提と使い方prerequisites--how-to-use"></a>
+
+## 前提と使い方
 
 - 対象画面は Compose で実装し、navigation は Jetpack Navigation 3 を使う。
 - View / Fragment または Navigation 2 の画面は、先に Compose / Navigation 3 へ段階的に移行する。移行期間中も fixed orientation や non-resizable 指定を恒久的な防御にしない。
@@ -40,7 +50,9 @@ Android 16 Behavior Change:
 - `Grid`、`FlexBox`、`MediaQuery` など Compose 1.11 の experimental API は、採用判断が別途必要なため、この実装例の必須経路にはしない。
 - 実アプリ project は今回の入力に含まれていない。以下の Gradle build、instrumented test、screenshot test の結果はすべて未実施である。
 
-## 対応方針（Implementation Strategy）
+<a id="対応方針implementation-strategy"></a>
+
+## 対応方針
 
 推奨方針:
 - orientation や aspect ratio から layout を推測せず、現在の app window に応じて navigation、pane 数、column 数、content scaling を組み替える。
@@ -60,7 +72,9 @@ Android 16 Behavior Change:
 - tablet なら常に expanded とみなし、split screen、freeform window、foldable の外画面を無視する。
 - Activity recreation を `configChanges` で広く回避し、state restoration の不足を隠す。
 
-## 依存関係（Dependencies）
+<a id="依存関係dependencies"></a>
+
+## 依存関係
 
 次の alias 名は説明用である。実際の version catalog 名と互換 version に合わせて置き換える。
 
@@ -86,7 +100,9 @@ dependencies {
 導入前に release notes と compatibility を確認し、既存 Compose / Kotlin / AGP の更新が必要なら Adaptive layouts 対応とは別の変更単位に分ける。
 Screenshot test には `com.android.compose.screenshot` plugin と `android.experimental.enableScreenshotTest=true` の設定も必要である。現在の要件は公式 setup を確認する。
 
-## 移行対象の見つけ方（Finding Existing Code）
+<a id="移行対象の見つけ方finding-existing-code"></a>
+
+## 移行対象の見つけ方
 
 Manifest:
 
@@ -118,7 +134,7 @@ rg -n 'BottomNavigationView|NavHostFragment|navigation/|layout-land|layout-sw[0-
 
 検索結果は機械的に削除せず、次のように分類する。
 
-| 既存実装（Existing pattern） | 移行先（Migration target） | 優先度 | Notes |
+| 既存実装（Existing pattern） | 移行先（Migration target） | 優先度 | 補足 |
 | --- | --- | --- | --- |
 | fixed orientation で portrait UI を保護 | current app window に追従する Compose layout | Must | Android 16 / target 36 / large screen では制約に依存できない |
 | bottom navigation を常時表示 | `NavigationSuiteScaffold` | Recommended | compact は bar、広い window は rail |
@@ -129,7 +145,9 @@ rg -n 'BottomNavigationView|NavHostFragment|navigation/|layout-land|layout-sw[0-
 | fixed aspect ratio container に UI 全体を押し込む | resizable container + content-level Fit / Crop | Must | 操作 UI まで crop しない |
 | application-level temporary opt-out | Activity-level opt-out、最終的には削除 | Conditional | scope と期限を小さくする |
 
-## 移行マップ（Migration Map）
+<a id="移行マップmigration-map"></a>
+
+## 移行マップ
 
 | Before | After | 目的 |
 | --- | --- | --- |
@@ -141,7 +159,9 @@ rg -n 'BottomNavigationView|NavHostFragment|navigation/|layout-land|layout-sw[0-
 | `remember` に transient state を保存 | `rememberSaveable` / `SavedStateHandle` に最小キーを保存 | rotation / resize / recreation 後に復元する |
 | opt-out で従来表示を固定 | adaptive layout 完了後に property を削除 | API 37 target に備える |
 
-## 例 1: Top-level navigation を adaptive にする
+<a id="例-1-top-level-navigation-を-adaptive-にする"></a>
+
+## 例1：最上位の画面遷移を画面サイズに適応させる
 
 目的:
 - phone portrait で使っていた bottom navigation を、広い app window では navigation rail へ切り替える。
@@ -213,7 +233,9 @@ fun AdaptiveAppShell(
 - detail を phone で全画面表示するため navigation area を隠している場合、list-detail の複数 pane 表示時は navigation area を再表示する。
 - IME / system bar inset は別途 edge-to-edge 方針と合わせて確認する。
 
-## 例 2: Navigation 3 SceneStrategy で list-detail にする
+<a id="例-2-navigation-3-scenestrategy-で-list-detail-にする"></a>
+
+## 例2：Navigation 3のSceneStrategyで一覧・詳細を表示する
 
 目的:
 - compact window では list または detail を1 paneで表示し、広い window では list と detail を並べる。
@@ -310,7 +332,9 @@ fun AdaptiveItems() {
 - `ListDetailPaneScaffold` / `NavigableListDetailPaneScaffold` へ独自 navigation state を重ねず、この例では `ListDetailSceneStrategy` を使う。
 - `currentWindowAdaptiveInfoV2()` などの API 名と opt-in 要否は採用 version の API reference で確認する。
 
-## 例 3: 繰り返し項目を現在の window 幅へ追従させる
+<a id="例-3-繰り返し項目を現在の-window-幅へ追従させる"></a>
+
+## 例3：繰り返し項目を現在のウィンドウ幅へ追従させる
 
 目的:
 - portrait phone 用の1列 list を、利用可能な幅に応じて複数列へする。
@@ -381,7 +405,9 @@ fun AdaptiveItemGrid(
 - `280.dp` は例であり、対象 card の content と touch target を測って決める。
 - item 数が少ない固定 layout へ experimental `Grid` を採用する場合は、Compose 1.11 experimental API の採用判断を別途行う。
 
-## 例 4: Media の aspect ratio と操作 UI を分離する
+<a id="例-4-media-の-aspect-ratio-と操作-ui-を分離する"></a>
+
+## 例4：メディアのアスペクト比と操作UIを分離する
 
 目的:
 - app window 全体を固定 aspect ratio にせず、media content だけに Fit / Crop policy を適用する。
@@ -464,7 +490,9 @@ fun AdaptiveMediaScreen(
 - camera preview の実装では、利用している `PreviewView` / Compose camera component の scale type へ同じ Fit / Crop policy を対応付ける。
 - media content の比率を守ることと Activity の aspect ratio を制限することは別である。
 
-## 例 5: Rotation / resize / recreation で状態を復元する
+<a id="例-5-rotation--resize--recreation-で状態を復元する"></a>
+
+## 例5：回転・サイズ変更・再生成で状態を復元する
 
 目的:
 - fixed orientation が無視されて Activity recreation が増えても、選択項目、入力値、scroll positionを失わない。
@@ -549,7 +577,9 @@ fun ItemEditor(
 - `rememberSaveable(selectedId)` は selected item が変わると draft を初期化する例である。編集中 draft を item ごとに保持すべき場合は保存 key と永続化方針を設計する。
 - state restoration と ongoing operation の再実行は別問題である。upload / purchase / remote command を recreation ごとに再送しない。
 
-## 例 6: Form factor 別の screenshot test を追加する
+<a id="例-6-form-factor-別の-screenshot-test-を追加する"></a>
+
+## 例6：端末形態別のスクリーンショットテストを追加する
 
 目的:
 - phone、foldable、tablet、desktop の preview を同じ UI 仕様で比較し、stretched layout、off-screen component、固定幅、状態別 regression を検出する。
@@ -621,11 +651,13 @@ app/src/screenshotTest/kotlin/com/example/items/ItemsScreenshotTest.kt
 - Compose Preview Screenshot Testing は experimental である。採用 version の setup と制約を確認する。
 - 今回は実アプリ project がないため、reference image の生成・更新・検証は未実施である。
 
-## テスト観点（Verification）
+<a id="テスト観点verification"></a>
+
+## 検証観点
 
 ### Behavior Change と実装差分の最小マトリクス
 
-| Case | OS | targetSdkVersion | Compat change | Opt-out | Implementation | Expected | Observed |
+| ケース | OS | targetSdkVersion | Compat change | Opt-out | Implementation | 期待結果 | 観測結果 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | A | Android 16 | 35 | default | なし | 移行前 | 本 Behavior Change は既定適用されない。従来制約側の baseline を記録 | 未実施 |
 | B | Android 16 | 35 | enable | なし | 移行前 | target 更新前に制約無視時の UI regression を再現 | 未実施 |
@@ -639,16 +671,70 @@ app/src/screenshotTest/kotlin/com/example/items/ItemsScreenshotTest.kt
 - `UNIVERSAL_RESIZABLE_BY_DEFAULT` の adb 操作は [Manifest / API 挙動ガイド](../case-guides/adaptive-layouts-manifest-api-behavior-guide.md#compat-change-による比較) を参照する。
 - 各 Case で端末、OS build、display `smallestScreenWidthDp`、app window bounds、orientation、windowing mode、targetSdkVersion、compat state、opt-out scope を記録する。
 
-### UI / lifecycle matrix
+<a id="ui--lifecycle-matrix"></a>
 
-| 観点 | Phone / compact | Tablet full-screen | Tablet split screen | Desktop / freeform | Observed |
-| --- | --- | --- | --- | --- | --- |
-| Navigation | bar | rail | bounds に応じ bar / rail | rail | 未実施 |
-| List-detail | 1 pane | list + detail | bounds に応じ1 / 複数 pane | list + detail | 未実施 |
-| Grid | 最小列数 | adaptive columns | resize に追従 | resize に追従 | 未実施 |
-| Media | Fit / Crop policy | controls を別領域に保持 | controls が off-screen にならない | arbitrary aspect ratio | 未実施 |
-| State | rotation 後に復元 | rotation 後に復元 | divider / resize 後に復元 | repeated resize 後に復元 | 未実施 |
-| Input | touch / IME | touch / hardware keyboard | touch / IME | mouse / keyboard / focus | 未実施 |
+### UI・ライフサイクルの比較
+
+
+#### Navigation
+
+- 観点: Navigation
+- Phone / compact: bar
+- Tablet full-screen: rail
+- Tablet split screen: bounds に応じ bar / rail
+- Desktop / freeform: rail
+- 観測結果: 未実施
+
+
+#### List-detail
+
+- 観点: List-detail
+- Phone / compact: 1 pane
+- Tablet full-screen: list + detail
+- Tablet split screen: bounds に応じ1 / 複数 pane
+- Desktop / freeform: list + detail
+- 観測結果: 未実施
+
+
+#### Grid
+
+- 観点: Grid
+- Phone / compact: 最小列数
+- Tablet full-screen: adaptive columns
+- Tablet split screen: resize に追従
+- Desktop / freeform: resize に追従
+- 観測結果: 未実施
+
+
+#### Media
+
+- 観点: Media
+- Phone / compact: Fit / Crop policy
+- Tablet full-screen: controls を別領域に保持
+- Tablet split screen: controls が off-screen にならない
+- Desktop / freeform: arbitrary aspect ratio
+- 観測結果: 未実施
+
+
+#### State
+
+- 観点: State
+- Phone / compact: rotation 後に復元
+- Tablet full-screen: rotation 後に復元
+- Tablet split screen: divider / resize 後に復元
+- Desktop / freeform: repeated resize 後に復元
+- 観測結果: 未実施
+
+
+#### Input
+
+- 観点: Input
+- Phone / compact: touch / IME
+- Tablet full-screen: touch / hardware keyboard
+- Tablet split screen: touch / IME
+- Desktop / freeform: mouse / keyboard / focus
+- 観測結果: 未実施
+
 
 ### 実行 command の候補
 
@@ -673,9 +759,11 @@ reference image の更新 task は visual diff を確認した後だけ実行し
 
 最終優先度、severity、release readiness、customer communication priority は repository owner が判断する。
 
-## References
+<a id="references"></a>
 
-Entry point:
+## 参照資料
+
+調査の起点:
 - https://developer.android.com/about/versions/16/behavior-changes-16#adaptive-layouts
 
 Official implementation guidance:

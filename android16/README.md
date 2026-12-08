@@ -63,7 +63,9 @@ android16/AGENTS.md
 | --- | --- |
 | [Wireless camera companion](app-reports/wireless-camera-companion/investigation-report.md) | カメラ連携アプリ向けに、Bluetooth、local network、CDM、Intent security、native / ART、大画面 UI などを横断評価 |
 
-## Versioning
+<a id="versioning"></a>
+
+## バージョン管理
 
 Android 17 調査ではこのディレクトリを上書きしない。
 
@@ -72,3 +74,8 @@ Android 17 調査ではこのディレクトリを上書きしない。
 ```text
 ../docs/VERSIONING.md
 ```
+
+## 調査資料の読み方
+
+結論・対応候補・対象条件・信頼度と未確認を先に確認する。詳細な根拠と検証条件は主レポート、
+最初の判断材料は要約から読む。[共通書式](../docs/workflow/REPORT_FORMAT.md)に従い、書式更新と技術的な再検証は区別する。

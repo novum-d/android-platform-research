@@ -29,8 +29,10 @@ summary、Human Decisionが揃うまでは、顧客向け確定結論に使用�
 5. customer reportとone-page summaryを作成する。
 6. 該当分冊へAndroid 16→17比較を追加する。
 
-## Observed / Human Decision
+<a id="observed--human-decision"></a>
 
-- Observed: 未実施
-- Confidence: 未評価
-- Human Decision: 未決定
+## 観測結果と所有者の判断
+
+- 観測結果: 未実施
+- 信頼度: 未評価
+- 所有者の判断: 未決定

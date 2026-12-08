@@ -1,4 +1,6 @@
-# Knowledge Graph
+<a id="knowledge-graph"></a>
+
+# 調査テーマの関連図
 
 このファイルは、調査テーマ間の関連性や周辺概念をたどれるように整理するための簡易ナレッジグラフです。
 
@@ -13,7 +15,9 @@ Related:
 - JobInfo
 - JobParameters
 
-### Companion Device
+<a id="companion-device"></a>
+
+### コンパニオンデバイス
 
 Related:
 - BLE
@@ -21,7 +25,9 @@ Related:
 - CompanionDeviceManager
 - CompanionDeviceService
 
-### Broadcast
+<a id="broadcast"></a>
+
+### ブロードキャスト
 
 Related:
 - BroadcastReceiver

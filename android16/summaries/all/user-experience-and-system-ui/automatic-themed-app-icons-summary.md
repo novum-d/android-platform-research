@@ -1,10 +1,14 @@
-# Automatic themed app icons summary
+<a id="automatic-themed-app-icons-summary"></a>
 
-## One page summary
+<a id="テーマに合わせたアプリアイコンの自動生成-summary"></a>
+
+# テーマに合わせたアプリアイコンの自動生成 - 1ページ要約
+
+## 結論
 
 Android 16 QPR2 以降では、themed icons が有効な launcher / system UI 上で、アプリが自前の themed app icon、つまり adaptive icon の `monochrome` layer を提供していない場合でも、Android が app icon に自動で theme を適用する可能性がある。これは targetSdkVersion 36 化そのものの影響ではなく、Android 16 QPR2 以降の OS / launcher 表示挙動である。
 
-Primary classification: `OS_UPDATE_ALL_APPS`
+主分類: `OS_UPDATE_ALL_APPS`
 
 追加条件:
 
@@ -14,63 +18,35 @@ Primary classification: `OS_UPDATE_ALL_APPS`
 - アプリが monochrome adaptive icon layer を提供していない。
 - targetSdkVersion 35 / 36 で挙動差は確認できない。
 
-## Facts
+- 主分類: `OS_UPDATE_ALL_APPS`
+- 信頼度: Medium
 
-- 公式ドキュメントは Android 16 QPR2 から automatic themed app icons が始まると説明している。
-- `AdaptiveIconDrawable` は `<monochrome>` layer と `getMonochrome()` を public API として持つ。
-- Launcher3 / iconloaderlib には、monochrome layer がある場合はそれを使い、ない場合は `force_monochrome_app_icons` と theme controller 条件で generated monochrome bitmap を使う経路がある。
-- Launcher3 tests は mono generation disabled では unsupported、enabled では supported になることを検証している。
-- compat framework Change ID / targetSdkVersion gate は確認できなかった。
+## 必要な対応
 
-## Observations
+- monochromeレイヤーの有無を確認し、テーマアイコンを有効にしたAndroid 16 QPR2以降のランチャーで表示を確認する。
 
-- Android 13 以降の baseline は「monochrome layer を提供したアプリが themed icons に対応できる」モデル。
-- Android 16 QPR2 の差分は「提供していないアプリにも launcher が自動生成 themed icon を適用し得る」点。
-- Pixel Launcher / OEM launcher の最終表示は実装依存なので、AOSP evidence だけで全端末の見た目は断定しない。
+個別の対応候補は[主レポート](../../../behavior-changes/all/user-experience-and-system-ui/automatic-themed-app-icons.md#対応と検証)を参照する。
 
-## Hypotheses
+## 対象条件
 
-- QPR2 製品 build では、themed icons が有効な launcher が `force_monochrome_app_icons` 相当を有効にし、monochrome layer のない icon も自動生成で themed 表示する。
-- legacy bitmap icon、roundIcon only、activity-alias icon は launcher の icon 解決・cache 実装によって見た目差が出る可能性がある。
+対象条件は冒頭の結論と[主レポートの適用条件](../../../behavior-changes/all/user-experience-and-system-ui/automatic-themed-app-icons.md#対象条件と影響)を参照する。
 
-## Conclusions
+## 検証と未確認
 
-- Android 16 base への OS アップデート、targetSdkVersion 36 化、Android 16 QPR2 へのアップデート、monochrome layer の有無を混ぜて説明しない。
-- ブランド制御が必要なアプリは、automatic generation に任せず adaptive icon に明示的な `<monochrome>` layer を追加するべき。
-- Android Studio preview は有用だが、最終確認は Android 16 QPR2 以降の実機 launcher screenshot で行う。
+- 比較先のAndroid 16 r4タグと公式説明の開始点であるQPR2は同一ではない。原調査ではQPR2製品版・Pixel Launcher・OEMランチャーの有効化状態と最終表示の追加確認が必要としている。
 
-## Expected behavior matrix
+詳細な条件別の期待挙動、検証項目、根拠、調査履歴は[主レポートの補足記録](../../../behavior-changes/all/user-experience-and-system-ui/automatic-themed-app-icons.md#要約の補足記録)を参照する。
 
-| 条件 | 期待挙動 |
-|---|---|
-| Android 16 base / targetSdkVersion 35 / no monochrome layer | 公式 QPR2 feature としては対象外。 |
-| Android 16 QPR2 / targetSdkVersion 35 / no monochrome layer | themed icons 有効なら自動 themed 表示され得る。 |
-| Android 16 QPR2 / targetSdkVersion 36 / no monochrome layer | targetSdk 35 と同じ。 |
-| Android 16 QPR2 / monochrome layer provided | app-provided icon が優先され、見た目を制御可能。 |
-| themed icons setting disabled | 影響なし。 |
-| Android 15 / targetSdkVersion 36 | QPR2 automatic feature は対象外。 |
+## 根拠と判断状態
 
-## Test focus
+[主レポート](../../../behavior-changes/all/user-experience-and-system-ui/automatic-themed-app-icons.md)の公式記述・AOSP根拠・適用条件と、[補足記録](../../../behavior-changes/all/user-experience-and-system-ui/automatic-themed-app-icons.md#要約の補足記録)を参照する。
 
-- Android 16 QPR2 / targetSdkVersion 35 と 36 の比較。
-- themed icons setting enabled / disabled。
-- adaptive icon with / without monochrome layer。
-- legacy icon、roundIcon、activity-alias、dynamic icon。
-- Pixel Launcher / AOSP Launcher3 / OEM launcher screenshot。
-- wallpaper palette / light-dark variation。
-- app update 後の launcher icon cache invalidation。
+<a id="human-decision-placeholder"></a>
 
-## Human decision placeholder
+### 所有者の判断
 
-- Human decision: 未判断
-- Priority: 未判断
-- Severity: 未判断
+- 所有者の判断: 未判断
+- 優先度: 未判断
+- 深刻度: 未判断
 - Release readiness impact: 未判断
-- Customer communication priority: 未判断
-
-## 再検証記録（2026-08-22）
-
-- Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
-- 対応する[主レポート](../../../behavior-changes/all/user-experience-and-system-ui/automatic-themed-app-icons.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
-- 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
-- 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
+- 顧客説明の優先度: 未判断

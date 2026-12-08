@@ -1,44 +1,39 @@
-# Touchpads deliver relative events by default during pointer capture
+<a id="touchpads-deliver-relative-events-by-default-during-pointer-capture"></a>
 
-## 基本情報（Metadata）
+# ポインタキャプチャ中のタッチパッド相対イベントの既定化
 
-### 調査対象 Android バージョン（Android Versions）
+## 結論と対応
 
-比較元:
-- android-16.0.0_r4
+Android 17 では、touchpad input が pointer capture 中に default で relative motion event として app に届く、と公式文書は説明している。これまで pointer capture 中の touchpad event を absolute coordinate として扱っていた app は、Android 17 で pointer movement の解釈が変わる可能性がある。
 
-比較先:
-- android-17.0.0_r1
+影響を受けるのは、pointer capture を使う game、remote desktop、streaming、emulator、virtualization、drawing、CAD、editor などである。これらの app が touchpad の captured event を画面上の absolute position として扱っている場合、cursor movement、camera control、remote pointer mapping、drag 操作などにずれが出る可能性がある。
 
-以前の targetSdkVersion:
-- 36
+公式文書は、従来の absolute coordinate behavior が必要な場合は Android 17 で追加された `requestPointerCapture(int)` に `View.POINTER_CAPTURE_MODE_ABSOLUTE` を指定するよう説明している。AOSP でも `View.requestPointerCapture()` の default が、flag 条件を満たす場合に `POINTER_CAPTURE_MODE_RELATIVE` へ変わることを確認した。実際の touchpad conversion は native input stack 側も関係するため、信頼度は Medium とする。
 
-対象 targetSdkVersion:
-- 37
+- 主分類: OS_UPDATE_ALL_APPS
+- 信頼度: Medium
 
-### Behavior Change 文書（Behavior Change Source）
+### 最初に確認する対応候補
 
-文書:
-- https://developer.android.com/about/versions/17/behavior-changes-all
+- pointer capture を使う箇所を棚卸しし、touchpad event を absolute coordinate と relative delta のどちらとして扱っているか確認する。
 
-関連文書:
-- https://developer.android.com/reference/android/view/View#requestPointerCapture()
-- https://developer.android.com/reference/android/view/View#requestPointerCapture(int)
-- https://developer.android.com/reference/android/view/View#onCapturedPointerEvent(android.view.MotionEvent)
-- https://developer.android.com/reference/android/view/View#POINTER_CAPTURE_MODE_RELATIVE
-- https://developer.android.com/reference/android/view/View#POINTER_CAPTURE_MODE_ABSOLUTE
-- https://developer.android.com/reference/android/view/MotionEvent
-- https://developer.android.com/reference/android/view/InputDevice
+- relative motion event を前提にできる機能では、Android 17 の default behavior に合わせて delta-based processing に整理する。
 
-セクション:
-- Touchpads deliver relative events by default during pointer capture
+- absolute coordinate behavior が必要な場合は、Android 17 以上で `requestPointerCapture(int)` に `View.POINTER_CAPTURE_MODE_ABSOLUTE` を指定する。
 
-ページ種別:
-- Behavior changes: all apps
+適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
+### 主な未確認・制約
 
-### 分類スナップショット（Classification Snapshot）
+- `relative_capture_mode_by_default`の製品版の既定状態と、native inputflinger側のタッチパッドイベント変換は完全には確認できていない。
+- 2026-08-22の再検証では、実機観測を新規実施していない。
 
-主分類（Primary classification）:
+## 対象条件と影響
+
+<a id="分類スナップショットclassification-snapshot"></a>
+
+### 分類スナップショット
+
+主分類:
 - OS_UPDATE_ALL_APPS
 
 公式文書からの初期適用条件判断:
@@ -49,7 +44,7 @@
 - AOSP では `View.requestPointerCapture()` が `pointerCaptureModes()` と `relativeCaptureModeByDefault()` を確認し、条件を満たす場合に `POINTER_CAPTURE_MODE_RELATIVE` を default として `ViewRootImpl.requestPointerCapture()` へ渡す。`requestPointerCapture(int)` と `POINTER_CAPTURE_MODE_ABSOLUTE` / `RELATIVE` も API surface に追加されている。
 - ただし、`relative_capture_mode_by_default` の製品 default state と native inputflinger 側の touchpad event conversion は `frameworks-base` だけでは完全に確認できていないため、信頼度は Medium とする。
 
-早見表（At-a-glance impact）:
+早見表:
 
 | 確認項目 | 回答 | 根拠 |
 | --- | --- | --- |
@@ -58,17 +53,11 @@
 | 追加の実行時条件があるか | ある | app が pointer capture を使い、input device が touchpad で、captured event の座標解釈に依存している場合。 |
 | Compat Change ID が関係するか | 根拠なし in frameworks-base | `CompatChanges.isChangeEnabled` / `@ChangeId` は確認されず、aconfig flag による制御が確認された。 |
 
-### 調査日（Investigation Date）
+<a id="適用条件分類applicability-classification"></a>
 
-2026-06-15
+### 適用条件分類
 
-### 信頼度（Confidence）
-
-- Medium
-
-### 適用条件分類（Applicability Classification）
-
-適用される条件（Applies when）:
+適用される条件:
 - [x] targetSdkVersion に関係なく Android 17 の全アプリへ適用
 - [ ] Android 17 以上かつ targetSdkVersion 37 以上で適用
 - [ ] targetSdkVersion 37 以上かつ追加の実行時条件を満たす場合に適用
@@ -76,12 +65,12 @@
 - [ ] API 追加のみであり、挙動変更ではない
 - [ ] 未確認 / 追加 evidence が必要
 
-必要な実行時条件（Required runtime conditions）:
-- Android version: Android 17 以上。
+必要な実行時条件:
+- Androidバージョン: Android 17 以上。
 - targetSdkVersion: 条件なし。`View.requestPointerCapture()` の default mode 分岐に targetSdkVersion ゲートは確認されていない。
-- Device/form factor: touchpad を持つ device、または touchpad input device が接続された device。
-- Permission/API/component condition: `View.requestPointerCapture()`、`View.requestPointerCapture(int)`、`View.onCapturedPointerEvent(MotionEvent)`、`MotionEvent`、`InputDevice`、pointer capture、relative pointer events。
-- App state/process condition: app が pointer capture 中の touchpad event を処理し、absolute coordinate を前提にしている場合。
+- 端末・形態: touchpad を持つ device、または touchpad input device が接続された device。
+- 権限・API・コンポーネント条件: `View.requestPointerCapture()`、`View.requestPointerCapture(int)`、`View.onCapturedPointerEvent(MotionEvent)`、`MotionEvent`、`InputDevice`、pointer capture、relative pointer events。
+- アプリ・プロセス状態の条件: app が pointer capture 中の touchpad event を処理し、absolute coordinate を前提にしている場合。
 
 Compat framework:
 - Change ID: 確認されず
@@ -89,30 +78,196 @@ Compat framework:
 - 既定状態: compat framework ではなく aconfig flags `pointer_capture_modes` / `relative_capture_mode_by_default` に依存
 - テスト時に切り替え可能か: aconfig flag のため build / device configuration 依存
 
-分類信頼度（Classification confidence）:
+分類信頼度:
 - Medium
 
-分類根拠（Classification evidence）:
+分類根拠:
 - 公式ドキュメントページ: `behavior-changes-all`
 - 検証対象の適用条件文: Android 17 から touchpad は pointer capture 中に default で relative motion event を deliver する。
-- AOSP targetSdk gate: なし。確認した `View.requestPointerCapture()` path に `targetSdkVersion` / compat gate は見つからない。
-- Compat framework entry: なし。`CompatChanges.isChangeEnabled` / `@ChangeId` ではなく aconfig flag による制御。
+- AOSPのtargetSdkVersion条件: なし。確認した `View.requestPointerCapture()` path に `targetSdkVersion` / compat gate は見つからない。
+- Compat frameworkの項目: なし。`CompatChanges.isChangeEnabled` / `@ChangeId` ではなく aconfig flag による制御。
 
----
+<a id="変更内容what-changed"></a>
 
-# エグゼクティブサマリー
+### 変更内容
 
-Android 17 では、touchpad input が pointer capture 中に default で relative motion event として app に届く、と公式文書は説明している。これまで pointer capture 中の touchpad event を absolute coordinate として扱っていた app は、Android 17 で pointer movement の解釈が変わる可能性がある。
+公式文書上の変更点:
+- Android 17 から touchpad は pointer capture 中に default で relative motion event を deliver する。
+- 以前と同じ absolute coordinate behavior が必要な app は、`requestPointerCapture(int)` と `View.POINTER_CAPTURE_MODE_ABSOLUTE` を使う。
+- `View.POINTER_CAPTURE_MODE_ABSOLUTE` は Android 17 で導入された API と説明されている。
 
-影響を受けるのは、pointer capture を使う game、remote desktop、streaming、emulator、virtualization、drawing、CAD、editor などである。これらの app が touchpad の captured event を画面上の absolute position として扱っている場合、cursor movement、camera control、remote pointer mapping、drag 操作などにずれが出る可能性がある。
+AOSP で確認した点 / 未確認の点:
+- `View.requestPointerCapture()` は `pointerCaptureModes() && relativeCaptureModeByDefault()` が true の場合に `POINTER_CAPTURE_MODE_RELATIVE`、それ以外では `POINTER_CAPTURE_MODE_ABSOLUTE` を `ViewRootImpl.requestPointerCapture()` へ渡す。
+- `requestPointerCapture(int)`、`POINTER_CAPTURE_MODE_UNCAPTURED`、`POINTER_CAPTURE_MODE_ABSOLUTE`、`POINTER_CAPTURE_MODE_RELATIVE` が API surface に追加されている。
+- `InputManagerService.requestPointerCapture()` は mode を validate し、native input manager へ渡す。
+- `input_framework.aconfig` に `pointer_capture_modes` と `relative_capture_mode_by_default` が追加され、説明文は touchpad gesture を mouse-like event に変換する relative mode default を示す。
+- 未確認: `relative_capture_mode_by_default` の製品 default state、native inputflinger 側の exact conversion、touchpad 以外への影響有無。
 
-公式文書は、従来の absolute coordinate behavior が必要な場合は Android 17 で追加された `requestPointerCapture(int)` に `View.POINTER_CAPTURE_MODE_ABSOLUTE` を指定するよう説明している。AOSP でも `View.requestPointerCapture()` の default が、flag 条件を満たす場合に `POINTER_CAPTURE_MODE_RELATIVE` へ変わることを確認した。実際の touchpad conversion は native input stack 側も関係するため、信頼度は Medium とする。
+#### 適用条件
 
----
+この変更がいつ適用されるかを OS 条件と targetSdkVersion 条件に分けて説明する。
 
-# 公式ドキュメント確認
+<a id="os-アップデート時の挙動os-update-behavior"></a>
 
-## 原文（Statement）
+##### OS アップデート時の挙動
+
+- Android 17 に OS アップデートしただけで適用されるか: Yes / Conditional。all apps ページに掲載され、`View.requestPointerCapture()` の default mode 分岐に targetSdkVersion ゲートはない。
+- targetSdkVersion に依存しない根拠: 原文に targetSdkVersion 条件がなく、AOSP の `View.requestPointerCapture()` は feature flag のみで relative / absolute を分岐する。
+- Android 16 以前での挙動: Android 16 の `requestPointerCapture()` は absolute mode 相当の従来挙動。Android 17 では flag 条件により relative mode を default にできる。
+
+<a id="targetsdkversion-37-以上での挙動targetsdkversion-37-behavior"></a>
+
+##### targetSdkVersion 37 以上での挙動
+
+- targetSdkVersion 37 以上で適用されるか: 公式文書上、targetSdkVersion 37 は必要条件ではない。
+- Android 17 以外で targetSdkVersion 37 にした場合の挙動: Unknown。公式文書は Android 17 platform behavior として説明している。
+- opt-out / temporary override の有無: absolute coordinate behavior が必要な場合は `View.requestPointerCapture(View.POINTER_CAPTURE_MODE_ABSOLUTE)` を明示的に呼び出す。
+
+<a id="その他の条件other-conditions"></a>
+
+##### その他の条件
+
+- 端末・形態: touchpad input device が存在する device。laptop、tablet + keyboard / trackpad、desktop mode、external touchpad などが候補。
+- API usage: app が pointer capture を request し、`onCapturedPointerEvent(MotionEvent)` などで captured event を処理する。
+- input device condition: 公式文書の対象は touchpad。mouse / stylus / touchscreen などの扱いは未確認。
+- app behavior condition: captured event の `MotionEvent` を absolute coordinate として扱う場合に影響が大きい。
+- not affected / lower risk: pointer capture を使わない app、touchpad event を処理しない app、relative delta を前提にした pointer capture 実装。
+
+### 影響分析
+
+<a id="影響を受ける可能性があるアプリpotentially-affected-apps"></a>
+
+#### 影響を受ける可能性があるアプリ
+
+- pointer capture を使う game。
+- remote desktop、VNC、cloud gaming、game streaming、PC streaming app。
+- emulator、virtualization、container、remote control app。
+- drawing、CAD、editor、3D viewport など pointer movement を細かく扱う productivity app。
+- laptop / tablet + touchpad / desktop mode を重視する app。
+
+<a id="影響を受けにくいアプリless-likely-affected"></a>
+
+#### 影響を受けにくいアプリ
+
+- pointer capture を使わない app。
+- touchpad input を想定していない app。
+- captured pointer event を relative delta として扱っている app。
+- touchscreen の通常 touch event のみを扱う app。
+- mouse / stylus など touchpad 以外の input device のみを対象にしている app。ただし AOSP tag で device source の扱い確認が必要。
+
+<a id="顧客向けリスクcustomer-facing-risk"></a>
+
+#### 顧客向けリスク
+
+- cursor movement や camera rotation が想定より速い、遅い、または位置ずれする。
+- remote desktop / streaming で touchpad 操作が remote cursor の absolute position と合わない。
+- drawing / CAD / editor で drag、pan、selection、viewport 操作が誤動作する。
+- automated input tests が captured touchpad event の座標前提で失敗する。
+
+### サービス影響例
+
+このセクションは、公式文書と AOSP 根拠から導いた「起こりうる影響例」を記録する。特定サービスで実際に発生確認した事実ではない。
+
+<a id="例1example-1-chrome-remote-desktop--microsoft-remote-desktop-のような-remote-desktop"></a>
+
+#### 例1: Chrome Remote Desktop / Microsoft Remote Desktop のようなリモートデスクトップ
+
+- 具体サービス例: Chrome Remote Desktop、Microsoft Remote Desktop、Splashtop、Parsec。
+- 影響を受ける実装パターン: pointer capture 中の touchpad event を absolute coordinate として remote cursor へ送る実装。
+- 発生条件: Android 17 で touchpad pointer capture が relative event を返し、アプリが absolute coordinate 前提のまま処理する場合。
+- ユーザーに見える症状: remote cursor が飛ぶ、移動量が過大 / 過小になる、drag selection がずれる可能性。
+- 技術的に起きていること: captured touchpad event の default が relative delta になり、従来の座標変換処理と合わなくなる。
+- 推奨対応シーン: remote desktop / game streaming / VNC 系の pointer capture path を Android 17 touchpad で検証する。
+- 検証観点: touchpad、mouse、touchscreen を分け、absolute mode が必要な画面では `requestPointerCapture(int)` の利用可否を確認する。
+- 根拠: 公式文書の touchpad pointer capture default 変更、`View.requestPointerCapture(int)` / `InputManagerService.requestPointerCapture()` の AOSP source context。
+- Confidence（信頼度）: Low。列挙した個別サービスの実装と発生有無は未確認のため。
+- 注意: 上記サービスで発生確認した事実ではない。実際の影響は pointer capture の利用有無と入力変換実装に依存する。
+
+<a id="例2example-2-minecraft--roblox--geforce-now-のような-camera--viewport-操作"></a>
+
+#### 例2: Minecraft / Roblox / GeForce NOW のような カメラ / ビューポート操作
+
+- 具体サービス例: Minecraft、Roblox、GeForce NOW、Unity / Unreal Engine 製の 3D editor や game。
+- 影響を受ける実装パターン: captured pointer movement を camera rotation、viewport pan、aiming に使う実装。
+- 発生条件: touchpad event を relative delta として扱うべき場面で absolute coordinate 前提の補正を残している場合。
+- ユーザーに見える症状: camera rotation が急に速くなる / 遅くなる、視点移動が不安定になる、精密操作が難しくなる可能性。
+- 技術的に起きていること: input source / tool type ごとの movement model が変わり、mouse と touchpad を同一処理している箇所の前提が崩れる。
+- 推奨対応シーン: laptop / tablet + touchpad、desktop mode、external display での pointer capture QA。
+- 検証観点: タッチパッドから取得したイベントの座標系、移動量のスケーリング、Android 17 未満との互換性を保つ wrapper。
+- 根拠: 公式文書の relative event default と absolute mode 明示 request の説明。
+- Confidence（信頼度）: Low。
+- 注意: 上記サービスで発生確認した事実ではない。game engine / input library ごとの検証が必要。
+
+## 対応と検証
+
+<a id="対応候補recommended-action-candidates"></a>
+
+### 対応候補
+
+<a id="実装対応implementation"></a>
+
+#### 実装対応
+
+- pointer capture を使う箇所を棚卸しし、touchpad event を absolute coordinate と relative delta のどちらとして扱っているか確認する。
+- relative motion event を前提にできる機能では、Android 17 の default behavior に合わせて delta-based processing に整理する。
+- absolute coordinate behavior が必要な場合は、Android 17 以上で `requestPointerCapture(int)` に `View.POINTER_CAPTURE_MODE_ABSOLUTE` を指定する。
+- source / tool type / input device を確認し、touchpad、mouse、stylus、touchscreen の処理を同一視しない。
+- Android 17 未満との互換性を保つため、新 API 呼び出しは API level guard または reflection / compatibility wrapper で分岐する。
+
+<a id="検証対応testing"></a>
+
+#### 検証対応
+
+- Android 16 / targetSdkVersion 36 で pointer capture 中の touchpad event baseline を確認する。
+- Android 17 / targetSdkVersion 36 と Android 17 / targetSdkVersion 37 の両方で、touchpad pointer capture の event coordinates / axes / deltas を確認する。
+- `requestPointerCapture()` と `requestPointerCapture(View.POINTER_CAPTURE_MODE_ABSOLUTE)` の挙動を分けて確認する。
+- touchpad、mouse、touchscreen、stylus を別々に確認する。
+- remote pointer mapping、camera control、drag、pan、selection、viewport navigation など、座標解釈に依存する user flow を確認する。
+- `onCapturedPointerEvent()` で `action`、`source`、`deviceId`、`getX()`、`getY()`、`AXIS_HSCROLL`、`AXIS_VSCROLL` を記録する。
+- 1 本指での移動が `ACTION_MOVE` と X / Y 方向の相対移動量、2 本指でのスクロールが `ACTION_SCROLL` と scroll axis、イベントソースが `SOURCE_MOUSE_RELATIVE` になることを確認する。
+- タッチパッドの端まで指を移動し、指を持ち上げて中央へ置き直した後、同じ方向へ操作を続ける。置き直した瞬間にカーソル、カメラ、viewport が飛ばないことを確認する。
+
+イベントログとユーザー操作は分けて判定する。相対移動量が正しく届いていても、アプリが `getX()` / `getY()` を絶対座標として扱うと、カーソルがほとんど動かない、カメラの回転量が過大になる、ドラッグや選択位置が飛ぶ、といった不具合が起こりうる。イベント単位のテストではシステムからの通知内容を確認し、ユーザー操作単位のテストではアプリによる座標の解釈まで確認する。
+
+<a id="顧客説明候補customer-explanation"></a>
+
+#### 顧客説明候補
+
+Android 17 では、touchpad を pointer capture 中に使った場合、default で relative motion event が app に届くようになります。pointer capture 中の touchpad event を absolute coordinate として扱っている app では、cursor movement や remote pointer mapping が変わる可能性があります。従来の absolute coordinate behavior が必要な場合は、Android 17 の新 API `requestPointerCapture(int)` で `View.POINTER_CAPTURE_MODE_ABSOLUTE` を指定してください。
+
+<a id="検証マトリクスverification-matrix"></a>
+
+### 検証マトリクス
+
+| 端末 OS | targetSdkVersion | アプリ条件 | 期待挙動 |
+| --- | --- | --- | --- |
+| Android 16 | 36 | touchpad + pointer capture | baseline。captured event が absolute / relative のどちらとして届くか確認。 |
+| Android 17 | 36 | touchpad + pointer capture + default request | flag 条件を満たす場合、`requestPointerCapture()` は relative mode を default request する。 |
+| Android 17 | 37 | touchpad + pointer capture + default request | targetSdkVersion 36 と同様の可能性。公式文書に targetSdkVersion 条件なし。 |
+| Android 17 | 36 / 37 | touchpad + `POINTER_CAPTURE_MODE_ABSOLUTE` | absolute coordinate behavior を request できることを確認する。 |
+| Android 17 | 36 / 37 | mouse / stylus / touchscreen + pointer capture | touchpad 以外への影響範囲を確認する。 |
+
+追加の操作確認:
+- 1 本指での移動、2 本指でのスクロール、指の持ち上げ / 置き直しについて、イベントの順序を記録する。
+- リモートカーソル、カメラ回転、ドラッグ、パン、選択、viewport navigation の操作を期待どおり継続できることを確認する。
+
+<a id="未解決事項open-questions"></a>
+
+### 未解決事項
+
+- `relative_capture_mode_by_default` の製品 default state はどの build / release config で有効になるか。
+- native inputflinger 側で relative / absolute mode がどのように touchpad event conversion に反映されるか。
+- touchpad 判定は `InputDevice` source、device class、kernel event、InputReader classification のどれに基づくか。
+- API reference に記載された `getX()` / `getY()`、`AXIS_VSCROLL` / `AXIS_HSCROLL`、`SOURCE_MOUSE_RELATIVE` と、実機で観測するイベントが一致するか。
+- mouse、stylus、touchscreen、trackball、external pointing device への影響範囲。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+<a id="原文statement"></a>
+
+#### 原文
 
 ページタイトル:
 - Behavior changes: all apps
@@ -130,13 +285,17 @@ Android 17 では、touchpad input が pointer capture 中に default で relati
 - Android 17 から、touchpad は pointer capture 中に absolute coordinates ではなく relative motion events を default で deliver する。
 - 既存の absolute coordinate behavior が必要な app は、Android 17 で導入された `requestPointerCapture(int)` API を使い、`View.POINTER_CAPTURE_MODE_ABSOLUTE` を渡して request する。
 
-## 解釈（Interpretation）
+<a id="解釈interpretation"></a>
+
+#### 解釈
 
 この変更は、pointer capture 中に touchpad input が app へ渡される default mode を変える挙動変更である。touchpad の captured event を relative delta として処理する app には自然な挙動になる一方、absolute coordinate を前提にした app では入力解釈が変わる可能性がある。
 
 顧客向けには「pointer capture 全体が変わる」ではなく、「touchpad device の pointer capture default が relative event になる」と説明する必要がある。mouse、stylus、touchscreen など他 device source への影響範囲は AOSP tag で確認が必要である。
 
-### 利用イメージ（Interaction Model）
+<a id="利用イメージinteraction-model"></a>
+
+##### 利用イメージ
 
 absolute mode は、タッチパッド上の指の位置をそのまま伝える。例えば、`500 -> 600 -> 750` という座標列をカーソル移動に使うには、アプリ側で前回値との差分を計算する必要がある。指がタッチパッドの端に到達すると、それ以上同じ方向へ動かし続けられない。また、指を持ち上げて中央へ置き直したときに生じる `950 -> 400` のような座標変化を、実際の移動ではなく置き直しとして除外する処理も必要になる。
 
@@ -151,51 +310,11 @@ relative mode は、指の位置ではなく、前回からの移動量をマウ
 
 relative mode が常に適切とは限らない。タッチパッド上の正確な指の位置、生のタッチ情報、独自のジェスチャー認識を必要とする描画機能やカスタム入力では、`POINTER_CAPTURE_MODE_ABSOLUTE` を明示する必要がある。
 
----
+<a id="aosp-調査aosp-investigation"></a>
 
-# 変更内容（What Changed）
+### AOSP 調査
 
-公式文書上の変更点:
-- Android 17 から touchpad は pointer capture 中に default で relative motion event を deliver する。
-- 以前と同じ absolute coordinate behavior が必要な app は、`requestPointerCapture(int)` と `View.POINTER_CAPTURE_MODE_ABSOLUTE` を使う。
-- `View.POINTER_CAPTURE_MODE_ABSOLUTE` は Android 17 で導入された API と説明されている。
-
-AOSP で確認した点 / 未確認の点:
-- `View.requestPointerCapture()` は `pointerCaptureModes() && relativeCaptureModeByDefault()` が true の場合に `POINTER_CAPTURE_MODE_RELATIVE`、それ以外では `POINTER_CAPTURE_MODE_ABSOLUTE` を `ViewRootImpl.requestPointerCapture()` へ渡す。
-- `requestPointerCapture(int)`、`POINTER_CAPTURE_MODE_UNCAPTURED`、`POINTER_CAPTURE_MODE_ABSOLUTE`、`POINTER_CAPTURE_MODE_RELATIVE` が API surface に追加されている。
-- `InputManagerService.requestPointerCapture()` は mode を validate し、native input manager へ渡す。
-- `input_framework.aconfig` に `pointer_capture_modes` と `relative_capture_mode_by_default` が追加され、説明文は touchpad gesture を mouse-like event に変換する relative mode default を示す。
-- 未確認: `relative_capture_mode_by_default` の製品 default state、native inputflinger 側の exact conversion、touchpad 以外への影響有無。
-
-## 適用条件
-
-この変更がいつ適用されるかを OS 条件と targetSdkVersion 条件に分けて説明する。
-
-### OS アップデート時の挙動（OS Update Behavior）
-
-- Android 17 に OS アップデートしただけで適用されるか: Yes / Conditional。all apps ページに掲載され、`View.requestPointerCapture()` の default mode 分岐に targetSdkVersion ゲートはない。
-- targetSdkVersion に依存しない根拠: 原文に targetSdkVersion 条件がなく、AOSP の `View.requestPointerCapture()` は feature flag のみで relative / absolute を分岐する。
-- Android 16 以前での挙動: Android 16 の `requestPointerCapture()` は absolute mode 相当の従来挙動。Android 17 では flag 条件により relative mode を default にできる。
-
-### targetSdkVersion 37 以上での挙動（targetSdkVersion 37 Behavior）
-
-- targetSdkVersion 37 以上で適用されるか: 公式文書上、targetSdkVersion 37 は必要条件ではない。
-- Android 17 以外で targetSdkVersion 37 にした場合の挙動: Unknown。公式文書は Android 17 platform behavior として説明している。
-- opt-out / temporary override の有無: absolute coordinate behavior が必要な場合は `View.requestPointerCapture(View.POINTER_CAPTURE_MODE_ABSOLUTE)` を明示的に呼び出す。
-
-### その他の条件（Other Conditions）
-
-- device/form factor: touchpad input device が存在する device。laptop、tablet + keyboard / trackpad、desktop mode、external touchpad などが候補。
-- API usage: app が pointer capture を request し、`onCapturedPointerEvent(MotionEvent)` などで captured event を処理する。
-- input device condition: 公式文書の対象は touchpad。mouse / stylus / touchscreen などの扱いは未確認。
-- app behavior condition: captured event の `MotionEvent` を absolute coordinate として扱う場合に影響が大きい。
-- not affected / lower risk: pointer capture を使わない app、touchpad event を処理しない app、relative delta を前提にした pointer capture 実装。
-
----
-
-# AOSP 調査（AOSP Investigation）
-
-## チェックアウト状態
+#### チェックアウト状態
 
 確認コマンド:
 
@@ -215,7 +334,9 @@ git -C frameworks-base tag --list 'android-17*'
 - `frameworks-base` working tree は clean のため、ローカル作業ツリーの変更 を platform 根拠 として誤採用するリスクは確認されていない。
 - native inputflinger 側の exact conversion と flag default は未確認のため、confidence は Medium に留める。
 
-## 関連ファイル（Related Files）
+<a id="関連ファイルrelated-files"></a>
+
+#### 関連ファイル
 
 - `core/java/android/view/View.java`
 - `core/java/android/view/MotionEvent.java`
@@ -228,9 +349,11 @@ git -C frameworks-base tag --list 'android-17*'
 注記:
 - `android-17.0.0_r1`のframework境界までは確認済みだが、実際のinput dispatchを担うinputflinger / native service側のprojectとexact conversionは未確認であり、追加evidence対象として残る。
 
-## 確認したソース文脈（Source Context Reviewed）
+<a id="確認したソース文脈source-context-reviewed"></a>
 
-| ファイル / シンボル（File / symbol） | Android 16 の基準挙動（baseline） | Android 17 の挙動 | このコードパスを根拠にする理由 |
+#### 確認したソース文脈
+
+| ファイル / シンボル | Android 16 の基準挙動（baseline） | Android 17 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
 | `View.requestPointerCapture()` | `ViewRootImpl.requestPointerCapture(POINTER_CAPTURE_MODE_ABSOLUTE)` を呼ぶ。 | `pointerCaptureModes() && relativeCaptureModeByDefault()` が true なら `POINTER_CAPTURE_MODE_RELATIVE`、それ以外は `POINTER_CAPTURE_MODE_ABSOLUTE` を渡す。 | pointer capture default mode を決める app API entry point。 |
 | `View.requestPointerCapture(int)` | API surface なし。 | explicit mode selection API として追加。 | absolute behavior が必要な場合の mitigation API。 |
@@ -239,14 +362,16 @@ git -C frameworks-base tag --list 'android-17*'
 | `input_framework.aconfig` | pointer capture mode flags なし。 | `pointer_capture_modes` と `relative_capture_mode_by_default` が追加。 | default relative mode が feature flag で制御される根拠。 |
 
 必須記入項目:
-- Entry point / caller: app の `requestPointerCapture()` / `requestPointerCapture(int)` -> `ViewRootImpl.requestPointerCapture(mode)` -> `InputManagerService.requestPointerCapture()` -> native input manager -> captured `MotionEvent` delivery -> `onCapturedPointerEvent(MotionEvent)`。
-- Relevant class or service responsibility: pointer capture request、input device classification、motion event coordinate mode、captured event dispatch。
-- Runtime path from app API / system event to changed code: app が pointer capture を request -> `View.requestPointerCapture()` が default mode を選ぶ -> touchpad event が発生 -> native input stack が選択された capture mode に従って event を deliver -> app が absolute coordinate を必要とする場合は `POINTER_CAPTURE_MODE_ABSOLUTE` を指定する。
-- Why unrelated code paths were excluded: `InputDevice` / `MotionEvent` の documentation-only diff は source / tool type 説明の補助 evidence とし、primary gate evidence には `View.requestPointerCapture()` と `InputManagerService.requestPointerCapture()` を採用した。
+- 入口 / 呼出元: app の `requestPointerCapture()` / `requestPointerCapture(int)` -> `ViewRootImpl.requestPointerCapture(mode)` -> `InputManagerService.requestPointerCapture()` -> native input manager -> captured `MotionEvent` delivery -> `onCapturedPointerEvent(MotionEvent)`。
+- 関連クラス・サービスの責務: pointer capture request、input device classification、motion event coordinate mode、captured event dispatch。
+- アプリAPI・システムイベントから変更箇所への経路: app が pointer capture を request -> `View.requestPointerCapture()` が default mode を選ぶ -> touchpad event が発生 -> native input stack が選択された capture mode に従って event を deliver -> app が absolute coordinate を必要とする場合は `POINTER_CAPTURE_MODE_ABSOLUTE` を指定する。
+- 関連しない経路を除外した理由: `InputDevice` / `MotionEvent` の documentation-only diff は source / tool type 説明の補助 evidence とし、primary gate evidence には `View.requestPointerCapture()` と `InputManagerService.requestPointerCapture()` を採用した。
 
-## 差分解釈（Diff Interpretation）
+<a id="差分解釈diff-interpretation"></a>
 
-| 確認した差分（Observed diff） | 解釈（Interpretation） | Behavior Change との関係 | 信頼度（Confidence） |
+#### 差分解釈
+
+| 確認した差分 | 解釈 | Behavior Change との関係 | 信頼度 |
 | --- | --- | --- | --- |
 | `View.requestPointerCapture()` が既定の mode を選ぶ処理、`requestPointerCapture(int)`、`POINTER_CAPTURE_MODE_*`、mode を認識する `InputManagerService` が Android 17 tag に追加 | 既定値の変更 / 挙動を選択できる API の追加 | タッチパッドの pointer capture は relative mode が既定となり、absolute mode を明示的に要求できる | Medium。framework の境界までは確認済みだが、native 側での変換と製品版における flag の既定値は未確認。 |
 
@@ -257,125 +382,70 @@ git -C frameworks-base tag --list 'android-17*'
 - Changed default: 該当。`View.requestPointerCapture()` の default mode が flag 条件下で `POINTER_CAPTURE_MODE_RELATIVE` になる。
 - No behavior change: 該当しない。少なくとも `View` API boundary と `InputManagerService` boundary では source diff が確認できる。
 
----
+## 調査情報と参照
 
-# 影響分析
+<a id="基本情報metadata"></a>
 
-## 影響を受ける可能性があるアプリ（Potentially Affected Apps）
+### 基本情報
 
-- pointer capture を使う game。
-- remote desktop、VNC、cloud gaming、game streaming、PC streaming app。
-- emulator、virtualization、container、remote control app。
-- drawing、CAD、editor、3D viewport など pointer movement を細かく扱う productivity app。
-- laptop / tablet + touchpad / desktop mode を重視する app。
+<a id="調査対象-android-バージョンandroid-versions"></a>
 
-## 影響を受けにくいアプリ（Less Likely Affected）
+#### 調査対象 Android バージョン
 
-- pointer capture を使わない app。
-- touchpad input を想定していない app。
-- captured pointer event を relative delta として扱っている app。
-- touchscreen の通常 touch event のみを扱う app。
-- mouse / stylus など touchpad 以外の input device のみを対象にしている app。ただし AOSP tag で device source の扱い確認が必要。
+比較元:
+- android-16.0.0_r4
 
-## 顧客向けリスク（Customer-facing Risk）
+比較先:
+- android-17.0.0_r1
 
-- cursor movement や camera rotation が想定より速い、遅い、または位置ずれする。
-- remote desktop / streaming で touchpad 操作が remote cursor の absolute position と合わない。
-- drawing / CAD / editor で drag、pan、selection、viewport 操作が誤動作する。
-- automated input tests が captured touchpad event の座標前提で失敗する。
+以前の targetSdkVersion:
+- 36
 
----
+対象 targetSdkVersion:
+- 37
 
-# サービス影響例
+<a id="behavior-change-文書behavior-change-source"></a>
 
-このセクションは、公式文書と AOSP 根拠から導いた「起こりうる影響例」を記録する。特定サービスで実際に発生確認した事実ではない。
+<a id="behavior-change-文書"></a>
 
-## 例1（Example 1）: Chrome Remote Desktop / Microsoft Remote Desktop のような remote desktop
+#### 挙動変更の公式文書
 
-- 具体サービス例: Chrome Remote Desktop、Microsoft Remote Desktop、Splashtop、Parsec。
-- 影響を受ける実装パターン: pointer capture 中の touchpad event を absolute coordinate として remote cursor へ送る実装。
-- 発生条件: Android 17 で touchpad pointer capture が relative event を返し、アプリが absolute coordinate 前提のまま処理する場合。
-- ユーザーに見える症状: remote cursor が飛ぶ、移動量が過大 / 過小になる、drag selection がずれる可能性。
-- 技術的に起きていること: captured touchpad event の default が relative delta になり、従来の座標変換処理と合わなくなる。
-- 推奨対応シーン: remote desktop / game streaming / VNC 系の pointer capture path を Android 17 touchpad で検証する。
-- 検証観点: touchpad、mouse、touchscreen を分け、absolute mode が必要な画面では `requestPointerCapture(int)` の利用可否を確認する。
-- 根拠: 公式文書の touchpad pointer capture default 変更、`View.requestPointerCapture(int)` / `InputManagerService.requestPointerCapture()` の AOSP source context。
-- Confidence（信頼度）: Low。列挙した個別サービスの実装と発生有無は未確認のため。
-- 注意: 上記サービスで発生確認した事実ではない。実際の影響は pointer capture の利用有無と入力変換実装に依存する。
+文書:
+- https://developer.android.com/about/versions/17/behavior-changes-all
 
-## 例2（Example 2）: Minecraft / Roblox / GeForce NOW のような camera / viewport 操作
+関連文書:
+- https://developer.android.com/reference/android/view/View#requestPointerCapture()
+- https://developer.android.com/reference/android/view/View#requestPointerCapture(int)
+- https://developer.android.com/reference/android/view/View#onCapturedPointerEvent(android.view.MotionEvent)
+- https://developer.android.com/reference/android/view/View#POINTER_CAPTURE_MODE_RELATIVE
+- https://developer.android.com/reference/android/view/View#POINTER_CAPTURE_MODE_ABSOLUTE
+- https://developer.android.com/reference/android/view/MotionEvent
+- https://developer.android.com/reference/android/view/InputDevice
 
-- 具体サービス例: Minecraft、Roblox、GeForce NOW、Unity / Unreal Engine 製の 3D editor や game。
-- 影響を受ける実装パターン: captured pointer movement を camera rotation、viewport pan、aiming に使う実装。
-- 発生条件: touchpad event を relative delta として扱うべき場面で absolute coordinate 前提の補正を残している場合。
-- ユーザーに見える症状: camera rotation が急に速くなる / 遅くなる、視点移動が不安定になる、精密操作が難しくなる可能性。
-- 技術的に起きていること: input source / tool type ごとの movement model が変わり、mouse と touchpad を同一処理している箇所の前提が崩れる。
-- 推奨対応シーン: laptop / tablet + touchpad、desktop mode、external display での pointer capture QA。
-- 検証観点: タッチパッドから取得したイベントの座標系、移動量のスケーリング、Android 17 未満との互換性を保つ wrapper。
-- 根拠: 公式文書の relative event default と absolute mode 明示 request の説明。
-- Confidence（信頼度）: Low。
-- 注意: 上記サービスで発生確認した事実ではない。game engine / input library ごとの検証が必要。
+セクション:
+- Touchpads deliver relative events by default during pointer capture
 
----
+ページ種別:
+- Behavior changes: all apps
 
-# 対応候補（Recommended Action Candidates）
+<a id="調査日investigation-date"></a>
 
-## 実装対応（Implementation）
+#### 調査日
 
-- pointer capture を使う箇所を棚卸しし、touchpad event を absolute coordinate と relative delta のどちらとして扱っているか確認する。
-- relative motion event を前提にできる機能では、Android 17 の default behavior に合わせて delta-based processing に整理する。
-- absolute coordinate behavior が必要な場合は、Android 17 以上で `requestPointerCapture(int)` に `View.POINTER_CAPTURE_MODE_ABSOLUTE` を指定する。
-- source / tool type / input device を確認し、touchpad、mouse、stylus、touchscreen の処理を同一視しない。
-- Android 17 未満との互換性を保つため、新 API 呼び出しは API level guard または reflection / compatibility wrapper で分岐する。
+2026-06-15
 
-## 検証対応（Testing）
+<a id="信頼度confidence"></a>
 
-- Android 16 / targetSdkVersion 36 で pointer capture 中の touchpad event baseline を確認する。
-- Android 17 / targetSdkVersion 36 と Android 17 / targetSdkVersion 37 の両方で、touchpad pointer capture の event coordinates / axes / deltas を確認する。
-- `requestPointerCapture()` と `requestPointerCapture(View.POINTER_CAPTURE_MODE_ABSOLUTE)` の挙動を分けて確認する。
-- touchpad、mouse、touchscreen、stylus を別々に確認する。
-- remote pointer mapping、camera control、drag、pan、selection、viewport navigation など、座標解釈に依存する user flow を確認する。
-- `onCapturedPointerEvent()` で `action`、`source`、`deviceId`、`getX()`、`getY()`、`AXIS_HSCROLL`、`AXIS_VSCROLL` を記録する。
-- 1 本指での移動が `ACTION_MOVE` と X / Y 方向の相対移動量、2 本指でのスクロールが `ACTION_SCROLL` と scroll axis、イベントソースが `SOURCE_MOUSE_RELATIVE` になることを確認する。
-- タッチパッドの端まで指を移動し、指を持ち上げて中央へ置き直した後、同じ方向へ操作を続ける。置き直した瞬間にカーソル、カメラ、viewport が飛ばないことを確認する。
+#### 信頼度
 
-イベントログとユーザー操作は分けて判定する。相対移動量が正しく届いていても、アプリが `getX()` / `getY()` を絶対座標として扱うと、カーソルがほとんど動かない、カメラの回転量が過大になる、ドラッグや選択位置が飛ぶ、といった不具合が起こりうる。イベント単位のテストではシステムからの通知内容を確認し、ユーザー操作単位のテストではアプリによる座標の解釈まで確認する。
+- Medium
 
-## 顧客説明候補（Customer Explanation）
+## 所有者の判断
 
-Android 17 では、touchpad を pointer capture 中に使った場合、default で relative motion event が app に届くようになります。pointer capture 中の touchpad event を absolute coordinate として扱っている app では、cursor movement や remote pointer mapping が変わる可能性があります。従来の absolute coordinate behavior が必要な場合は、Android 17 の新 API `requestPointerCapture(int)` で `View.POINTER_CAPTURE_MODE_ABSOLUTE` を指定してください。
+<a id="人間の判断欄human-decision"></a>
 
----
 
-# 検証マトリクス（Verification Matrix）
-
-| 端末 OS | targetSdkVersion | アプリ条件 | 期待挙動 |
-| --- | --- | --- | --- |
-| Android 16 | 36 | touchpad + pointer capture | baseline。captured event が absolute / relative のどちらとして届くか確認。 |
-| Android 17 | 36 | touchpad + pointer capture + default request | flag 条件を満たす場合、`requestPointerCapture()` は relative mode を default request する。 |
-| Android 17 | 37 | touchpad + pointer capture + default request | targetSdkVersion 36 と同様の可能性。公式文書に targetSdkVersion 条件なし。 |
-| Android 17 | 36 / 37 | touchpad + `POINTER_CAPTURE_MODE_ABSOLUTE` | absolute coordinate behavior を request できることを確認する。 |
-| Android 17 | 36 / 37 | mouse / stylus / touchscreen + pointer capture | touchpad 以外への影響範囲を確認する。 |
-
-追加の操作確認:
-- 1 本指での移動、2 本指でのスクロール、指の持ち上げ / 置き直しについて、イベントの順序を記録する。
-- リモートカーソル、カメラ回転、ドラッグ、パン、選択、viewport navigation の操作を期待どおり継続できることを確認する。
-
----
-
-# 未解決事項（Open Questions）
-
-- `relative_capture_mode_by_default` の製品 default state はどの build / release config で有効になるか。
-- native inputflinger 側で relative / absolute mode がどのように touchpad event conversion に反映されるか。
-- touchpad 判定は `InputDevice` source、device class、kernel event、InputReader classification のどれに基づくか。
-- API reference に記載された `getX()` / `getY()`、`AXIS_VSCROLL` / `AXIS_HSCROLL`、`SOURCE_MOUSE_RELATIVE` と、実機で観測するイベントが一致するか。
-- mouse、stylus、touchscreen、trackball、external pointing device への影響範囲。
-
----
-
-# 人間の判断欄（Human Decision）
-
-最終優先度（Final Priority）:
+最終優先度:
 - 人間による判断が必要
 
 最終影響度:
@@ -387,55 +457,148 @@ Android 17 では、touchpad を pointer capture 中に使った場合、default
 リリース判断:
 - 人間による判断が必要
 
----
+## 更新・再検証履歴
 
-## 再検証記録（2026-08-22）
+### 再検証記録（2026-08-22）
 
-### 調査日（Investigation Date）
+<a id="調査日investigation-date-1"></a>
+
+#### 調査日
 
 - 2026-08-22
 
-### 公式ドキュメント再確認（Original Documentation Recheck）
+<a id="公式ドキュメント再確認original-documentation-recheck"></a>
+
+#### 公式ドキュメント再確認
 
 - Android 17 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps / target: 2026-08-14 UTC。
 - Android 17 compat framework 一覧は 2026-08-22 時点でも HTTP 404 のため、公式 Behavior Change 文書と AOSP annotation / gate を正とした。
 - 既存の引用は短い要約として扱い、適用条件は公式ページ種別と AOSP gate の両方で再評価した。
 
-### AOSP 証拠ワークスペース（AOSP Evidence Workspaces）
+<a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-| AOSP project | Official remote URL | Checkout path | Working tree | From tag / resolved commit | To tag / resolved commit | Comparison command | Dirty risk / limitations |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform/frameworks/base` | `https://android.googlesource.com/platform/frameworks/base` | `frameworks-base/` | Clean | `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4` | `android-17.0.0_r1` / `94b4c163b7dfe5ce3607f7bb8456f9573f7de57d` | `git -C frameworks-base diff --no-renames --name-only android-16.0.0_r4 android-17.0.0_r1` | なし。明示タグ比較のため working tree の内容は根拠に含めない。 |
+#### AOSP 証拠ワークスペース
 
-### ソース文脈・差分解釈の再確認（Source Context Reviewed / Diff Interpretation）
+
+##### `platform/frameworks/base`
+
+- AOSPプロジェクト: `platform/frameworks/base`
+- 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
+- チェックアウト先: `frameworks-base/`
+- 作業ツリー: Clean
+- 比較元タグ / 解決済みコミット: `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 比較先タグ / 解決済みコミット: `android-17.0.0_r1` / `94b4c163b7dfe5ce3607f7bb8456f9573f7de57d`
+- 比較コマンド: `git -C frameworks-base diff --no-renames --name-only android-16.0.0_r4 android-17.0.0_r1`
+- 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
+
+
+<a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
+
+#### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 16 / 17 の最新通常リリースタグが `android-16.0.0_r4` / `android-17.0.0_r1` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
 - タグと解決済み commit が既存調査の比較対象から変わっていないため、本文の evidence record を別タグへ機械的に置換していない。
 - 実機 Observed は新規実施していない。既存の「未実施」「未確認」および不足根拠はそのまま維持した。
 
-### 事実（Facts）
+<a id="事実facts"></a>
+
+#### 事実
 
 - `android-16.0.0_r4` と `android-17.0.0_r1` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
 - 公式 section と AOSP evidence の比較 pair は一致している。
 
-### 観察（Observations）
+<a id="観察observations"></a>
+
+#### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
-### 仮説（Hypotheses）
+<a id="仮説hypotheses"></a>
+
+#### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
-### 結論（Conclusions）
+<a id="結論conclusions"></a>
+
+#### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android17/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
-### Human Decision
+<a id="human-decision"></a>
+
+#### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 17 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
+
+## 要約の補足記録
+
+[関連要約](../../../summaries/all/human-input/touchpads-relative-events-pointer-capture-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
+
+### 対象
+
+Android 17 Behavior Change
+
+比較元:
+- android-16.0.0_r4
+
+比較先:
+- android-17.0.0_r1
+
+以前の targetSdkVersion:
+- 36
+
+対象 targetSdkVersion:
+- 37
+
+<a id="早見マトリクス"></a>
+
+### 早見表
+
+| シナリオ | 影響 |
+| --- | --- |
+| Android 17 / targetSdkVersion 36 | flag 条件を満たす場合、touchpad + pointer capture で default relative motion event が届く可能性。 |
+| Android 17 / targetSdkVersion 37 | targetSdkVersion 36 と同様の可能性。公式文書に targetSdkVersion 条件なし。 |
+| Android 17 / targetSdkVersion 37 + 必須条件 | absolute coordinate 前提の pointer capture 実装で cursor movement / remote pointer mapping が変わる可能性。 |
+
+<a id="テストマトリクス"></a>
+
+### 検証の比較表
+
+| 端末 OS | targetSdkVersion | 期待挙動 |
+| --- | --- | --- |
+| Android 16 | 36 | baseline。touchpad + pointer capture の event coordinate behavior を確認。 |
+| Android 17 | 36 | touchpad captured event は default relative motion event として届くと公式文書は説明。 |
+| Android 17 | 37 | targetSdkVersion 36 と同じ期待。targetSdkVersion 条件は公式文書に記載なし。 |
+
+イベント単位のテストでは、1 本指での移動が `ACTION_MOVE` と相対値の `getX()` / `getY()`、2 本指でのスクロールが `ACTION_SCROLL` と `AXIS_VSCROLL` / `AXIS_HSCROLL` になること、およびイベントソースが `SOURCE_MOUSE_RELATIVE` になることを確認する。ユーザー操作単位のテストでは、タッチパッドの端から指を置き直したときに、カーソル、カメラ、ドラッグ、パン、選択位置が飛ばずに操作を続けられることを確認する。
+
+### 顧客向け説明
+
+Android 17 では、touchpad を pointer capture 中に使った場合、default で relative motion event が app に届くようになります。absolute coordinate 前提の実装では cursor movement や remote pointer mapping が変わる可能性があります。
+
+従来の absolute coordinate behavior が必要な場合は、Android 17 の `requestPointerCapture(int)` で `View.POINTER_CAPTURE_MODE_ABSOLUTE` を指定してください。
+
+<a id="根拠evidence"></a>
+
+### 根拠
+
+- 公式ドキュメント: https://developer.android.com/about/versions/17/behavior-changes-all
+- 検証対象の原文: Android 17 から、touchpad は pointer capture 中に absolute coordinates ではなく relative motion events を default で deliver する。
+- AOSP ファイル: `View.java`, `ViewRootImpl.java`, `InputManagerService.java`, `input_framework.aconfig`, `core/api/current.txt`
+- AOSP ソース文脈: app `requestPointerCapture()` -> `ViewRootImpl.requestPointerCapture(mode)` -> `InputManagerService.requestPointerCapture()` -> native input manager。
+- 差分解釈: changed default / API addition。`requestPointerCapture()` default が flag 条件下で relative mode になり、`requestPointerCapture(int)` と `POINTER_CAPTURE_MODE_*` が追加された。
+- ゲート結論: Android 17 で pointer capture を使い、touchpad event を扱う場合に影響し得る。targetSdkVersion ゲート / compat Change ID は確認されず、aconfig flag と device input condition に依存する。
+
+### 再検証記録（2026-08-22）
+
+- Android 17 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
+- 対応する[主レポート](touchpads-relative-events-pointer-capture.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
+- 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
+- 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。

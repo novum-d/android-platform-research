@@ -1,13 +1,17 @@
-# Android 16 Core Functionality - ケース別対応手順
+<a id="android-16-core-functionality---ケース別対応手順"></a>
+
+# Android 16の基本機能 - ケース別対応手順
 
 ## 位置づけ
 
 このファイルは Android 16 の core functionality 変更をケース別に実装・検証へ落とす companion guide である。
 適用条件と根拠はリンク先の調査レポートを正とする。
 
-## JobScheduler quota optimizations
+<a id="jobscheduler-quota-optimizations"></a>
 
-Report: [JobScheduler quota optimizations](../all/core-functionality/jobscheduler-quota-optimizations.md)
+## JobSchedulerの割当量の最適化
+
+主レポート: [JobScheduler quota optimizations](../all/core-functionality/jobscheduler-quota-optimizations.md)
 
 Detection:
 - `JobScheduler`、WorkManager、DownloadManager、expedited job、foreground service と job の併用を検索する。
@@ -22,9 +26,11 @@ Detection:
 | User-visible data transfer | ユーザー操作で開始する長時間転送 | user-initiated data transfer job への移行候補を評価 | permission、notification、cancel、resume |
 | WorkManager / DownloadManager | platform backend が quota 対象 | framework 固有の retry と `WorkInfo#getStopReason()` を確認 | quota stop 後の再実行と UX |
 
-## Abandoned empty jobs stop reason
+<a id="abandoned-empty-jobs-stop-reason"></a>
 
-Report: [Abandoned empty jobs stop reason](../all/core-functionality/abandoned-empty-jobs-stop-reason.md)
+## 放棄された空ジョブの停止理由
+
+主レポート: [Abandoned empty jobs stop reason](../all/core-functionality/abandoned-empty-jobs-stop-reason.md)
 
 Detection:
 - direct `JobService` で `onStartJob()` が `true` を返す箇所を検索する。
@@ -38,9 +44,11 @@ Detection:
 | Abandoned risk | reference 喪失または `jobFinished()` 漏れ | lifecycle bug を修正し、jobId / retry / backoff を記録 | `STOP_REASON_TIMEOUT_ABANDONED` の減少 |
 | Frequent abandoned | 同 reason が反復 | frequency mitigation より先に lifecycle を修正 | aggressive backoff と復旧 |
 
-## Fully deprecating `setImportantWhileForeground`
+<a id="fully-deprecating-setimportantwhileforeground"></a>
 
-Report: [Fully deprecating JobInfo#setImportantWhileForeground](../all/core-functionality/fully-deprecating-jobinfo-setimportantwhileforeground.md)
+## `setImportantWhileForeground`の完全な非推奨化
+
+主レポート: [Fully deprecating JobInfo#setImportantWhileForeground](../all/core-functionality/fully-deprecating-jobinfo-setimportantwhileforeground.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -51,9 +59,11 @@ Report: [Fully deprecating JobInfo#setImportantWhileForeground](../all/core-func
 | User-visible continuous work | job より継続表示が主目的 | FGS policy と照合して foreground service を評価 | notification / stop / background |
 | SDK内部利用 | app codeにないがdependencyが使用 | SDKを更新し、呼び出しても実際の動作を変えないことをvendorと確認 | dependency scan / Android 16 execution |
 
-## Fixed rate work scheduling optimization
+<a id="fixed-rate-work-scheduling-optimization"></a>
 
-Report: [Fixed rate work scheduling optimization](../target/core-functionality/fixed-rate-work-scheduling-optimization.md)
+## 固定周期の処理スケジュールの最適化
+
+主レポート: [Fixed rate work scheduling optimization](../target/core-functionality/fixed-rate-work-scheduling-optimization.md)
 
 Examples: [Implementation examples](../implementation-examples/fixed-rate-work-scheduling-optimization-implementation-examples.md)
 
@@ -66,9 +76,11 @@ Examples: [Implementation examples](../implementation-examples/fixed-rate-work-s
 | 完了後に間隔が必要 | task duration 後から一定間隔 | `scheduleWithFixedDelay` を候補とする | long-running task |
 | Process death 後も必要 | in-process scheduler では要件不足 | WorkManager / JobScheduler を別要件として設計 | process kill / reboot |
 
-## Ordered broadcast priority scope
+<a id="ordered-broadcast-priority-scope"></a>
 
-Report: [Ordered broadcast priority scope no longer global](../all/core-functionality/ordered-broadcast-priority-scope-no-longer-global.md)
+## 順序付きブロードキャストの優先度範囲
+
+主レポート: [Ordered broadcast priority scope no longer global](../all/core-functionality/ordered-broadcast-priority-scope-no-longer-global.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -79,9 +91,11 @@ Report: [Ordered broadcast priority scope no longer global](../all/core-function
 | `abortBroadcast()` / result mutation | priority 順を前提に後続を制御 | same process に閉じるか protocol 化 | abort / result propagation |
 | System priority 値を使用 | app が high / low system boundary を指定 | app range 内へ修正 | priority clamp |
 
-## ART internal changes
+<a id="art-internal-changes"></a>
 
-Report: [ART internal changes](../all/core-functionality/art-internal-changes.md)
+## ART内部の変更
+
+主レポート: [ART internal changes](../all/core-functionality/art-internal-changes.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -91,9 +105,11 @@ Report: [ART internal changes](../all/core-functionality/art-internal-changes.md
 | Third-party SDK dependency | app source外に internal access | known issues と SDK release を確認 | dependency update 前後 |
 | Older OS + ART Mainline | Android 12+ で module 更新済み | OS version だけで除外せず regression | module version を記録 |
 
-## 16 KB page size compatibility mode
+<a id="16-kb-page-size-compatibility-mode"></a>
 
-Report: [16 KB page size compatibility mode](../all/core-functionality/16-kb-page-size-compatibility-mode.md)
+## 16 KBページサイズの互換モード
+
+主レポート: [16 KB page size compatibility mode](../all/core-functionality/16-kb-page-size-compatibility-mode.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -103,7 +119,9 @@ Report: [16 KB page size compatibility mode](../all/core-functionality/16-kb-pag
 | Incompatible native SDK | mode でも crash / corruption /性能問題 | SDK 更新または rebuild を行う | full 16 KB build との比較 |
 | 複数 ABI / dynamic feature | 一部 artifact のみ未対応 | ABI / split / feature ごとに alignment を検査 | install variant matrix |
 
-## Verification status
+<a id="verification-status"></a>
+
+## 検証状況
 
 - この分冊は documentation synthesis であり、対象アプリでの observed result は未実施。
 - JobScheduler は stop reason、pending history、retry state を同一 test run で記録する。

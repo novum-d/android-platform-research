@@ -1,23 +1,27 @@
-# Android 16 → 17 Privacy and Media 挙動比較
+<a id="android-16--17-privacy-and-media-挙動比較"></a>
 
-## 1. 比較範囲
+# Android 16 → 17 プライバシーとメディア 挙動比較
 
-- [比較一覧](README.md)
-- [Android 17対応例](../implementation-examples/privacy-and-media.md)
-- Baseline: Android 16 / `android-16.0.0_r4`
-- Target: Android 17 / `android-17.0.0_r1`
-- Observed: SMS、LAN、TLS、password UI、audioとも未実施
-
-## 2. 先に結論
+## 先に結論
 
 Android 16でopt-inまたは限定適用だったprivacy protectionの一部が、
 Android 17ではtargetSdkVersion 37 appのdefault / mandatory behaviorになる。
 特にLocal Network Permission、standard SMS OTP、ECHはtarget 37移行試験が必要である。
 Background audioにはall-apps制限とtarget37追加制限の二層がある。
 
-## 3. 項目別比較
+## 比較範囲
 
-### SMS OTP protection
+- [比較一覧](README.md)
+- [Android 17対応例](../implementation-examples/privacy-and-media.md)
+- 比較元: Android 16 / `android-16.0.0_r4`
+- 対象: Android 17 / `android-17.0.0_r1`
+- 観測結果: SMS、LAN、TLS、password UI、audioとも未実施
+
+## 項目別比較
+
+<a id="sms-otp-protection"></a>
+
+### SMSのワンタイムパスワード保護
 
 - [All-apps主レポート](../all/privacy/sms-otp-protection.md)
 - [All-apps要約](../../summaries/all/privacy/sms-otp-protection-summary.md)
@@ -35,7 +39,9 @@ Background audioにはall-apps制限とtarget37追加制限の二層がある。
 - inbox / provider / `SMS_RECEIVED_ACTION`の直接抽出からSMS RetrieverまたはSMS User Consentへ移行する。
 - default SMS / assistant / companionなどの例外roleを一般appへ一般化しない。
 
-### Local network permission
+<a id="local-network-permission"></a>
+
+### ローカルネットワーク権限
 
 - [主レポート](../target/privacy/local-network-permission.md)
 - [要約](../../summaries/target/privacy/local-network-permission-summary.md)
@@ -49,7 +55,9 @@ Background audioにはall-apps制限とtarget37追加制限の二層がある。
 
 system pickerで完結する単一device selectionと、persistent / direct LAN accessを分ける。
 
-### ECH enabled
+<a id="ech-enabled"></a>
+
+### ECHの有効化
 
 - [主レポート](../target/privacy/ech-encrypted-client-hello.md)
 - [要約](../../summaries/target/privacy/ech-encrypted-client-hello-summary.md)
@@ -61,7 +69,9 @@ system pickerで完結する単一device selectionと、persistent / direct LAN 
 | App signal | TLS ClientHelloのSNIがnetwork observerから見える前提 | SNIが暗号化され、enterprise inspection / filtering前提が変化 |
 | 対応 | endpoint / library / proxyを棚卸し | `<domainEncryption>`のglobal / per-domain policyと接続fallbackを検証 |
 
-### Hiding passwords from physical devices
+<a id="hiding-passwords-from-physical-devices"></a>
+
+### 物理デバイス入力時のパスワード非表示
 
 - [主レポート](../target/privacy/hiding-passwords-physical-devices.md)
 - [要約](../../summaries/target/privacy/hiding-passwords-physical-devices-summary.md)
@@ -73,7 +83,9 @@ system pickerで完結する単一device selectionと、persistent / direct LAN 
 | App signal |最後の1文字が一時表示され得る | external keyboard入力では直ちにmask |
 | 対応 | custom password field / transformationを検出 | touch / physicalを分離してvisual・accessibility・IME試験 |
 
-### Background audio hardening
+<a id="background-audio-hardening"></a>
+
+### バックグラウンド音声の制限強化
 
 - [All-apps主レポート](../all/media/background-audio-hardening.md)
 - [All-apps要約](../../summaries/all/media/background-audio-hardening-summary.md)
@@ -92,7 +104,7 @@ system pickerで完結する単一device selectionと、persistent / direct LAN 
 - user actionから開始し、必要なforeground service / while-in-use capabilityを満たす。
 - silent failureを成功扱いしない。
 
-## 4. OS / targetSdk マトリクス
+## OS / targetSdk マトリクス
 
 | 項目 | Android 16 / target36 | Android 17 / target36 | Android 17 / target37 |
 | --- | --- | --- | --- |
@@ -103,9 +115,9 @@ system pickerで完結する単一device selectionと、persistent / direct LAN 
 | Physical password |共通setting | target36はlegacy | physical入力をdefault mask |
 | Background audio | baseline | partial all-apps restriction | strict追加条件 |
 
-## 5. 比較試験
+## 比較試験
 
-| Case | Trigger | Expected Android 16 | Expected Android 17 | Observed |
+| ケース | Trigger | Expected Android 16 | Expected Android 17 | 観測結果 |
 | --- | --- | --- | --- | --- |
 | P1 | non-recipient WebOTP read |即時accessし得る |3時間filter | 未実施 |
 | P2 | target37 standard OTP |即時accessし得る |3時間filter | 未実施 |
@@ -114,7 +126,9 @@ system pickerで完結する単一device selectionと、persistent / direct LAN 
 | P5 | physical keyboard password |最後の文字表示 | target37で全mask | 未実施 |
 | P6 | background focus request |既存結果 | failure code | 未実施 |
 
-## 6. Evidence / Human Decision
+<a id="evidence--human-decision"></a>
+
+## 根拠と所有者の判断
 
 実装gate、role exception、networking library、native AudioPolicyの制約とconfidenceは主レポートを正とする。
 この資料ではObserved resultとHuman Decisionを確定しない。

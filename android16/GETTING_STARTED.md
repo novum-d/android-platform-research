@@ -1,11 +1,13 @@
-# Android 16 はじめに（Getting Started）
+<a id="android-16-はじめにgetting-started"></a>
+
+# Android 16 はじめに
 
 このファイルは、Android 16 調査を進める時に読む場所をまとめる。
 
 ## バージョンスコープ
 
-- Baseline: `android-15.0.0_r36` / targetSdkVersion 35
-- Target: `android-16.0.0_r4` / targetSdkVersion 36
+- 比較元: `android-15.0.0_r36` / targetSdkVersion 35
+- 対象: `android-16.0.0_r4` / targetSdkVersion 36
 - 機械可読な正本: [research-scope.json](research-scope.json)
 
 ## 読む順番
@@ -51,3 +53,8 @@ VERSION_DIR=android16 scripts/generate_target.sh
 ```
 
 tagとcodenameは[research-scope.json](research-scope.json)から読み取る。
+
+## 調査資料の読み方
+
+結論・対応候補・対象条件・信頼度と未確認を先に確認する。詳細な根拠と検証条件は主レポート、
+最初の判断材料は要約から読む。[共通書式](../docs/workflow/REPORT_FORMAT.md)に従い、書式更新と技術的な再検証は区別する。

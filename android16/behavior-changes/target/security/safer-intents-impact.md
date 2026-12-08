@@ -1,24 +1,160 @@
-# Safer Intents: Impact
+<a id="safer-intents-impact"></a>
 
-## 調査メタデータ
+<a id="intentの安全性強化-impact"></a>
 
-- Android version: Android 16
-- Version directory: `android16`
-- From tag: `android-15.0.0_r36`
-- To tag: `android-16.0.0_r4`
-- Previous targetSdkVersion: 35
-- Target targetSdkVersion: 36
-- Behavior Change section: Impact
-- Parent section: Safer Intents
-- Official documentation URL: https://developer.android.com/about/versions/16/behavior-changes-16#impact
-- Official documentation category: Security
-- Applicability classification: `OPT_IN_ONLY`
-- Confidence: High
+# Intentの安全性強化 - 影響
 
+## 結論と対応
 
-Confidence note: 公式文書はAndroid 16初期impactをmanifest opt-inに限定している。AOSPでも`android:intentMatchingFlags` / feature flag / cross-app resolutionが実際の適用条件であり、targetSdkVersion 36だけでは有効にならないことを確認できるため、`OPT_IN_ONLY`としてHigh confidenceとする。
+- Android 16 の Safer Intents / Impact は、初期時点では opt-in impact として説明するのが適切である。
+- AOSP evidence は、manifest `android:intentMatchingFlags` が未指定なら enforcement されず、`enforceIntentFilter` を指定した component だけが stricter matching 対象になることを示している。
+- same-app intent handling は明示的に skip されるため、主な risk は cross-app explicit intent integration に限定される。
+- targetSdkVersion 36 gate は AOSP の enforcement path では確認できなかったため、顧客向けには「targetSdkVersion 36 化だけで壊れる」ではなく「Android 16 上で Safer Intents に opt-in した場合に壊れ得る」と説明する。
+- 将来 default enforcement への roadmap は公式文書上の方針として記録するが、Android 16 `android-16.0.0_r4` の AOSP evidence では具体的な future API level gate は確認できなかった。
 
-## Official Documentation Review
+- 主分類: `OPT_IN_ONLY`
+- 信頼度: High
+
+### 最初に確認する対応候補
+
+- まず exported components の intent filters と、実際に外部 app から届く explicit intents を棚卸しする。
+
+- `android:intentMatchingFlags="enforceIntentFilter"` を application-level で入れる前に、partner app / SDK / launcher / notification / shortcut 連携を検証する。
+
+- 互換性が必要な component は component-level `none` で一時的に除外する。
+
+適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
+### 主な未確認・制約
+
+- 対象SDK 35で明示的に有効化した場合の適用はAOSP実装からの推定を含み、実機・SDKツールによる追加確認候補である。将来の既定強制適用は当時の計画として扱う。
+
+## 対象条件と影響
+
+<a id="applicability-classification"></a>
+
+### 適用条件分類
+
+主分類: `OPT_IN_ONLY`
+
+追加条件:
+
+- Android 16 以上の platform / feature flag `enable_intent_matching_flags` が有効
+- app または component が `android:intentMatchingFlags` で `enforceIntentFilter` に opt-in
+- cross-app intent resolution が発生
+- target component が intent filter を持つ
+- incoming intent が filter に match しない、または action が null で `allowNullAction` がない
+
+Classification caveat:
+
+- AOSP evidence では targetSdkVersion 36 gate は確認できなかった。
+- `OPT_IN_ONLY` は、公式文書の opt-in statement と AOSP manifest opt-in gate に直接対応する分類である。
+- 実装上の主 gate は manifest opt-in であり、「targetSdkVersion 36 にしただけ」では impact は発生しない。
+
+Compat framework:
+
+- AppCompat fallback path には `ENFORCE_INTENTS_TO_MATCH_INTENT_FILTERS` (`161252188`) があるが、`@Disabled`。
+- Android 16 の documented opt-in behavior は manifest `intentMatchingFlags` path。
+- 公式 Android 16 compat framework changes ページでは Safer Intents 関連 entry は確認できなかった。
+- force-enable / force-disable は公式 evidence からは断定しない。
+
+<a id="expected-behavior-matrix"></a>
+
+### 期待挙動の比較
+
+| 条件 | 期待挙動 | 顧客向け説明 |
+|---|---|---|
+| Android 16 / targetSdkVersion 35 | `intentMatchingFlags` 未指定なら従来挙動。AOSP 上、opt-in 指定があれば enforcement される可能性は残る | OS update だけでは通常 impact なし |
+| Android 16 / targetSdkVersion 36 | `intentMatchingFlags` 未指定なら従来挙動。opt-in した app / component だけ enforcement | targetSdkVersion 36 化だけではなく manifest opt-in が必要 |
+| Android 15 / targetSdkVersion 36 | Android 16 の documented opt-in behavior の対象外。attr / feature flag 状態は platform build 依存 | Android 15 端末での target 36 検証は参考扱い |
+
+<a id="detailed-scenario-matrix"></a>
+
+### 詳細シナリオの比較
+
+| 条件 | 期待挙動 |
+|---|---|
+| Android 16 / targetSdkVersion 36 / no `android:intentMatchingFlags` | enforcement なし。従来挙動 |
+| application-level `enforceIntentFilter` | component が override しなければ app 内 components に継承 |
+| component-level `enforceIntentFilter` | 該当 component に enforcement |
+| application-level `enforceIntentFilter` + component-level `none` | component-level `none` が優先され、該当 component は opt-out |
+| `enforceIntentFilter + allowNullAction` | intent filter match は要求するが null action は許容 |
+| conflicting flags including `none` | `none` が special matching rules を無効化する意図。component flags 指定時は component が優先 |
+| explicit intent matches target component filter | block されない |
+| explicit intent does not match target component filter | cross-app かつ opt-in なら block |
+| intent without action | `allowNullAction` なしの opt-in component では block |
+| same-app explicit intent | skip される |
+| cross-app explicit intent | enforcement 対象 |
+| exported receiver | cross-app receiver intent が filter 不一致なら block |
+| exported activity | cross-app activity start が filter 不一致なら block |
+| exported service | cross-app service resolution が filter 不一致なら block |
+| external partner app sends legacy explicit intent | filter/action が合わなければ integration break |
+| blocked intent warning log | `PackageManager` tag で `"Intent does not match component's intent filter:"` / `"Access blocked:"` |
+
+<a id="developer-impact"></a>
+
+### 開発者への影響
+
+影響対象:
+
+- Safer Intents に opt-in するアプリ
+- exported activity / receiver / service を持つアプリ
+- cross-app explicit intents を受けるアプリ
+- action のない intent を受ける可能性があるアプリ
+- intent filter と一致しない explicit intent を受けるアプリ
+- partner app / SDK / launcher / shortcut / notification / broadcast sender と連携するアプリ
+- deep link / app link / custom action / implicit-to-explicit migration を行っているアプリ
+- application-level enforcement と component-level override を混在させるアプリ
+- Safer Intents に opt-in しないが将来 default enforcement に備える必要があるアプリ
+
+Android 16 初期時点では、opt-in しないアプリの既存 behavior は原則維持される。したがって、顧客向け説明では次を混ぜない。
+
+- Android 16 へ OS update しただけの影響
+- targetSdkVersion 36 化しただけの影響
+- manifest で Safer Intents に opt-in した時の影響
+
+## 対応と検証
+
+<a id="recommended-action-candidates"></a>
+
+### 対応候補
+
+- まず exported components の intent filters と、実際に外部 app から届く explicit intents を棚卸しする。
+- `android:intentMatchingFlags="enforceIntentFilter"` を application-level で入れる前に、partner app / SDK / launcher / notification / shortcut 連携を検証する。
+- 互換性が必要な component は component-level `none` で一時的に除外する。
+- null action を受ける正当な互換要件がある場合のみ `allowNullAction` を検討する。
+- blocked intent log を CI / manual QA で確認する。
+- 将来 default enforcement に備え、opt-in しない場合でも explicit intent が target component の filter と一致するよう送信側 / 受信側を修正する。
+
+<a id="test-considerations"></a>
+
+### 検証観点
+
+- Android 15 端末上の targetSdkVersion 35
+- Android 16 端末上の targetSdkVersion 35
+- Android 16 端末上の targetSdkVersion 36
+- Android 15 端末上の targetSdkVersion 36 が検証可能な場合の比較
+- `android:intentMatchingFlags` 未指定
+- `android:intentMatchingFlags="enforceIntentFilter"`
+- `android:intentMatchingFlags="none"`
+- `android:intentMatchingFlags="enforceIntentFilter|allowNullAction"`
+- application-level と component-level の override
+- explicit intent が target component filter と一致する場合
+- explicit intent が target component filter と一致しない場合
+- action なし intent
+- same-app intent
+- cross-app intent
+- exported activity / receiver / service
+- partner app からの legacy explicit intent
+- blocked intent 時の app behavior
+- logcat tag `PackageManager` の warning
+- fallback / compatibility handling
+- future default enforcement を想定した regression testing
+
+## 調査の根拠
+
+<a id="official-documentation-review"></a>
+
+### 公式ドキュメント確認
 
 2026-07-03 に公式ドキュメントの Safer Intents / Impact セクションを再確認した。対象ページは 2026-07-01 UTC 更新として表示されていた。
 
@@ -32,9 +168,13 @@ Confidence note: 公式文書はAndroid 16初期impactをmanifest opt-inに限�
 
 依頼文の Original statements / Applicability details と公式本文に実質差分は見つからなかった。
 
-## Facts
+<a id="facts"></a>
 
-### Manifest attribute / supported flags
+### 事実
+
+<a id="manifest-attribute--supported-flags"></a>
+
+#### Manifest属性と対応フラグ
 
 Android 16 の `attrs_manifest.xml` には `android:intentMatchingFlags` が定義されている。この attribute は `<application>` と component tags に指定できる。
 
@@ -58,13 +198,17 @@ Reviewed source:
 - `core/api/current.txt`
 - `core/res/res/values/public-final.xml`
 
-### API surface
+<a id="api-surface"></a>
+
+#### API定義
 
 Android 16 `core/api/current.txt` では `android.R.attr.intentMatchingFlags` が `@FlaggedApi("android.security.enable_intent_matching_flags")` 付きで public attr として固定 ID を持つ。
 
 Android 15 tag では同 attr は存在するが、public staging 側であり、Android 16 で public final に移った差分がある。これにより、通常の SDK 利用としては Android 16 / API 36 で manifest attribute として扱いやすくなったと解釈できる。
 
-### Manifest parsing
+<a id="manifest-parsing"></a>
+
+#### Manifestの解析
 
 Application-level parsing:
 
@@ -88,7 +232,9 @@ Component parsing では `ParsedMainComponentUtils.parseMainComponent(...)` が 
 - application-level `enforceIntentFilter|allowNullAction` + component-level `enforceIntentFilter` は `enforceIntentFilter`
 - application-level 未指定 + component-level `enforceIntentFilter|allowNullAction` は component flags
 
-### Enforcement path
+<a id="enforcement-path"></a>
+
+#### 制約を適用する処理経路
 
 PackageManager の intent resolution path から `SaferIntentUtils.enforceIntentFilterMatching(...)` が呼ばれる。
 
@@ -110,7 +256,9 @@ Reviewed source:
 - action が null の intent は、`allowNullAction` がない限り block 対象
 - block 時には `PackageManager` tag で `"Intent does not match component's intent filter:"` と `"Access blocked:"` が warning log として出る
 
-### App-compat path
+<a id="app-compat-path"></a>
+
+#### アプリ互換性処理の経路
 
 `SaferIntentUtils` には Android 15 由来の AppCompat path も残っている。
 
@@ -121,31 +269,39 @@ Reviewed source:
 
 ただし Android 16 の Impact / Implementation セクションで説明される opt-in mechanism は manifest attribute `android:intentMatchingFlags` が中心である。公式 compat framework changes ページでは、2026-07-03 の検索時点で Safer Intents 関連 Change ID は確認できなかった。
 
-## Observations
+<a id="observations"></a>
 
-### Impact が opt-in に限定される根拠
+### 観察
+
+#### Impact が opt-in に限定される根拠
 
 AOSP の `intentMatchingFlags` path では、component の resolved flags に `enforceIntentFilter` が含まれない限り `enforceIntentFilter` が false になる。attribute 未指定の場合、component flags は 0 であり enforcement されない。
 
 このため、Android 16 初期時点の実装は公式文書の通り、manifest opt-in した app / component に限定して impact を持つ。
 
-### Existing app breakage が限定される根拠
+#### Existing app breakage が限定される根拠
 
 `android:intentMatchingFlags` 未指定では従来挙動が維持される。さらに same-app intent handling は `UserHandle.isSameApp(callingUid, targetUid)` で skip される。したがって、同一アプリ内 component 起動は Safer Intents enforcement の対象外であり、破壊リスクは主に cross-app explicit intent に限定される。
 
-### targetSdkVersion gate
+<a id="targetsdkversion-gate"></a>
+
+#### targetSdkVersionによる適用条件
 
 AOSP の `enforceIntentFilterMatchingWithIntentMatchingFlags(...)` および manifest parsing path では、targetSdkVersion 36 を直接確認する gate は見つからなかった。
 
 公式ページは Android 16 targeting apps 向けの behavior changes として掲載しているが、本文は Android 16 初期 impact を opt-in と説明している。AOSP の直接 gate も targetSdkVersion ではなく `android:intentMatchingFlags` opt-in であるため、primary classification は `OPT_IN_ONLY` とする。
 
-### Future roadmap
+<a id="future-roadmap"></a>
+
+#### 今後の計画
 
 公式文書は将来 default behavior へ移行する計画を述べている。一方、`android-16.0.0_r4` の AOSP evidence から、将来 release で default / opt-out / mandatory enforcement に切り替わる具体的な API level gate、TODO、公開 compat entry は確認できなかった。
 
 そのため将来 default 化は公式 roadmap statement として扱い、Android 16 の確定実装とは分ける。
 
-## Hypotheses
+<a id="hypotheses"></a>
+
+### 仮説
 
 - targetSdkVersion 35 のアプリでも、Android 16 上で `android:intentMatchingFlags` が package parser に認識され、component に `enforceIntentFilter` が保存される場合、AOSP 実装上は enforcement 対象になる可能性がある。
 - ただし通常の開発フローでは `intentMatchingFlags` は Android 16 SDK で public final attr として利用されるため、実務上は targetSdkVersion 36 化と同時に採用される可能性が高い。
@@ -153,169 +309,138 @@ AOSP の `enforceIntentFilterMatchingWithIntentMatchingFlags(...)` および man
 
 これらは AOSP 実装からの推論であり、実機 / CTS / SDK tooling で追加確認すべきである。
 
-## Applicability Classification
+## 調査情報と参照
 
-Primary classification: `OPT_IN_ONLY`
+### 調査メタデータ
 
-追加条件:
+- Androidバージョン: Android 16
+- Version directory: `android16`
+- 比較元タグ: `android-15.0.0_r36`
+- 比較先タグ: `android-16.0.0_r4`
+- 以前のtargetSdkVersion: 35
+- 対象targetSdkVersion: 36
+- Behavior Change section: Impact
+- Parent section: Safer Intents
+- 公式文書URL: https://developer.android.com/about/versions/16/behavior-changes-16#impact
+- Official documentation category: Security
+- 適用条件分類: `OPT_IN_ONLY`
+- 信頼度: High
 
-- Android 16 以上の platform / feature flag `enable_intent_matching_flags` が有効
-- app または component が `android:intentMatchingFlags` で `enforceIntentFilter` に opt-in
-- cross-app intent resolution が発生
-- target component が intent filter を持つ
-- incoming intent が filter に match しない、または action が null で `allowNullAction` がない
 
-Classification caveat:
+Confidence note: 公式文書はAndroid 16初期impactをmanifest opt-inに限定している。AOSPでも`android:intentMatchingFlags` / feature flag / cross-app resolutionが実際の適用条件であり、targetSdkVersion 36だけでは有効にならないことを確認できるため、`OPT_IN_ONLY`としてHigh confidenceとする。
 
-- AOSP evidence では targetSdkVersion 36 gate は確認できなかった。
-- `OPT_IN_ONLY` は、公式文書の opt-in statement と AOSP manifest opt-in gate に直接対応する分類である。
-- 実装上の主 gate は manifest opt-in であり、「targetSdkVersion 36 にしただけ」では impact は発生しない。
+## 更新・再検証履歴
 
-Compat framework:
+### 再検証記録（2026-08-22）
 
-- AppCompat fallback path には `ENFORCE_INTENTS_TO_MATCH_INTENT_FILTERS` (`161252188`) があるが、`@Disabled`。
-- Android 16 の documented opt-in behavior は manifest `intentMatchingFlags` path。
-- 公式 Android 16 compat framework changes ページでは Safer Intents 関連 entry は確認できなかった。
-- force-enable / force-disable は公式 evidence からは断定しない。
+<a id="調査日investigation-date"></a>
 
-## Expected Behavior Matrix
-
-| Scenario | Expected behavior | Customer explanation |
-|---|---|---|
-| Android 16 / targetSdkVersion 35 | `intentMatchingFlags` 未指定なら従来挙動。AOSP 上、opt-in 指定があれば enforcement される可能性は残る | OS update だけでは通常 impact なし |
-| Android 16 / targetSdkVersion 36 | `intentMatchingFlags` 未指定なら従来挙動。opt-in した app / component だけ enforcement | targetSdkVersion 36 化だけではなく manifest opt-in が必要 |
-| Android 15 / targetSdkVersion 36 | Android 16 の documented opt-in behavior の対象外。attr / feature flag 状態は platform build 依存 | Android 15 端末での target 36 検証は参考扱い |
-
-## Detailed Scenario Matrix
-
-| Scenario | Expected behavior |
-|---|---|
-| Android 16 / targetSdkVersion 36 / no `android:intentMatchingFlags` | enforcement なし。従来挙動 |
-| application-level `enforceIntentFilter` | component が override しなければ app 内 components に継承 |
-| component-level `enforceIntentFilter` | 該当 component に enforcement |
-| application-level `enforceIntentFilter` + component-level `none` | component-level `none` が優先され、該当 component は opt-out |
-| `enforceIntentFilter + allowNullAction` | intent filter match は要求するが null action は許容 |
-| conflicting flags including `none` | `none` が special matching rules を無効化する意図。component flags 指定時は component が優先 |
-| explicit intent matches target component filter | block されない |
-| explicit intent does not match target component filter | cross-app かつ opt-in なら block |
-| intent without action | `allowNullAction` なしの opt-in component では block |
-| same-app explicit intent | skip される |
-| cross-app explicit intent | enforcement 対象 |
-| exported receiver | cross-app receiver intent が filter 不一致なら block |
-| exported activity | cross-app activity start が filter 不一致なら block |
-| exported service | cross-app service resolution が filter 不一致なら block |
-| external partner app sends legacy explicit intent | filter/action が合わなければ integration break |
-| blocked intent warning log | `PackageManager` tag で `"Intent does not match component's intent filter:"` / `"Access blocked:"` |
-
-## Developer Impact
-
-影響対象:
-
-- Safer Intents に opt-in するアプリ
-- exported activity / receiver / service を持つアプリ
-- cross-app explicit intents を受けるアプリ
-- action のない intent を受ける可能性があるアプリ
-- intent filter と一致しない explicit intent を受けるアプリ
-- partner app / SDK / launcher / shortcut / notification / broadcast sender と連携するアプリ
-- deep link / app link / custom action / implicit-to-explicit migration を行っているアプリ
-- application-level enforcement と component-level override を混在させるアプリ
-- Safer Intents に opt-in しないが将来 default enforcement に備える必要があるアプリ
-
-Android 16 初期時点では、opt-in しないアプリの既存 behavior は原則維持される。したがって、顧客向け説明では次を混ぜない。
-
-- Android 16 へ OS update しただけの影響
-- targetSdkVersion 36 化しただけの影響
-- manifest で Safer Intents に opt-in した時の影響
-
-## Recommended Action Candidates
-
-- まず exported components の intent filters と、実際に外部 app から届く explicit intents を棚卸しする。
-- `android:intentMatchingFlags="enforceIntentFilter"` を application-level で入れる前に、partner app / SDK / launcher / notification / shortcut 連携を検証する。
-- 互換性が必要な component は component-level `none` で一時的に除外する。
-- null action を受ける正当な互換要件がある場合のみ `allowNullAction` を検討する。
-- blocked intent log を CI / manual QA で確認する。
-- 将来 default enforcement に備え、opt-in しない場合でも explicit intent が target component の filter と一致するよう送信側 / 受信側を修正する。
-
-## Test Considerations
-
-- Android 15 端末上の targetSdkVersion 35
-- Android 16 端末上の targetSdkVersion 35
-- Android 16 端末上の targetSdkVersion 36
-- Android 15 端末上の targetSdkVersion 36 が検証可能な場合の比較
-- `android:intentMatchingFlags` 未指定
-- `android:intentMatchingFlags="enforceIntentFilter"`
-- `android:intentMatchingFlags="none"`
-- `android:intentMatchingFlags="enforceIntentFilter|allowNullAction"`
-- application-level と component-level の override
-- explicit intent が target component filter と一致する場合
-- explicit intent が target component filter と一致しない場合
-- action なし intent
-- same-app intent
-- cross-app intent
-- exported activity / receiver / service
-- partner app からの legacy explicit intent
-- blocked intent 時の app behavior
-- logcat tag `PackageManager` の warning
-- fallback / compatibility handling
-- future default enforcement を想定した regression testing
-
-## Conclusions
-
-- Android 16 の Safer Intents / Impact は、初期時点では opt-in impact として説明するのが適切である。
-- AOSP evidence は、manifest `android:intentMatchingFlags` が未指定なら enforcement されず、`enforceIntentFilter` を指定した component だけが stricter matching 対象になることを示している。
-- same-app intent handling は明示的に skip されるため、主な risk は cross-app explicit intent integration に限定される。
-- targetSdkVersion 36 gate は AOSP の enforcement path では確認できなかったため、顧客向けには「targetSdkVersion 36 化だけで壊れる」ではなく「Android 16 上で Safer Intents に opt-in した場合に壊れ得る」と説明する。
-- 将来 default enforcement への roadmap は公式文書上の方針として記録するが、Android 16 `android-16.0.0_r4` の AOSP evidence では具体的な future API level gate は確認できなかった。
-
----
-
-## 再検証記録（2026-08-22）
-
-### 調査日（Investigation Date）
+#### 調査日
 
 - 2026-08-22
 
-### 公式ドキュメント再確認（Original Documentation Recheck）
+<a id="公式ドキュメント再確認original-documentation-recheck"></a>
+
+#### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
 - Android 16 compat framework 一覧も 2026-08-22 に再取得した。
 - 既存の引用は短い要約として扱い、適用条件は公式ページ種別と AOSP gate の両方で再評価した。
 
-### AOSP 証拠ワークスペース（AOSP Evidence Workspaces）
+<a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-| AOSP project | Official remote URL | Checkout path | Working tree | From tag / resolved commit | To tag / resolved commit | Comparison command | Dirty risk / limitations |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform/frameworks/base` | `https://android.googlesource.com/platform/frameworks/base` | `frameworks-base/` | Clean | `android-15.0.0_r36` / `396d32905ded85c082232bc510b525c9e372e585` | `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4` | `git -C frameworks-base diff --no-renames --name-only android-15.0.0_r36 android-16.0.0_r4` | なし。明示タグ比較のため working tree の内容は根拠に含めない。 |
+#### AOSP 証拠ワークスペース
 
-### ソース文脈・差分解釈の再確認（Source Context Reviewed / Diff Interpretation）
+
+##### `platform/frameworks/base`
+
+- AOSPプロジェクト: `platform/frameworks/base`
+- 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
+- チェックアウト先: `frameworks-base/`
+- 作業ツリー: Clean
+- 比較元タグ / 解決済みコミット: `android-15.0.0_r36` / `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ / 解決済みコミット: `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 比較コマンド: `git -C frameworks-base diff --no-renames --name-only android-15.0.0_r36 android-16.0.0_r4`
+- 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
+
+
+<a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
+
+#### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
 - タグと解決済み commit が既存調査の比較対象から変わっていないため、本文の evidence record を別タグへ機械的に置換していない。
 - 実機 Observed は新規実施していない。既存の「未実施」「未確認」および不足根拠はそのまま維持した。
 
-### 事実（Facts）
+<a id="事実facts"></a>
+
+#### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
 - 公式 section と AOSP evidence の比較 pair は一致している。
 
-### 観察（Observations）
+<a id="観察observations"></a>
+
+#### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
-### 仮説（Hypotheses）
+<a id="仮説hypotheses"></a>
+
+#### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
-### 結論（Conclusions）
+<a id="結論conclusions"></a>
+
+#### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
-### Human Decision
+<a id="human-decision"></a>
+
+#### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
+
+## 要約の補足記録
+
+[関連要約](../../../summaries/target/security/safer-intents-impact-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
+
+<a id="key-evidence"></a>
+
+### 主要な根拠
+
+- `android:intentMatchingFlags` は `<application>` と `<activity>`, `<activity-alias>`, `<receiver>`, `<service>`, `<provider>` で指定可能。
+- supported flags は `enforceIntentFilter`, `none`, `allowNullAction`。
+- component-level flags は application-level flags を override する。
+- flags 未指定、`none`、または `enforceIntentFilter` なしの場合は enforcement されない。
+- same-app caller は skip される。
+- blocked 時は `PackageManager` tag で `"Intent does not match component's intent filter:"` と `"Access blocked:"` が出る。
+
+<a id="expected-behavior"></a>
+
+### 期待挙動
+
+| 条件 | 期待挙動 |
+|---|---|
+| Android 16 / targetSdkVersion 35 / no opt-in | 従来挙動 |
+| Android 16 / targetSdkVersion 36 / no opt-in | 従来挙動 |
+| Android 16 / targetSdkVersion 36 / application-level opt-in | components に継承。ただし component-level override 可能 |
+| Android 16 / targetSdkVersion 36 / component-level `none` | 該当 component は enforcement なし |
+| same-app explicit intent | enforcement 対象外 |
+| cross-app explicit intent / filter mismatch | opt-in 済みなら block |
+| null action intent | `allowNullAction` がなければ opt-in 済み component で block |
+
+### 再検証記録（2026-08-22）
+
+- Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
+- 対応する[主レポート](safer-intents-impact.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
+- 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
+- 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。

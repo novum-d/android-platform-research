@@ -1,39 +1,36 @@
 # CT のデフォルト有効化
 
-## 基本情報（Metadata）
+## 結論と対応
 
-### 調査対象 Android バージョン（Android Versions）
+Android 17 では、targetSdkVersion 37 以上のアプリで certificate transparency (CT) がデフォルトで有効になる、と公式文書は説明している。Android 16 では CT は利用可能だったが、Network Security Config などでアプリが opt-in する必要があった。
 
-比較元:
-- android-16.0.0_r4
+この変更により、公開 TLS 証明書を使う HTTPS 接続で CT 要件を満たさない証明書チェーンがある場合、targetSdkVersion 37 更新後に接続失敗などの互換性影響が発生する可能性がある。特に独自 CA、private PKI、検証環境、証明書発行運用が CT に対応していない場合は確認が必要である。
 
-比較先:
-- android-17.0.0_r1
+AOSP では `NetworkSecurityConfig.certificateTransparencyVerificationRequiredDefault()` が `certificateTransparencyDefaultEnabled()` と `CompatChanges.isChangeEnabled(DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY)` を確認して CT のデフォルト状態を決める。`RootTrustManager` / `NetworkSecurityTrustManager` は Conscrypt へ `ConscryptNetworkSecurityPolicy` を渡すコードパスを持つため、platform TLS 証明書検証に接続される。
 
-以前の targetSdkVersion:
-- 36
+- 主分類: TARGET_SDK_37_CONDITIONAL
+- 信頼度: High
 
-対象 targetSdkVersion:
-- 37
+### 最初に確認する対応候補
 
-### Behavior Change 文書（Behavior Change Source）
+- アプリの HTTPS / TLS 接続先を棚卸しし、公開証明書チェーンが CT 要件を満たしているか確認する。
 
-文書:
-https://developer.android.com/about/versions/17/behavior-changes-17
+- Android 16 で CT に opt-in していないアプリは、Android 17 / targetSdkVersion 37 でデフォルト有効になった場合の接続テストを行う。
 
-関連文書:
-- https://developer.android.com/privacy-and-security/security-config#CertificateTransparencySummary
-- https://developer.android.com/privacy-and-security/security-config#certificateTransparency
+- Network Security Config の CT 関連設定、debug-overrides、domain-config、certificate pinning の組み合わせを確認する。
 
-セクション:
-Enable CT by default
+適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
+### 主な未確認・制約
 
-ページ種別:
-- Android 17 以上をターゲットにするアプリ
+- 2026-08-22の再検証では、実機観測を新規実施していない。
 
-### 分類スナップショット（Classification Snapshot）
+## 対象条件と影響
 
-主分類（Primary classification）:
+<a id="分類スナップショットclassification-snapshot"></a>
+
+### 分類スナップショット
+
+主分類:
 - TARGET_SDK_37_CONDITIONAL
 
 公式文書からの初期適用条件判断:
@@ -51,17 +48,11 @@ Enable CT by default
 | 追加の実行時条件があるか | はい | platform TLS / HTTPS 証明書検証、CT policy、Network Security Config、証明書チェーンが関係する。 |
 | Compat Change ID が関係するか | はい | `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY = 407952621L`。 |
 
-### 調査日（Investigation Date）
+<a id="適用条件分類applicability-classification"></a>
 
-2026-06-18
+### 適用条件分類
 
-### 信頼度（Confidence）
-
-- High
-
-### 適用条件分類（Applicability Classification）
-
-適用される条件（Applies when）:
+適用される条件:
 - [ ] targetSdkVersion に関係なく Android 17 の全アプリへ適用
 - [ ] Android 17 以上かつ targetSdkVersion 37 以上で適用
 - [x] targetSdkVersion 37 以上かつ追加の実行時条件を満たす場合に適用
@@ -69,7 +60,7 @@ Enable CT by default
 - [ ] API 追加のみであり、挙動変更ではない
 - [ ] 未確認 / 追加根拠が必要
 
-必要な実行時条件（Required runtime conditions）:
+必要な実行時条件:
 - Android バージョン: Android 17 以上。
 - targetSdkVersion: 37 以上。AOSP の `@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)` で確認。
 - 端末 / フォーム ファクタ: 公式抜粋では条件なし。
@@ -82,30 +73,195 @@ Compat framework:
 - 既定状態: targetSdkVersion 36 ではデフォルト無効、targetSdkVersion 37 以上でデフォルト有効。
 - テスト時に切り替え可能か: compat change として切り替え可能。
 
-分類信頼度（Classification confidence）:
+分類信頼度:
 - High
 
-分類根拠（Classification evidence）:
+分類根拠:
 - 公式ドキュメントページ: `behavior-changes-17`
 - 検証対象の適用条件文: Android 17 / API level 37 以上を target にするアプリでは CT がデフォルト有効になり、Android 16 では opt-in が必要だった。
 - AOSP targetSdk ゲート: `packages/NetworkSecurityConfig/platform/src/android/security/net/config/NetworkSecurityConfig.java` の `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY` が `@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)`。
-- Compat framework entry: `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY = 407952621L`。
+- Compat frameworkの項目: `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY = 407952621L`。
 
----
+<a id="変更内容what-changed"></a>
 
-# エグゼクティブサマリー
+### 変更内容
 
-Android 17 では、targetSdkVersion 37 以上のアプリで certificate transparency (CT) がデフォルトで有効になる、と公式文書は説明している。Android 16 では CT は利用可能だったが、Network Security Config などでアプリが opt-in する必要があった。
+公式文書上の変更点:
+- Android 17 / targetSdkVersion 37 以上のアプリでは certificate transparency (CT) がデフォルトで有効になる。
+- Android 16 では CT は利用可能だったが、アプリが opt-in する必要があった。
+- Network Security Config の CT 関連ドキュメントが参照されているため、アプリの network security policy と TLS 証明書検証に関係する変更と考えられる。
 
-この変更により、公開 TLS 証明書を使う HTTPS 接続で CT 要件を満たさない証明書チェーンがある場合、targetSdkVersion 37 更新後に接続失敗などの互換性影響が発生する可能性がある。特に独自 CA、private PKI、検証環境、証明書発行運用が CT に対応していない場合は確認が必要である。
+AOSP で確認した点:
+- `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY = 407952621L` は `@ChangeId` かつ `@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)`。
+- `certificateTransparencyVerificationRequiredDefault()` は `certificateTransparencyDefaultEnabled()` と `CompatChanges.isChangeEnabled(DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY)` が true の場合にデフォルト true を返す。
+- `NetworkSecurityConfig.Builder` の `mCertificateTransparencyVerificationRequired` はデフォルト値として `certificateTransparencyVerificationRequiredDefault()` を使う。
+- `RootTrustManager.getNetworkSecurityPolicy()` と `NetworkSecurityConfig.setNetworkSecurityPolicy()` は Conscrypt へ `ConscryptNetworkSecurityPolicy` を渡す。
+- `XmlConfigSource` は `certificateTransparency` 要素により Network Security Config 側の明示設定を builder に反映する。
 
-AOSP では `NetworkSecurityConfig.certificateTransparencyVerificationRequiredDefault()` が `certificateTransparencyDefaultEnabled()` と `CompatChanges.isChangeEnabled(DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY)` を確認して CT のデフォルト状態を決める。`RootTrustManager` / `NetworkSecurityTrustManager` は Conscrypt へ `ConscryptNetworkSecurityPolicy` を渡すコードパスを持つため、platform TLS 証明書検証に接続される。
+#### 適用条件
 
----
+公式文書と AOSP 根拠から、Android 17 以上、targetSdkVersion 37 以上、platform の TLS / HTTPS 証明書検証を使う通信に適用される条件付き変更と分類する。
 
-# 公式ドキュメント確認
+<a id="os-アップデート時の挙動os-update-behavior"></a>
 
-## 原文（Statement）
+##### OS アップデート時の挙動
+
+- Android 17 にアップデートしただけで適用されるか: いいえ。targetSdkVersion 36 では compat change がデフォルト有効ではない。
+- targetSdkVersion に依存しない根拠: なし。AOSP は `@EnabledAfter(BAKLAVA)` を使う。
+- Android 16 以前での挙動: 公式文書上、CT は利用可能だがアプリ側の opt-in が必要。AOSP でも Android 17 タグでデフォルト有効化ゲートが追加されている。
+
+<a id="targetsdkversion-37-以上での挙動targetsdkversion-37-behavior"></a>
+
+##### targetSdkVersion 37 以上での挙動
+
+- targetSdkVersion 37 以上で適用されるか: はい。`DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY` が `@EnabledAfter(BAKLAVA)` でデフォルト有効。
+- Android 17 以外で targetSdkVersion 37 にした場合の挙動: Android 17 platform の `frameworks-base` 実装に依存する。Android 16 platform では公式文書上 opt-in。
+- opt-out / 一時 override の有無: compat change としてテスト時に切り替え可能。Network Security Config の CT 設定により明示的な設定が可能。
+
+<a id="その他の条件other-conditions"></a>
+
+##### その他の条件
+
+- 端末 / フォーム ファクタ: 公式抜粋では条件なし。
+- 権限: 公式抜粋では条件なし。通常のネットワーク通信では `INTERNET` permission が関係するが、CT policy 自体のゲートかは未確認。
+- API 利用: platform trust manager、Network Security Config、HTTPS / TLS、証明書チェーン検証。
+- manifest 属性: `android:networkSecurityConfig` が関係する可能性がある。
+- コンポーネント境界: アプリ プロセス、Network Security Config parser、TrustManager / Conscrypt、certificate transparency verification、server certificate chain にまたがる。
+
+### 影響分析
+
+<a id="影響を受けるアプリaffected-apps"></a>
+
+#### 影響を受けるアプリ
+
+影響を受ける可能性があるアプリ:
+- targetSdkVersion 37 へ更新し、platform TLS / HTTPS 通信を行うアプリ。
+- CT に対応していない証明書チェーンを使う backend に接続するアプリ。
+- 検証環境、社内環境、private PKI、独自 CA、証明書 pinning と CT policy の組み合わせを持つアプリ。
+- Network Security Config で CT に明示 opt-in していなかったが、Android 17 でデフォルト有効化の対象になるアプリ。
+
+<a id="影響を受けないアプリnon-affected-apps"></a>
+
+#### 影響を受けないアプリ
+
+影響が限定的または対象外と考えられるケース:
+- ネットワーク通信を行わないアプリ。
+- platform TLS / HTTPS 証明書検証を使わない通信だけを行うアプリ。ただし独自 TLS stack の扱いは別途確認が必要。
+- すべての接続先証明書チェーンが CT 要件を満たしているアプリ。
+- Android 16 ですでに CT に opt in しており、接続先が検証済みのアプリ。
+- Network Security Config で対象外または opt-out として明示設定されているケース。
+
+### 顧客影響
+
+#### 影響度
+
+- 人間による判断が必要
+
+※ 最終 severity / priority は人間が判断する。このレポートでは確定しない。
+
+#### ビジネス影響
+
+- ユーザー影響: CT 要件を満たさない証明書を使う endpoint への接続が失敗すると、ログイン、API 通信、決済、コンテンツ取得などが利用できなくなる可能性がある。
+- 運用影響: backend 証明書の発行元、CT log inclusion、検証環境 / staging 環境の証明書運用を確認する必要がある可能性がある。
+- 開発影響: Network Security Config、証明書 pinning、debug / staging 設定、targetSdkVersion 37 テストを見直す必要がある可能性がある。
+
+### サービス影響例
+
+このセクションは、公式文書と AOSP 根拠から導いた「起こりうる影響例」を記録する。特定サービスで実際に発生確認した事実ではない。
+
+<a id="例1example-1-stripe--paypal--firebase-auth-と並行して使う自社-https-api"></a>
+
+#### 例1: Stripe / PayPal / Firebase Auth と並行して使う自社 HTTPS API
+
+- 具体サービス例: Stripe / PayPal 決済、Firebase Auth ログイン、Cloudflare / Fastly 配下の自社 API を同じアプリから呼び出す構成。
+- 影響を受ける実装パターン: CT 要件を満たさない公開証明書チェーンを使う endpoint に platform TLS で接続する実装。
+- 発生条件: Android 17 / targetSdkVersion 37 で CT がデフォルト有効になり、証明書チェーンが CT policy を満たさない場合。
+- ユーザーに見える症状: API 通信失敗、ログイン不能、決済失敗、コンテンツ取得失敗の可能性。
+- 技術的に起きていること: platform TLS の certificate transparency policy が default enabled になり、対象 host の公開証明書チェーンが CT 要件を満たさないと handshake が失敗する。
+- 開発・運用への影響: 証明書発行、CT log inclusion、証明書更新手順の確認が必要になる可能性。
+- 対応候補: 接続先証明書の CT 対応を棚卸しし、Android 16 opt-in または Android 17 環境で事前検証する。
+- 根拠: 公式 statement とレポートの期待挙動。
+- 信頼度: Medium
+- 注意: Stripe / PayPal / Firebase Auth で発生確認した事実ではない。実際のリスクは、アプリが接続する各 host の証明書と Network Security Config に依存する。
+
+<a id="例2example-2-okta--microsoft-entra-id-連携アプリの-staging--private-pki-環境"></a>
+
+#### 例2: Okta / Microsoft Entra ID 連携アプリのステージング / 非公開PKI環境
+
+- 具体サービス例: Okta / Microsoft Entra ID で認証し、その後に private CA の staging API や社内 API へ接続する業務アプリ。
+- 影響を受ける実装パターン: public CT log に載らない証明書や private trust anchor を使う接続。
+- 発生条件: Android 17 / targetSdkVersion 37 で CT デフォルト ポリシーが staging endpoint にも適用される場合。
+- ユーザーに見える症状: 社内検証や beta build でだけ通信失敗する可能性。
+- 技術的に起きていること: production IdP への接続は成功しても、アプリ固有の staging / private endpoint で CT policy または Network Security Config の扱いが異なり接続に失敗する。
+- 開発・運用への影響: Network Security Config、debug overrides、private PKI 例外条件の確認が必要になる可能性。
+- 対応候補: staging証明書運用を見直し、公式CT policyと必要に応じたConscrypt側evidenceから対象外条件を確認する。
+- 根拠: 公式 statement、AOSP の CT デフォルト ゲート、Network Security Config の CT policy path。
+- 信頼度: Medium
+- 注意: Okta / Microsoft Entra ID で発生確認した事実ではない。private CA / user-added CA / debug override の扱いは Network Security Config と証明書設定ごとの確認が必要。
+
+## 対応と検証
+
+<a id="対応候補required-actions"></a>
+
+### 対応候補
+
+<a id="必須対応must"></a>
+
+#### 必須対応
+
+- アプリの HTTPS / TLS 接続先を棚卸しし、公開証明書チェーンが CT 要件を満たしているか確認する。
+- Android 16 で CT に opt-in していないアプリは、Android 17 / targetSdkVersion 37 でデフォルト有効になった場合の接続テストを行う。
+- Network Security Config の CT 関連設定、debug-overrides、domain-config、certificate pinning の組み合わせを確認する。
+- targetSdkVersion 37 更新前に、デフォルト CT policy と Network Security Config の明示設定を組み合わせて接続テストを行う。
+
+<a id="推奨対応recommended"></a>
+
+#### 対応候補
+
+- staging / QA / internal API endpoint も含め、証明書発行と CT log inclusion の運用を backend / infra owner と確認する。
+- CT 検証失敗時のエラーログ、メトリクス、ユーザー向け fallback を整備する。
+- Android 16 の opt-in 設定で事前に CT を有効化し、接続先の互換性を早期検証する。
+
+<a id="任意対応optional"></a>
+
+#### 任意対応
+
+- 証明書 pinning を利用している場合、pin 更新手順と CT policy の関係を security review で確認する。
+- 独自 TrustManager / TLS stack を使う箇所があれば、platform CT policy の適用有無を別途整理する。
+
+<a id="検証方法verification-method"></a>
+
+### 検証方法
+
+<a id="検証マトリクスmatrix"></a>
+
+#### 検証マトリクス
+
+| 端末 OS | targetSdkVersion | Compat flag | 期待される挙動 |
+| --- | --- | --- | --- |
+| Android 16 | 36 | default | 公式文書上、CT は利用可能だがアプリの opt-in が必要。 |
+| Android 17 | 36 | default | `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY` はデフォルト無効。CT は明示 opt-in が必要。 |
+| Android 17 | 37 | default | 公式文書上、CT がデフォルト有効。CT 要件を満たさない証明書チェーンでは接続影響の可能性。 |
+| Android 17 | 36 | force-enabled | `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY` を有効化すると CT デフォルト有効化コードパスを検証できる。 |
+| Android 17 | 37 | force-disabled | `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY` を無効化すると CT デフォルト有効化コードパスとの切り分けができる。 |
+
+<a id="手順steps"></a>
+
+#### 手順
+
+- targetSdk 変更: targetSdkVersion 36 と 37 の test build を用意する。
+- compat framework command: `adb am compat enable|disable DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY <package>`、または Change ID `407952621` を使って切り替える。
+- テスト方法: CT 対応証明書、CT 非対応証明書、staging / private PKI endpoint、Network Security Config の CT 設定あり / なしを分けて HTTPS 接続を確認する。
+- 再現手順: Android 17 device / emulator で対象アプリを install し、targetSdkVersion 36 / 37 の両方で同一 endpoint へ接続する。必要に応じて Android 16 opt-in 設定でも比較する。
+- 期待結果: targetSdkVersion 37 のアプリでは CT がデフォルト有効になり、CT policy を満たさない証明書チェーンで TLS validation failure が起きる可能性がある。targetSdkVersion 36 ではデフォルトで旧 opt-in path が維持される。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+<a id="原文statement"></a>
+
+#### 原文
 
 ページタイトル:
 - Behavior changes: Apps targeting Android 17 or higher
@@ -123,57 +279,19 @@ AOSP では `NetworkSecurityConfig.certificateTransparencyVerificationRequiredDe
 
 > If an app targets Android 17 (API level 37) or higher, certificate transparency (CT) is enabled by default. (On Android 16, CT is available but apps had to opt in.)
 
-## 解釈（Interpretation）
+<a id="解釈interpretation"></a>
+
+#### 解釈
 
 この変更は、Network Security Config / platform TLS validation における certificate transparency のデフォルト ポリシーを、targetSdkVersion 37 以上のアプリで opt-in からデフォルト有効に変える security behavior change である。
 
 アプリ開発者にとって重要なのは、targetSdkVersion 37 へ更新しただけで、従来 CT に opt-in していなかった TLS 接続にも CT 検証が適用される可能性がある点である。証明書やサーバー運用が CT 要件を満たしていない場合、通信失敗として現れる可能性がある。
 
----
+<a id="aosp-調査aosp-investigation"></a>
 
-# 変更内容（What Changed）
+### AOSP 調査
 
-公式文書上の変更点:
-- Android 17 / targetSdkVersion 37 以上のアプリでは certificate transparency (CT) がデフォルトで有効になる。
-- Android 16 では CT は利用可能だったが、アプリが opt-in する必要があった。
-- Network Security Config の CT 関連ドキュメントが参照されているため、アプリの network security policy と TLS 証明書検証に関係する変更と考えられる。
-
-AOSP で確認した点:
-- `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY = 407952621L` は `@ChangeId` かつ `@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)`。
-- `certificateTransparencyVerificationRequiredDefault()` は `certificateTransparencyDefaultEnabled()` と `CompatChanges.isChangeEnabled(DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY)` が true の場合にデフォルト true を返す。
-- `NetworkSecurityConfig.Builder` の `mCertificateTransparencyVerificationRequired` はデフォルト値として `certificateTransparencyVerificationRequiredDefault()` を使う。
-- `RootTrustManager.getNetworkSecurityPolicy()` と `NetworkSecurityConfig.setNetworkSecurityPolicy()` は Conscrypt へ `ConscryptNetworkSecurityPolicy` を渡す。
-- `XmlConfigSource` は `certificateTransparency` 要素により Network Security Config 側の明示設定を builder に反映する。
-
-## 適用条件
-
-公式文書と AOSP 根拠から、Android 17 以上、targetSdkVersion 37 以上、platform の TLS / HTTPS 証明書検証を使う通信に適用される条件付き変更と分類する。
-
-### OS アップデート時の挙動（OS Update Behavior）
-
-- Android 17 にアップデートしただけで適用されるか: いいえ。targetSdkVersion 36 では compat change がデフォルト有効ではない。
-- targetSdkVersion に依存しない根拠: なし。AOSP は `@EnabledAfter(BAKLAVA)` を使う。
-- Android 16 以前での挙動: 公式文書上、CT は利用可能だがアプリ側の opt-in が必要。AOSP でも Android 17 タグでデフォルト有効化ゲートが追加されている。
-
-### targetSdkVersion 37 以上での挙動（targetSdkVersion 37 Behavior）
-
-- targetSdkVersion 37 以上で適用されるか: はい。`DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY` が `@EnabledAfter(BAKLAVA)` でデフォルト有効。
-- Android 17 以外で targetSdkVersion 37 にした場合の挙動: Android 17 platform の `frameworks-base` 実装に依存する。Android 16 platform では公式文書上 opt-in。
-- opt-out / 一時 override の有無: compat change としてテスト時に切り替え可能。Network Security Config の CT 設定により明示的な設定が可能。
-
-### その他の条件（Other Conditions）
-
-- 端末 / フォーム ファクタ: 公式抜粋では条件なし。
-- 権限: 公式抜粋では条件なし。通常のネットワーク通信では `INTERNET` permission が関係するが、CT policy 自体のゲートかは未確認。
-- API 利用: platform trust manager、Network Security Config、HTTPS / TLS、証明書チェーン検証。
-- manifest 属性: `android:networkSecurityConfig` が関係する可能性がある。
-- コンポーネント境界: アプリ プロセス、Network Security Config parser、TrustManager / Conscrypt、certificate transparency verification、server certificate chain にまたがる。
-
----
-
-# AOSP 調査（AOSP Investigation）
-
-## チェックアウト状態
+#### チェックアウト状態
 
 根拠利用前に確認したコマンド:
 
@@ -192,7 +310,9 @@ git -C frameworks-base tag --list 'android-17*'
 - ソース根拠は `android-16.0.0_r4` と `android-17.0.0_r1` の明示的なタグ比較、および `android-17.0.0_r1` 上のシンボル確認に限定した。
 - `frameworks-base` working tree は clean のため、ローカル作業ツリーの変更を platform 根拠として誤採用するリスクは確認されていない。
 
-## 関連ファイル（Related Files）
+<a id="関連ファイルrelated-files"></a>
+
+#### 関連ファイル
 
 - `packages/NetworkSecurityConfig/platform/src/android/security/net/config/NetworkSecurityConfig.java`
 - `packages/NetworkSecurityConfig/platform/src/android/security/net/config/NetworkSecurityTrustManager.java`
@@ -204,7 +324,9 @@ git -C frameworks-base tag --list 'android-17*'
 注記:
 - `android-17.0.0_r1`の`frameworks-base`ではNetwork Security Config、API surface、compat framework定義まで確認済みである。実際のCT verification implementationを担うConscryptなど別projectの内部は本調査の検索範囲外であり、追加evidence対象として残る。
 
-## 確認したソース文脈（Source Context Reviewed）
+<a id="確認したソース文脈source-context-reviewed"></a>
+
+#### 確認したソース文脈
 
 | ファイル / シンボル | Android 16 の基準挙動 | Android 17 の挙動 | 関連性 |
 | --- | --- | --- | --- |
@@ -215,12 +337,14 @@ git -C frameworks-base tag --list 'android-17*'
 | `XmlConfigSource.parseCertificateTransparency()` | app opt-in の CT 設定を parse する。 | CT 要素の明示設定は引き続き builder に反映され、デフォルト有効化への opt-out / override path になる。 | デフォルト有効化だけでなく Network Security Config による明示制御が可能であることの根拠。 |
 
 必要な context:
-- Entry point / caller: アプリの platform TLS / HTTPS 接続 -> `RootTrustManager` / `NetworkSecurityTrustManager` -> Conscrypt certificate validation。
+- 入口 / 呼出元: アプリの platform TLS / HTTPS 接続 -> `RootTrustManager` / `NetworkSecurityTrustManager` -> Conscrypt certificate validation。
 - 関連 class / service の責務: `NetworkSecurityConfig` はアプリ / domain ごとの network security policy を保持し、`RootTrustManager` は hostname に応じた設定を選ぶ。
 - app API / system event から変更箇所までの runtime path: アプリ TLS handshake -> hostname-aware trust manager -> `NetworkSecurityConfig` -> `ConscryptNetworkSecurityPolicy` -> CT verification policy。
 - 関係しないコードパスを除外した理由: `ManifestConfigSource.DEPRECATE_USES_CLEARTEXT_TRAFFIC` は同じ Network Security Config 周辺の別 Change ID であり、CT デフォルト有効化とは別変更として除外した。
 
-## 差分解釈（Diff Interpretation）
+<a id="差分解釈diff-interpretation"></a>
+
+#### 差分解釈
 
 | 観測した差分 | 解釈 | Behavior Change との関連 | 信頼度 |
 | --- | --- | --- | --- |
@@ -236,7 +360,9 @@ git -C frameworks-base tag --list 'android-17*'
 - Changed default: targetSdkVersion 37 以上では CT が opt-in ではなくデフォルト有効。
 - No behavior change found: 該当しない。
 
-## 事実（Evidence）
+<a id="事実evidence"></a>
+
+#### 事実
 
 事実:
 - 公式 Behavior Change 文書は、targetSdkVersion 37 以上のアプリで certificate transparency (CT) が default で enabled になると述べている。
@@ -265,7 +391,9 @@ git -C frameworks-base tag --list 'android-17*'
 - 公式文書と AOSP 根拠が一致するため、primary classification は `TARGET_SDK_37_CONDITIONAL` とする。
 - Android 17 / targetSdkVersion 37 以上で platform TLS / HTTPS 証明書検証を使う場合、CT がデフォルト有効になる。
 
-## 適用ゲート根拠（Applicability Gate Evidence）
+<a id="適用ゲート根拠applicability-gate-evidence"></a>
+
+#### 適用ゲート根拠
 
 - targetSdkVersion ゲート: `@EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)`。targetSdkVersion 37 以上でデフォルト有効。
 - CompatChanges.isChangeEnabled / ChangeId: `CompatChanges.isChangeEnabled(DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY)`、Change ID `407952621L`。
@@ -278,132 +406,90 @@ git -C frameworks-base tag --list 'android-17*'
 - ゲート結論: Android 17 上で targetSdkVersion 37 以上、かつ platform TLS / HTTPS certificate validation を使う通信に CT デフォルト ポリシーが適用される。
 - ソース文脈からの推論: TrustManager が hostname に応じた `NetworkSecurityConfig` を取得し、Conscrypt policy として CT 設定を渡す。
 
----
+<a id="結論conclusion"></a>
 
-# 影響分析
-
-## 影響を受けるアプリ（Affected Apps）
-
-影響を受ける可能性があるアプリ:
-- targetSdkVersion 37 へ更新し、platform TLS / HTTPS 通信を行うアプリ。
-- CT に対応していない証明書チェーンを使う backend に接続するアプリ。
-- 検証環境、社内環境、private PKI、独自 CA、証明書 pinning と CT policy の組み合わせを持つアプリ。
-- Network Security Config で CT に明示 opt-in していなかったが、Android 17 でデフォルト有効化の対象になるアプリ。
-
-## 影響を受けないアプリ（Non-Affected Apps）
-
-影響が限定的または対象外と考えられるケース:
-- ネットワーク通信を行わないアプリ。
-- platform TLS / HTTPS 証明書検証を使わない通信だけを行うアプリ。ただし独自 TLS stack の扱いは別途確認が必要。
-- すべての接続先証明書チェーンが CT 要件を満たしているアプリ。
-- Android 16 ですでに CT に opt in しており、接続先が検証済みのアプリ。
-- Network Security Config で対象外または opt-out として明示設定されているケース。
-
----
-
-# 顧客影響
-
-## 影響度
-
-- 人間による判断が必要
-
-※ 最終 severity / priority は人間が判断する。このレポートでは確定しない。
-
-## ビジネス影響
-
-- ユーザー影響: CT 要件を満たさない証明書を使う endpoint への接続が失敗すると、ログイン、API 通信、決済、コンテンツ取得などが利用できなくなる可能性がある。
-- 運用影響: backend 証明書の発行元、CT log inclusion、検証環境 / staging 環境の証明書運用を確認する必要がある可能性がある。
-- 開発影響: Network Security Config、証明書 pinning、debug / staging 設定、targetSdkVersion 37 テストを見直す必要がある可能性がある。
-
----
-
-# サービス影響例
-
-このセクションは、公式文書と AOSP 根拠から導いた「起こりうる影響例」を記録する。特定サービスで実際に発生確認した事実ではない。
-
-## 例1（Example 1）: Stripe / PayPal / Firebase Auth と並行して使う自社 HTTPS API
-
-- 具体サービス例: Stripe / PayPal 決済、Firebase Auth ログイン、Cloudflare / Fastly 配下の自社 API を同じアプリから呼び出す構成。
-- 影響を受ける実装パターン: CT 要件を満たさない公開証明書チェーンを使う endpoint に platform TLS で接続する実装。
-- 発生条件: Android 17 / targetSdkVersion 37 で CT がデフォルト有効になり、証明書チェーンが CT policy を満たさない場合。
-- ユーザーに見える症状: API 通信失敗、ログイン不能、決済失敗、コンテンツ取得失敗の可能性。
-- 技術的に起きていること: platform TLS の certificate transparency policy が default enabled になり、対象 host の公開証明書チェーンが CT 要件を満たさないと handshake が失敗する。
-- 開発・運用への影響: 証明書発行、CT log inclusion、証明書更新手順の確認が必要になる可能性。
-- 推奨対応候補: 接続先証明書の CT 対応を棚卸しし、Android 16 opt-in または Android 17 環境で事前検証する。
-- 根拠: 公式 statement とレポートの期待挙動。
-- 信頼度: Medium
-- 注意: Stripe / PayPal / Firebase Auth で発生確認した事実ではない。実際のリスクは、アプリが接続する各 host の証明書と Network Security Config に依存する。
-
-## 例2（Example 2）: Okta / Microsoft Entra ID 連携アプリの staging / private PKI 環境
-
-- 具体サービス例: Okta / Microsoft Entra ID で認証し、その後に private CA の staging API や社内 API へ接続する業務アプリ。
-- 影響を受ける実装パターン: public CT log に載らない証明書や private trust anchor を使う接続。
-- 発生条件: Android 17 / targetSdkVersion 37 で CT デフォルト ポリシーが staging endpoint にも適用される場合。
-- ユーザーに見える症状: 社内検証や beta build でだけ通信失敗する可能性。
-- 技術的に起きていること: production IdP への接続は成功しても、アプリ固有の staging / private endpoint で CT policy または Network Security Config の扱いが異なり接続に失敗する。
-- 開発・運用への影響: Network Security Config、debug overrides、private PKI 例外条件の確認が必要になる可能性。
-- 推奨対応候補: staging証明書運用を見直し、公式CT policyと必要に応じたConscrypt側evidenceから対象外条件を確認する。
-- 根拠: 公式 statement、AOSP の CT デフォルト ゲート、Network Security Config の CT policy path。
-- 信頼度: Medium
-- 注意: Okta / Microsoft Entra ID で発生確認した事実ではない。private CA / user-added CA / debug override の扱いは Network Security Config と証明書設定ごとの確認が必要。
-
----
-
-# 対応候補（Required Actions）
-
-## 必須対応（Must）
-
-- アプリの HTTPS / TLS 接続先を棚卸しし、公開証明書チェーンが CT 要件を満たしているか確認する。
-- Android 16 で CT に opt-in していないアプリは、Android 17 / targetSdkVersion 37 でデフォルト有効になった場合の接続テストを行う。
-- Network Security Config の CT 関連設定、debug-overrides、domain-config、certificate pinning の組み合わせを確認する。
-- targetSdkVersion 37 更新前に、デフォルト CT policy と Network Security Config の明示設定を組み合わせて接続テストを行う。
-
-## 推奨対応（Recommended）
-
-- staging / QA / internal API endpoint も含め、証明書発行と CT log inclusion の運用を backend / infra owner と確認する。
-- CT 検証失敗時のエラーログ、メトリクス、ユーザー向け fallback を整備する。
-- Android 16 の opt-in 設定で事前に CT を有効化し、接続先の互換性を早期検証する。
-
-## 任意対応（Optional）
-
-- 証明書 pinning を利用している場合、pin 更新手順と CT policy の関係を security review で確認する。
-- 独自 TrustManager / TLS stack を使う箇所があれば、platform CT policy の適用有無を別途整理する。
-
----
-
-# 検証方法（Verification Method）
-
-## 検証マトリクス（Matrix）
-
-| 端末 OS | targetSdkVersion | Compat flag | 期待される挙動 |
-| --- | --- | --- | --- |
-| Android 16 | 36 | default | 公式文書上、CT は利用可能だがアプリの opt-in が必要。 |
-| Android 17 | 36 | default | `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY` はデフォルト無効。CT は明示 opt-in が必要。 |
-| Android 17 | 37 | default | 公式文書上、CT がデフォルト有効。CT 要件を満たさない証明書チェーンでは接続影響の可能性。 |
-| Android 17 | 36 | force-enabled | `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY` を有効化すると CT デフォルト有効化コードパスを検証できる。 |
-| Android 17 | 37 | force-disabled | `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY` を無効化すると CT デフォルト有効化コードパスとの切り分けができる。 |
-
-## 手順（Steps）
-
-- targetSdk 変更: targetSdkVersion 36 と 37 の test build を用意する。
-- compat framework command: `adb am compat enable|disable DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY <package>`、または Change ID `407952621` を使って切り替える。
-- テスト方法: CT 対応証明書、CT 非対応証明書、staging / private PKI endpoint、Network Security Config の CT 設定あり / なしを分けて HTTPS 接続を確認する。
-- 再現手順: Android 17 device / emulator で対象アプリを install し、targetSdkVersion 36 / 37 の両方で同一 endpoint へ接続する。必要に応じて Android 16 opt-in 設定でも比較する。
-- 期待結果: targetSdkVersion 37 のアプリでは CT がデフォルト有効になり、CT policy を満たさない証明書チェーンで TLS validation failure が起きる可能性がある。targetSdkVersion 36 ではデフォルトで旧 opt-in path が維持される。
-
----
-
-# 結論（Conclusion）
+### 結論
 
 AOSP では `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY = 407952621L` が `@EnabledAfter(BAKLAVA)` として定義され、`certificateTransparencyVerificationRequiredDefault()` がこの compat change を見て CT のデフォルト状態を決めることを確認した。HTTPS 接続先の証明書が CT 要件を満たしていない場合、targetSdkVersion 37 更新後に通信互換性リスクがある。
 
 primary classification は `TARGET_SDK_37_CONDITIONAL`、confidence は High とする。
 
----
+## 調査情報と参照
 
-# 人間の判断欄
+<a id="基本情報metadata"></a>
 
-最終優先度（Final Priority）:
+### 基本情報
+
+<a id="調査対象-android-バージョンandroid-versions"></a>
+
+#### 調査対象 Android バージョン
+
+比較元:
+- android-16.0.0_r4
+
+比較先:
+- android-17.0.0_r1
+
+以前の targetSdkVersion:
+- 36
+
+対象 targetSdkVersion:
+- 37
+
+<a id="behavior-change-文書behavior-change-source"></a>
+
+<a id="behavior-change-文書"></a>
+
+#### 挙動変更の公式文書
+
+文書:
+https://developer.android.com/about/versions/17/behavior-changes-17
+
+関連文書:
+- https://developer.android.com/privacy-and-security/security-config#CertificateTransparencySummary
+- https://developer.android.com/privacy-and-security/security-config#certificateTransparency
+
+セクション:
+Enable CT by default
+
+ページ種別:
+- Android 17 以上をターゲットにするアプリ
+
+<a id="調査日investigation-date"></a>
+
+#### 調査日
+
+2026-06-18
+
+<a id="信頼度confidence"></a>
+
+#### 信頼度
+
+- High
+
+<a id="参照references"></a>
+
+### 参照
+
+<a id="ドキュメントdocumentation"></a>
+
+#### ドキュメント
+
+- https://developer.android.com/about/versions/17/behavior-changes-17
+- https://developer.android.com/privacy-and-security/security-config#CertificateTransparencySummary
+- https://developer.android.com/privacy-and-security/security-config#certificateTransparency
+
+#### AOSP
+
+- 確認済みの比較元 tag: `android-16.0.0_r4`
+- 確認済みの比較先 tag: `android-17.0.0_r1`
+
+## 所有者の判断
+
+<a id="人間の判断欄"></a>
+
+
+最終優先度:
 - 人間による判断が必要
 
 最終影響度:
@@ -421,70 +507,146 @@ primary classification は `TARGET_SDK_37_CONDITIONAL`、confidence は High と
 判断メモ:
 - targetSdkVersion 37 対応時に、証明書 / CT 対応確認をどの優先度で顧客へ案内するかを判断する。
 
----
+## 更新・再検証履歴
 
-# 参照（References）
+### 再検証記録（2026-08-22）
 
-## ドキュメント（Documentation）
+<a id="調査日investigation-date-1"></a>
 
-- https://developer.android.com/about/versions/17/behavior-changes-17
-- https://developer.android.com/privacy-and-security/security-config#CertificateTransparencySummary
-- https://developer.android.com/privacy-and-security/security-config#certificateTransparency
-
-## AOSP
-
-- 確認済みの比較元 tag: `android-16.0.0_r4`
-- 確認済みの比較先 tag: `android-17.0.0_r1`
-
----
-
-## 再検証記録（2026-08-22）
-
-### 調査日（Investigation Date）
+#### 調査日
 
 - 2026-08-22
 
-### 公式ドキュメント再確認（Original Documentation Recheck）
+<a id="公式ドキュメント再確認original-documentation-recheck"></a>
+
+#### 公式ドキュメント再確認
 
 - Android 17 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps / target: 2026-08-14 UTC。
 - Android 17 compat framework 一覧は 2026-08-22 時点でも HTTP 404 のため、公式 Behavior Change 文書と AOSP annotation / gate を正とした。
 - 既存の引用は短い要約として扱い、適用条件は公式ページ種別と AOSP gate の両方で再評価した。
 
-### AOSP 証拠ワークスペース（AOSP Evidence Workspaces）
+<a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-| AOSP project | Official remote URL | Checkout path | Working tree | From tag / resolved commit | To tag / resolved commit | Comparison command | Dirty risk / limitations |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform/frameworks/base` | `https://android.googlesource.com/platform/frameworks/base` | `frameworks-base/` | Clean | `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4` | `android-17.0.0_r1` / `94b4c163b7dfe5ce3607f7bb8456f9573f7de57d` | `git -C frameworks-base diff --no-renames --name-only android-16.0.0_r4 android-17.0.0_r1` | なし。明示タグ比較のため working tree の内容は根拠に含めない。 |
+#### AOSP 証拠ワークスペース
 
-### ソース文脈・差分解釈の再確認（Source Context Reviewed / Diff Interpretation）
+
+##### `platform/frameworks/base`
+
+- AOSPプロジェクト: `platform/frameworks/base`
+- 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
+- チェックアウト先: `frameworks-base/`
+- 作業ツリー: Clean
+- 比較元タグ / 解決済みコミット: `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 比較先タグ / 解決済みコミット: `android-17.0.0_r1` / `94b4c163b7dfe5ce3607f7bb8456f9573f7de57d`
+- 比較コマンド: `git -C frameworks-base diff --no-renames --name-only android-16.0.0_r4 android-17.0.0_r1`
+- 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
+
+
+<a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
+
+#### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 16 / 17 の最新通常リリースタグが `android-16.0.0_r4` / `android-17.0.0_r1` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
 - タグと解決済み commit が既存調査の比較対象から変わっていないため、本文の evidence record を別タグへ機械的に置換していない。
 - 実機 Observed は新規実施していない。既存の「未実施」「未確認」および不足根拠はそのまま維持した。
 
-### 事実（Facts）
+<a id="事実facts"></a>
+
+#### 事実
 
 - `android-16.0.0_r4` と `android-17.0.0_r1` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
 - 公式 section と AOSP evidence の比較 pair は一致している。
 
-### 観察（Observations）
+<a id="観察observations"></a>
+
+#### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
-### 仮説（Hypotheses）
+<a id="仮説hypotheses"></a>
+
+#### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
-### 結論（Conclusions）
+<a id="結論conclusions"></a>
+
+#### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android17/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
-### Human Decision
+<a id="human-decision"></a>
+
+#### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 17 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
+
+## 要約の補足記録
+
+[関連要約](../../../summaries/target/security/enable-ct-by-default-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
+
+### 対象
+
+Android 17 Behavior Change
+
+比較元:
+- android-16.0.0_r4
+
+比較先:
+- android-17.0.0_r1
+
+以前の targetSdkVersion:
+- 36
+
+対象 targetSdkVersion:
+- 37
+
+<a id="早見マトリクス"></a>
+
+### 早見表
+
+| シナリオ | 影響 |
+| --- | --- |
+| Android 17 / targetSdkVersion 36 | デフォルトでは CT は明示 opt-in が必要。 |
+| Android 17 / targetSdkVersion 37 | 公式文書上は CT がデフォルト有効。 |
+| Android 17 / targetSdkVersion 37 + 必須条件 | CT 要件を満たさない証明書チェーンを使う HTTPS 接続で失敗する可能性。 |
+
+<a id="テストマトリクス"></a>
+
+### 検証の比較表
+
+| 端末 OS | targetSdkVersion | 期待挙動 |
+| --- | --- | --- |
+| Android 16 | 36 | 公式文書上、CT は利用可能だがアプリの opt-in が必要。 |
+| Android 17 | 36 | `DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY` はデフォルト無効。CT は明示 opt-in が必要。 |
+| Android 17 | 37 | CT がデフォルト有効。CT 要件を満たさない証明書チェーンでは接続影響の可能性。 |
+
+### 顧客向け説明
+
+Android 17 では、targetSdkVersion 37 以上のアプリで certificate transparency が既定で有効になります。Android 16 ではアプリが明示的に opt-in した場合だけ CT が使われていましたが、Android 17 / targetSdkVersion 37 では opt-in していない接続にも CT policy が適用される可能性があります。
+
+そのため、公開 HTTPS endpoint、staging endpoint、private PKI、証明書 pinning を利用する通信について、証明書チェーンが CT 要件を満たしているか確認してください。Android 17 AOSP タグ `android-17.0.0_r1` では、`DEFAULT_ENABLE_CERTIFICATE_TRANSPARENCY = 407952621L` が `@EnabledAfter(BAKLAVA)` として定義され、`NetworkSecurityConfig` のデフォルト ポリシーに反映されます。
+
+<a id="根拠evidence"></a>
+
+### 根拠
+
+- 公式ドキュメント: https://developer.android.com/about/versions/17/behavior-changes-17
+- 検証対象の原文: targetSdkVersion 37 以上のアプリでは certificate transparency がデフォルト有効。Android 16 では CT は利用可能だが opt-in が必要。
+- AOSP ファイル: `packages/NetworkSecurityConfig/platform/src/android/security/net/config/NetworkSecurityConfig.java`, `NetworkSecurityTrustManager.java`, `RootTrustManager.java`, `XmlConfigSource.java`
+- AOSP ソース文脈: Change ID、`@EnabledAfter(BAKLAVA)`、`certificateTransparencyVerificationRequiredDefault()`、Conscrypt policy path を確認。
+- 差分解釈: changed condition / changed default / added behavior。targetSdkVersion 37 のデフォルト有効化ゲートと TrustManager policy path。
+- ゲート結論: Android 17 上で targetSdkVersion 37 以上、かつ platform TLS / HTTPS certificate validation を使う通信に CT デフォルト ポリシーが適用される。
+
+### 再検証記録（2026-08-22）
+
+- Android 17 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
+- 対応する[主レポート](enable-ct-by-default.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
+- 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
+- 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。

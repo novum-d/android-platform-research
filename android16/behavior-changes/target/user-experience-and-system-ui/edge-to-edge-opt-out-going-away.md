@@ -1,54 +1,53 @@
-# Edge to edge opt-out going away 調査レポート
+<a id="edge-to-edge-opt-out-going-away-調査レポート"></a>
 
-## 基本情報（Metadata）
+# 画面端までの描画の適用除外を廃止 - 調査レポート
 
-### 調査対象 Android バージョン（Android Versions）
+## 結論と対応
 
-From:
-- android-15.0.0_r36
+Android 16 では、targetSdkVersion 36 以上のアプリで `R.attr.windowOptOutEdgeToEdgeEnforcement` による edge-to-edge 強制の回避が無効になる。
+Android 16 へ OS アップデートしただけで targetSdkVersion 35 以下のアプリにこの変更が適用される根拠は確認していない。
+影響があるのは、Android 15 の edge-to-edge 強制に対して opt-out 属性で対応していたアプリが、targetSdkVersion 36 に上げて Android 16 端末上で動く場合である。
+対応候補は、opt-out 属性への依存をやめ、Compose / Views の insets 対応を実装・検証することである。
 
-To:
-- android-16.0.0_r4
+- 主分類: `TARGET_SDK_36_CONDITIONAL`
+- 信頼度: High
 
-Note:
+### 最初に確認する対応候補
 
-### Behavior Change 文書（Behavior Change Source）
+- targetSdkVersion 36 対応前に、`windowOptOutEdgeToEdgeEnforcement` の利用箇所を棚卸しする。
 
-Document:
-- https://developer.android.com/about/versions/16/behavior-changes-16#edge-to-edge
+- Android 16 端末または emulator で、該当画面の system bars / cutout / IME overlap を確認する。
 
-Section:
-- Edge to edge opt-out going away
+- opt-out 前提の画面では、WindowInsets / Compose insets / Views edge-to-edge guidance に従って余白・スクロール領域・タップ領域を調整する。
 
-### 分類スナップショット（Classification Snapshot）
+適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
+### 主な未確認・制約
 
-主分類（Primary classification）:
+- 当初調査では、互換性フラグで旧挙動へ戻せる可能性は推定にとどまり、公開互換性一覧にも掲載を確認できていない。顧客向けの確実な切戻し手段として案内しない。
+
+## 対象条件と影響
+
+<a id="分類スナップショットclassification-snapshot"></a>
+
+### 分類スナップショット
+
+主分類:
 - `TARGET_SDK_36_CONDITIONAL`
 
-早見表（At-a-glance impact）:
+早見表:
 
-| 確認項目（Question） | 回答（Answer） | 根拠（Evidence） |
+| 確認項目 | 回答 | 根拠 |
 | --- | --- | --- |
 | Android 16 に OS アップデートしただけで適用されるか | No | 公式文書は apps targeting Android 16 / API level 36 の変更として掲載。AOSP でも `DISABLE_OPT_OUT_EDGE_TO_EDGE` が `@EnabledSince(targetSdkVersion = BAKLAVA)` |
 | targetSdkVersion 36 以上が必要か | Yes | `PhoneWindow.DISABLE_OPT_OUT_EDGE_TO_EDGE` Change ID 377864165 が `BAKLAVA` 以上で default enabled |
 | 追加の実行時条件があるか | Yes | Android 16 端末上で実行され、アプリが `R.attr.windowOptOutEdgeToEdgeEnforcement=true` に依存している場合に実質影響が出る |
 | Compat Change ID が関係するか | Yes | AOSP: `DISABLE_OPT_OUT_EDGE_TO_EDGE` / 377864165。公開 compat framework changes ページでは該当 ID / name は検索で見つからなかった |
 
-### 調査日（Investigation Date）
+<a id="適用条件分類applicability-classification"></a>
 
-2026-06-30
+### 適用条件分類
 
-### 信頼度（Confidence）
-
-- High
-
-理由:
-- 公式 Behavior Change 原文、AOSP の `@ChangeId` / `@EnabledSince(BAKLAVA)`、`PhoneWindow` の opt-out 判定、属性コメントの Android 16 差分が一致している。
-- 公開 compat framework changes ページに Change ID は掲載されていないが、AOSP annotation で default state と targetSdkVersion gate を確認できる。
-
-### 適用条件分類（Applicability Classification）
-
-適用される条件（Applies when）:
+適用される条件:
 - [ ] OS update / all apps on Android 16 regardless of targetSdkVersion
 - [ ] targetSdkVersion >= 36 on Android 16+
 - [x] targetSdkVersion >= 36, with additional runtime conditions
@@ -56,42 +55,172 @@ Section:
 - [ ] API addition only, not a behavior change
 - [ ] Unknown / needs more evidence
 
-必要な実行時条件（Required runtime conditions）:
-- Android version: Android 16 以上。公式文書は Android 15 端末上では opt-out が引き続き機能すると明記している。
+必要な実行時条件:
+- Androidバージョン: Android 16 以上。公式文書は Android 15 端末上では opt-out が引き続き機能すると明記している。
 - targetSdkVersion: 36 以上。
-- Device/form factor: 特定 form factor 条件は確認していない。edge-to-edge 表示そのものは system bars / display cutout / insets を含む window 表示に関係する。
-- Permission/API/component condition: Activity / Window theme で `android:windowOptOutEdgeToEdgeEnforcement="true"` を使っていた場合に実質影響が出る。
-- App state/process condition: Activity window 生成時、または application window 以外の window を追加する時の style 判定。
+- 端末・形態: 特定 form factor 条件は確認していない。edge-to-edge 表示そのものは system bars / display cutout / insets を含む window 表示に関係する。
+- 権限・API・コンポーネント条件: Activity / Window theme で `android:windowOptOutEdgeToEdgeEnforcement="true"` を使っていた場合に実質影響が出る。
+- アプリ・プロセス状態の条件: Activity window 生成時、または application window 以外の window を追加する時の style 判定。
 
 Compat framework:
 - Change ID: 377864165
-- Change name: `DISABLE_OPT_OUT_EDGE_TO_EDGE`
-- Default state: `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)`。targetSdkVersion 36 以上で default enabled。
-- Toggleable for testing: AOSP の compat ChangeId として存在するため compat override 対象になり得る。ただし Android Developers の公開 compat framework changes ページでは該当 entry は見つからなかった。
+- 変更名: `DISABLE_OPT_OUT_EDGE_TO_EDGE`
+- 既定状態: `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)`。targetSdkVersion 36 以上で default enabled。
+- テスト時の切替可否: AOSP の compat ChangeId として存在するため compat override 対象になり得る。ただし Android Developers の公開 compat framework changes ページでは該当 entry は見つからなかった。
 
-分類信頼度（Classification confidence）:
+分類信頼度:
 - High
 
-分類根拠（Classification evidence）:
-- Official documentation page: `behavior-changes-16` の `User experience and system UI` セクション。
-- Original applicability statement: apps targeting Android 16 / API level 36 では opt-out 属性が deprecated and disabled。
-- AOSP targetSdk gate: `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)` on Change ID 377864165。
-- Compat framework entry: AOSP annotation あり。公開 compat page は `377864165` / `DISABLE_OPT_OUT_EDGE_TO_EDGE` / `ENFORCE_EDGE_TO_EDGE` で検索したが該当なし。
+分類根拠:
+- 公式文書ページ: `behavior-changes-16` の `User experience and system UI` セクション。
+- 適用条件の公式記述: apps targeting Android 16 / API level 36 では opt-out 属性が deprecated and disabled。
+- AOSPのtargetSdkVersion条件: `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)` on Change ID 377864165。
+- Compat frameworkの項目: AOSP annotation あり。公開 compat page は `377864165` / `DISABLE_OPT_OUT_EDGE_TO_EDGE` / `ENFORCE_EDGE_TO_EDGE` で検索したが該当なし。
 
----
+<a id="変更内容what-changed"></a>
 
-# エグゼクティブサマリー（Executive Summary）
+### 変更内容
 
-Android 16 では、targetSdkVersion 36 以上のアプリで `R.attr.windowOptOutEdgeToEdgeEnforcement` による edge-to-edge 強制の回避が無効になる。
-Android 16 へ OS アップデートしただけで targetSdkVersion 35 以下のアプリにこの変更が適用される根拠は確認していない。
-影響があるのは、Android 15 の edge-to-edge 強制に対して opt-out 属性で対応していたアプリが、targetSdkVersion 36 に上げて Android 16 端末上で動く場合である。
-対応候補は、opt-out 属性への依存をやめ、Compose / Views の insets 対応を実装・検証することである。
+- Android 15 では、targetSdkVersion 35 以上のアプリに edge-to-edge が強制される一方、`windowOptOutEdgeToEdgeEnforcement=true` による opt-out が残っていた。
+- Android 16 では、targetSdkVersion 36 以上のアプリに対して、その opt-out が無効化される。
+- AOSP では `DISABLE_OPT_OUT_EDGE_TO_EDGE` Change ID が追加され、targetSdkVersion 36 以上で default enabled になる。
+- `attrs.xml` の属性説明も、Android 15 の「将来 SDK で deprecated and disabled」から、Android 16 の「BAKLAVA 以上を target する app では ignored」に更新されている。
 
----
+<a id="適用条件applicability"></a>
 
-# 公式ドキュメント確認（Original Documentation）
+#### 適用条件
 
-## 原文（Statement）
+<a id="os-アップデート時の挙動os-update-behavior"></a>
+
+##### OS アップデート時の挙動
+
+- Android 16 にアップデートしただけで適用されるか: 原則 No。
+- targetSdkVersion に依存しない根拠: なし。AOSP の opt-out 無効化は `@EnabledSince(targetSdkVersion = BAKLAVA)` の compat change で制御される。
+- Android 15 以前での挙動: Android 15 端末では、targetSdkVersion 36 のアプリでも `windowOptOutEdgeToEdgeEnforcement` は引き続き機能すると公式文書が明記している。
+
+<a id="targetsdkversion-36-以上での挙動targetsdkversion-36-behavior"></a>
+
+##### targetSdkVersion 36 以上での挙動
+
+- targetSdkVersion 36 以上で適用されるか: Yes。ただし Android 16 端末上での実行が必要。
+- Android 16 以外で targetSdkVersion 36 にした場合の挙動: 公式文書上、Android 15 端末では opt-out は機能し続ける。
+- opt-out / temporary override の有無: `R.attr.windowOptOutEdgeToEdgeEnforcement` による opt-out は Android 16 / targetSdkVersion 36 では無効。AOSP compat override でテスト上の切り替えは可能な可能性があるが、公開 compat page には該当 entry は見つからなかった。
+
+<a id="その他の条件other-conditions"></a>
+
+##### その他の条件
+
+- 端末・形態: 特定の screen size / form factor gate は確認していない。
+- permission: 権限条件なし。
+- API usage: Window / Activity theme で `windowOptOutEdgeToEdgeEnforcement` を使っていた場合。
+- manifest attribute: theme attribute `android:windowOptOutEdgeToEdgeEnforcement="true"`。
+- component boundary: Activity window と、`WindowManagerGlobal.addView()` 経由の application window 以外の window private flag 付与で関連する。
+
+<a id="影響分析impact-analysis"></a>
+
+### 影響分析
+
+<a id="影響を受けるアプリaffected-apps"></a>
+
+#### 影響を受けるアプリ
+
+- Android 15 の edge-to-edge 強制に対して、`android:windowOptOutEdgeToEdgeEnforcement="true"` で一時回避していたアプリ。
+- targetSdkVersion 36 へ更新し、Android 16 端末上で動作するアプリ。
+- system bars / display cutout / IME / gesture navigation 周辺の insets 対応が不十分で、edge-to-edge 表示時にコンテンツがステータスバー・ナビゲーションバー・カットアウト領域と干渉するアプリ。
+
+<a id="影響を受けないアプリnon-affected-apps"></a>
+
+#### 影響を受けないアプリ
+
+- targetSdkVersion 35 以下のまま Android 16 端末上で動作するアプリ。
+- Android 15 端末上で動作する targetSdkVersion 36 アプリ。公式文書上、opt-out は引き続き機能する。
+- すでに edge-to-edge / window insets 対応済みで、opt-out 属性に依存していないアプリ。
+- `windowOptOutEdgeToEdgeEnforcement` を使っていないアプリ。
+
+<a id="顧客影響customer-impact"></a>
+
+### 顧客影響
+
+<a id="影響度impact-level"></a>
+
+#### 影響度
+
+- Medium
+
+※ 仮評価。最終判断は人間が行う。
+
+<a id="ビジネス影響business-impact"></a>
+
+#### ビジネス影響
+
+- ユーザー影響: edge-to-edge 未対応画面では、コンテンツ、ボタン、リスト末尾、入力欄が system bars や cutout と重なる可能性がある。
+- 運用影響: targetSdkVersion 36 対応時の UI 回帰テスト対象が増える。
+- 開発影響: opt-out 属性の削除と、Compose / Views それぞれの insets 対応が必要になる可能性がある。
+
+## 対応と検証
+
+<a id="対応候補required-actions"></a>
+
+### 対応候補
+
+<a id="必須対応must"></a>
+
+#### 必須対応
+
+- targetSdkVersion 36 対応前に、`windowOptOutEdgeToEdgeEnforcement` の利用箇所を棚卸しする。
+- Android 16 端末または emulator で、該当画面の system bars / cutout / IME overlap を確認する。
+- opt-out 前提の画面では、WindowInsets / Compose insets / Views edge-to-edge guidance に従って余白・スクロール領域・タップ領域を調整する。
+
+<a id="推奨対応recommended"></a>
+
+#### 対応候補
+
+- Android 15 / targetSdkVersion 36 と Android 16 / targetSdkVersion 36 を別シナリオとして比較し、公式文書にある OS 差分を確認する。
+- UI screenshot / visual regression test に、gesture navigation、3-button navigation、landscape、display cutout、IME 表示を含める。
+- `windowOptOutEdgeToEdgeEnforcement` は移行完了後に削除する。
+
+<a id="任意対応optional"></a>
+
+#### 任意対応
+
+- compat override による isolated test が可能か、社内検証環境でのみ確認する。公開 compat page に掲載がないため、顧客向け rollback 手段としては扱わない。
+
+<a id="検証方法verification-method"></a>
+
+### 検証方法
+
+<a id="検証マトリクスmatrix"></a>
+
+#### 検証マトリクス
+
+| 端末 OS（Device OS） | targetSdkVersion | Compat flag | 期待挙動 |
+| --- | --- | --- | --- |
+| Android 15 | 35 | default | edge-to-edge enforcement は Android 15 の targetSdkVersion 35 変更として有効。ただし `windowOptOutEdgeToEdgeEnforcement=true` による opt-out は機能する |
+| Android 15 | 36 | default | 公式文書上、`windowOptOutEdgeToEdgeEnforcement` は引き続き機能する |
+| Android 16 | 35 | default | 本変更の opt-out 無効化は適用されない。OS アップデートだけでは targetSdkVersion 36 向け挙動にならない |
+| Android 16 | 36 | default | `DISABLE_OPT_OUT_EDGE_TO_EDGE` が default enabled。`windowOptOutEdgeToEdgeEnforcement` は無効で edge-to-edge を opt-out できない |
+| Android 16 | 35 | force-enabled if available | `DISABLE_OPT_OUT_EDGE_TO_EDGE` を強制有効化できる場合、targetSdkVersion 35 でも opt-out 無効化単体の影響を検証できる可能性がある |
+| Android 16 | 36 | force-disabled if available | `DISABLE_OPT_OUT_EDGE_TO_EDGE` を強制無効化できる場合、旧 opt-out 挙動へ戻るかを検証できる可能性がある |
+
+<a id="手順steps"></a>
+
+#### 手順
+
+- targetSdk変更: 同一 app で targetSdkVersion 35 と 36 の build variant を用意する。
+- compat framework command: `adb shell am compat enable|disable 377864165 <package>` が利用可能か確認する。ただし公開 compat page に掲載がないため、利用可否は端末 build 依存として扱う。
+- テスト方法: `windowOptOutEdgeToEdgeEnforcement=true` の Activity を用意し、status bar / navigation bar / IME / cutout と content の重なり、`decorFitsSystemWindows` 相当の挙動を確認する。
+- 再現手順: Android 15 と Android 16 で同じ Activity を起動し、targetSdkVersion と compat override の組み合わせを切り替える。
+- 期待結果: Android 16 / targetSdkVersion 36 / default では opt-out が効かず、edge-to-edge 前提の描画になる。
+
+## 調査の根拠
+
+<a id="公式ドキュメント確認original-documentation"></a>
+
+### 公式ドキュメント確認
+
+<a id="原文statement"></a>
+
+#### 原文
 
 検証対象 statement:
 
@@ -106,48 +235,21 @@ Android 15 device: R.attr#windowOptOutEdgeToEdgeEnforcement continues to work.
 Android 16 device: R.attr#windowOptOutEdgeToEdgeEnforcement is disabled.
 ```
 
-## 解釈（Interpretation）
+<a id="解釈interpretation"></a>
+
+#### 解釈
 
 この変更は Android 16 の `behavior-changes-16` に掲載されているため、初期分類は targetSdkVersion 36 以上向けである。
 ただし targetSdkVersion 36 だけでは実質影響は発生せず、Android 16 端末上で実行され、かつアプリが `windowOptOutEdgeToEdgeEnforcement=true` に依存している場合に表示挙動が変わる。
 Android 15 端末上では、targetSdkVersion 36 にしても opt-out は引き続き機能するという例外が公式文書で明示されている。
 
----
+<a id="aosp-調査aosp-investigation"></a>
 
-# 変更内容（What Changed）
+### AOSP 調査
 
-- Android 15 では、targetSdkVersion 35 以上のアプリに edge-to-edge が強制される一方、`windowOptOutEdgeToEdgeEnforcement=true` による opt-out が残っていた。
-- Android 16 では、targetSdkVersion 36 以上のアプリに対して、その opt-out が無効化される。
-- AOSP では `DISABLE_OPT_OUT_EDGE_TO_EDGE` Change ID が追加され、targetSdkVersion 36 以上で default enabled になる。
-- `attrs.xml` の属性説明も、Android 15 の「将来 SDK で deprecated and disabled」から、Android 16 の「BAKLAVA 以上を target する app では ignored」に更新されている。
+<a id="関連ファイルrelated-files"></a>
 
-## 適用条件（Applicability）
-
-### OS アップデート時の挙動（OS Update Behavior）
-
-- Android 16 にアップデートしただけで適用されるか: 原則 No。
-- targetSdkVersion に依存しない根拠: なし。AOSP の opt-out 無効化は `@EnabledSince(targetSdkVersion = BAKLAVA)` の compat change で制御される。
-- Android 15 以前での挙動: Android 15 端末では、targetSdkVersion 36 のアプリでも `windowOptOutEdgeToEdgeEnforcement` は引き続き機能すると公式文書が明記している。
-
-### targetSdkVersion 36 以上での挙動（targetSdkVersion 36 Behavior）
-
-- targetSdkVersion 36 以上で適用されるか: Yes。ただし Android 16 端末上での実行が必要。
-- Android 16 以外で targetSdkVersion 36 にした場合の挙動: 公式文書上、Android 15 端末では opt-out は機能し続ける。
-- opt-out / temporary override の有無: `R.attr.windowOptOutEdgeToEdgeEnforcement` による opt-out は Android 16 / targetSdkVersion 36 では無効。AOSP compat override でテスト上の切り替えは可能な可能性があるが、公開 compat page には該当 entry は見つからなかった。
-
-### その他の条件（Other Conditions）
-
-- device/form factor: 特定の screen size / form factor gate は確認していない。
-- permission: 権限条件なし。
-- API usage: Window / Activity theme で `windowOptOutEdgeToEdgeEnforcement` を使っていた場合。
-- manifest attribute: theme attribute `android:windowOptOutEdgeToEdgeEnforcement="true"`。
-- component boundary: Activity window と、`WindowManagerGlobal.addView()` 経由の application window 以外の window private flag 付与で関連する。
-
----
-
-# AOSP 調査（AOSP Investigation）
-
-## 関連ファイル（Related Files）
+#### 関連ファイル
 
 - `core/java/com/android/internal/policy/PhoneWindow.java`
 - `core/res/res/values/attrs.xml`
@@ -155,9 +257,11 @@ Android 15 端末上では、targetSdkVersion 36 にしても opt-out は引き�
 - `services/core/java/com/android/server/wm/ActivityRecord.java`
 - `core/api/current.txt`
 
-## 確認したソース文脈（Source Context Reviewed）
+<a id="確認したソース文脈source-context-reviewed"></a>
 
-| ファイル / シンボル（File / symbol） | Android 15 の基準挙動（baseline） | Android 16 の挙動 | このコードパスを根拠にする理由 |
+#### 確認したソース文脈
+
+| ファイル / シンボル | Android 15 の基準挙動（baseline） | Android 16 の挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
 | `PhoneWindow.DISABLE_OPT_OUT_EDGE_TO_EDGE` | Change ID 377864165 は存在しない | `@ChangeId` + `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)` で追加 | 公式文書の「targetSdkVersion 36 以上で opt-out disabled」を直接制御する gate |
 | `PhoneWindow.isEdgeToEdgeEnforced()` | style の `windowOptOutEdgeToEdgeEnforcement` が true なら edge-to-edge 強制を回避する | `isOptingOutEdgeToEdgeEnforcement()` 経由になり、opt-out enabled 判定が compat change に依存する | edge-to-edge を実際に強制するかどうかを判定する中心ロジック |
@@ -166,14 +270,16 @@ Android 15 端末上では、targetSdkVersion 36 にしても opt-out は引き�
 | `ActivityRecord.mOptOutEdgeToEdge` | style から opt-out を読む | style opt-out に加えて `PhoneWindow.isOptOutEdgeToEdgeEnabled()` を確認する | WindowManager 側の Activity 記録にも同じ opt-out 無効化 gate が反映されている |
 
 必須記入項目（Required context）:
-- Entry point / caller: Activity window の theme 読み込み、`PhoneWindow.generateLayout()`、`WindowManagerGlobal.addView()`、`ActivityRecord` の theme attribute cache。
-- Relevant class or service responsibility: `PhoneWindow` は app window の decor / system bars / edge-to-edge enforcement を設定する。`ActivityRecord` は WindowManager 側で Activity の window style 情報を保持する。
-- Runtime path from app API / system event to changed code: app theme の `windowOptOutEdgeToEdgeEnforcement` -> `PhoneWindow.isEdgeToEdgeEnforced()` / `isOptingOutEdgeToEdgeEnforcement()` -> `PRIVATE_FLAG_EDGE_TO_EDGE_ENFORCED` と decor fitting / bar color の設定。
-- Why unrelated code paths were excluded: SystemUI / PrintSpooler / tests の theme 利用は platform 内部アプリまたはテスト資産であり、顧客アプリ向け Behavior Change の適用 gate 判定には使わない。`OVERRIDE_LAYOUT_IN_DISPLAY_CUTOUT_MODE` は edge-to-edge enforcement に隣接する別 Change ID であり、本件の primary gate ではない。
+- 入口 / 呼出元: Activity window の theme 読み込み、`PhoneWindow.generateLayout()`、`WindowManagerGlobal.addView()`、`ActivityRecord` の theme attribute cache。
+- 関連クラス・サービスの責務: `PhoneWindow` は app window の decor / system bars / edge-to-edge enforcement を設定する。`ActivityRecord` は WindowManager 側で Activity の window style 情報を保持する。
+- アプリAPI・システムイベントから変更箇所への経路: app theme の `windowOptOutEdgeToEdgeEnforcement` -> `PhoneWindow.isEdgeToEdgeEnforced()` / `isOptingOutEdgeToEdgeEnforcement()` -> `PRIVATE_FLAG_EDGE_TO_EDGE_ENFORCED` と decor fitting / bar color の設定。
+- 関連しない経路を除外した理由: SystemUI / PrintSpooler / tests の theme 利用は platform 内部アプリまたはテスト資産であり、顧客アプリ向け Behavior Change の適用 gate 判定には使わない。`OVERRIDE_LAYOUT_IN_DISPLAY_CUTOUT_MODE` は edge-to-edge enforcement に隣接する別 Change ID であり、本件の primary gate ではない。
 
-## 差分解釈（Diff Interpretation）
+<a id="差分解釈diff-interpretation"></a>
 
-| 確認した差分（Observed diff） | 解釈（Interpretation） | Behavior Change との関係 | 信頼度（Confidence） |
+#### 差分解釈
+
+| 確認した差分 | 解釈 | Behavior Change との関係 | 信頼度 |
 | --- | --- | --- | --- |
 | `DISABLE_OPT_OUT_EDGE_TO_EDGE = 377864165` と `@EnabledSince(BAKLAVA)` の追加 | Added behavior / changed condition | targetSdkVersion 36 以上で opt-out を無効化する条件が追加された | High |
 | `isEdgeToEdgeEnforced()` が raw style boolean ではなく `isOptingOutEdgeToEdgeEnforcement()` を使うよう変更 | Changed condition / gate | style opt-out が compat change によって無視されるようになった | High |
@@ -187,7 +293,9 @@ Android 15 端末上では、targetSdkVersion 36 にしても opt-out は引き�
 - Changed default: targetSdkVersion 36 以上では `DISABLE_OPT_OUT_EDGE_TO_EDGE` が default enabled になり、opt-out enabled が false になる。
 - No behavior change found: `R.attr.windowOptOutEdgeToEdgeEnforcement` の API surface 自体は残っている。既存属性の存在ではなく、実行時の解釈が変わっている。
 
-## 事実（Evidence）
+<a id="事実evidence"></a>
+
+#### 事実
 
 - 公式文書は、この項目を apps targeting Android 16 / API level 36 の Behavior Change として掲載している。
 - Android 16 AOSP の `PhoneWindow.java` には Change ID 377864165 `DISABLE_OPT_OUT_EDGE_TO_EDGE` が追加され、`@EnabledSince(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)` が付いている。
@@ -196,25 +304,33 @@ Android 15 端末上では、targetSdkVersion 36 にしても opt-out は引き�
 - Android 16 AOSP の `attrs.xml` は、BAKLAVA 以上を target する app では `windowOptOutEdgeToEdgeEnforcement` が ignored と説明している。
 - 公開 compat framework changes ページを `377864165`、`DISABLE_OPT_OUT_EDGE_TO_EDGE`、`309578419`、`ENFORCE_EDGE_TO_EDGE` で検索したが、該当 entry は見つからなかった。
 
-## 観察（Observations）
+<a id="観察observations"></a>
+
+#### 観察
 
 - Android 15 の `PhoneWindow.isEdgeToEdgeEnforced()` は style の opt-out boolean を直接見ていた。
 - Android 16 では style boolean が true でも、compat change `DISABLE_OPT_OUT_EDGE_TO_EDGE` が enabled なら opt-out として扱われない。
 - `WindowManagerGlobal.addView()` と `ActivityRecord` も `PhoneWindow` の helper を使うため、client side と server side の両方で opt-out enabled 判定がそろっている。
 
-## 仮説（Hypotheses）
+<a id="仮説hypotheses"></a>
+
+#### 仮説
 
 - 実機または CTS では、compat override により `DISABLE_OPT_OUT_EDGE_TO_EDGE` を force-disabled にすると旧 opt-out 挙動を再現できる可能性がある。ただし公開 compat ページに掲載されていないため、顧客向けには rollback 手段として案内しない。
 
-## 結論（Conclusions）
+<a id="結論conclusions"></a>
+
+#### 調査上の結論
 
 - 主分類は `TARGET_SDK_36_CONDITIONAL`。
 - Android 16 / targetSdkVersion 35 では、本変更だけを理由に opt-out が無効になるとは判断しない。
 - Android 16 / targetSdkVersion 36 では、`windowOptOutEdgeToEdgeEnforcement=true` に依存していた Activity / Window は opt-out できず、edge-to-edge 前提の insets 対応が必要になる。
 
-## 適用ゲート根拠（Applicability Gate Evidence）
+<a id="適用ゲート根拠applicability-gate-evidence"></a>
 
-- targetSdkVersion gate: `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)` on `DISABLE_OPT_OUT_EDGE_TO_EDGE`。
+#### 適用ゲート根拠
+
+- targetSdkVersionによる適用条件: `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)` on `DISABLE_OPT_OUT_EDGE_TO_EDGE`。
 - CompatChanges.isChangeEnabled / ChangeId: `CompatChanges.isChangeEnabled(DISABLE_OPT_OUT_EDGE_TO_EDGE)` / `info.isChangeEnabled(DISABLE_OPT_OUT_EDGE_TO_EDGE)`。
 - @EnabledAfter / @EnabledSince / default state: `@EnabledSince(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)`。targetSdkVersion 36 以上で default enabled。
 - Build.VERSION / SDK_INT gate: `Build.VERSION_CODES.BAKLAVA = 36`。
@@ -225,95 +341,65 @@ Android 15 端末上では、targetSdkVersion 36 にしても opt-out は引き�
 - Gate conclusion: Android 16 以上かつ targetSdkVersion 36 以上で `DISABLE_OPT_OUT_EDGE_TO_EDGE` が有効になり、style opt-out が無効化される。実質影響は opt-out 属性に依存していたアプリに限定される。
 - Reasoning from source context: `PhoneWindow.isEdgeToEdgeEnforced()` が edge-to-edge enforcement の実行判定であり、その前段の opt-out 判定が targetSdkVersion 36 以上で無効化されるため。
 
----
+<a id="結論conclusion"></a>
 
-# 影響分析（Impact Analysis）
-
-## 影響を受けるアプリ（Affected Apps）
-
-- Android 15 の edge-to-edge 強制に対して、`android:windowOptOutEdgeToEdgeEnforcement="true"` で一時回避していたアプリ。
-- targetSdkVersion 36 へ更新し、Android 16 端末上で動作するアプリ。
-- system bars / display cutout / IME / gesture navigation 周辺の insets 対応が不十分で、edge-to-edge 表示時にコンテンツがステータスバー・ナビゲーションバー・カットアウト領域と干渉するアプリ。
-
-## 影響を受けないアプリ（Non-Affected Apps）
-
-- targetSdkVersion 35 以下のまま Android 16 端末上で動作するアプリ。
-- Android 15 端末上で動作する targetSdkVersion 36 アプリ。公式文書上、opt-out は引き続き機能する。
-- すでに edge-to-edge / window insets 対応済みで、opt-out 属性に依存していないアプリ。
-- `windowOptOutEdgeToEdgeEnforcement` を使っていないアプリ。
-
----
-
-# 顧客影響（Customer Impact）
-
-## 影響度（Impact Level）
-
-- Medium
-
-※ 仮評価。最終判断は人間が行う。
-
-## ビジネス影響（Business Impact）
-
-- ユーザー影響: edge-to-edge 未対応画面では、コンテンツ、ボタン、リスト末尾、入力欄が system bars や cutout と重なる可能性がある。
-- 運用影響: targetSdkVersion 36 対応時の UI 回帰テスト対象が増える。
-- 開発影響: opt-out 属性の削除と、Compose / Views それぞれの insets 対応が必要になる可能性がある。
-
----
-
-# 対応候補（Required Actions）
-
-## 必須対応（Must）
-
-- targetSdkVersion 36 対応前に、`windowOptOutEdgeToEdgeEnforcement` の利用箇所を棚卸しする。
-- Android 16 端末または emulator で、該当画面の system bars / cutout / IME overlap を確認する。
-- opt-out 前提の画面では、WindowInsets / Compose insets / Views edge-to-edge guidance に従って余白・スクロール領域・タップ領域を調整する。
-
-## 推奨対応（Recommended）
-
-- Android 15 / targetSdkVersion 36 と Android 16 / targetSdkVersion 36 を別シナリオとして比較し、公式文書にある OS 差分を確認する。
-- UI screenshot / visual regression test に、gesture navigation、3-button navigation、landscape、display cutout、IME 表示を含める。
-- `windowOptOutEdgeToEdgeEnforcement` は移行完了後に削除する。
-
-## 任意対応（Optional）
-
-- compat override による isolated test が可能か、社内検証環境でのみ確認する。公開 compat page に掲載がないため、顧客向け rollback 手段としては扱わない。
-
----
-
-# 検証方法（Verification Method）
-
-## 検証マトリクス（Matrix）
-
-| 端末 OS（Device OS） | targetSdkVersion | Compat flag | 期待挙動（Expected behavior） |
-| --- | --- | --- | --- |
-| Android 15 | 35 | default | edge-to-edge enforcement は Android 15 の targetSdkVersion 35 変更として有効。ただし `windowOptOutEdgeToEdgeEnforcement=true` による opt-out は機能する |
-| Android 15 | 36 | default | 公式文書上、`windowOptOutEdgeToEdgeEnforcement` は引き続き機能する |
-| Android 16 | 35 | default | 本変更の opt-out 無効化は適用されない。OS アップデートだけでは targetSdkVersion 36 向け挙動にならない |
-| Android 16 | 36 | default | `DISABLE_OPT_OUT_EDGE_TO_EDGE` が default enabled。`windowOptOutEdgeToEdgeEnforcement` は無効で edge-to-edge を opt-out できない |
-| Android 16 | 35 | force-enabled if available | `DISABLE_OPT_OUT_EDGE_TO_EDGE` を強制有効化できる場合、targetSdkVersion 35 でも opt-out 無効化単体の影響を検証できる可能性がある |
-| Android 16 | 36 | force-disabled if available | `DISABLE_OPT_OUT_EDGE_TO_EDGE` を強制無効化できる場合、旧 opt-out 挙動へ戻るかを検証できる可能性がある |
-
-## 手順（Steps）
-
-- targetSdk変更: 同一 app で targetSdkVersion 35 と 36 の build variant を用意する。
-- compat framework command: `adb shell am compat enable|disable 377864165 <package>` が利用可能か確認する。ただし公開 compat page に掲載がないため、利用可否は端末 build 依存として扱う。
-- テスト方法: `windowOptOutEdgeToEdgeEnforcement=true` の Activity を用意し、status bar / navigation bar / IME / cutout と content の重なり、`decorFitsSystemWindows` 相当の挙動を確認する。
-- 再現手順: Android 15 と Android 16 で同じ Activity を起動し、targetSdkVersion と compat override の組み合わせを切り替える。
-- 期待結果: Android 16 / targetSdkVersion 36 / default では opt-out が効かず、edge-to-edge 前提の描画になる。
-
----
-
-# 結論（Conclusion）
+### 結論
 
 この変更は、Android 16 端末上で targetSdkVersion 36 以上にしたアプリに対し、`windowOptOutEdgeToEdgeEnforcement` による edge-to-edge 回避を無効化する。
 OS アップデートだけで targetSdkVersion 35 以下のアプリへ同じ変更が適用されるとは説明しない。
 顧客向けには、targetSdkVersion 36 対応時に opt-out 属性への依存をなくし、edge-to-edge / insets 対応を完了する必要がある、と説明する。
 
----
+## 調査情報と参照
 
-# 参照（References）
+<a id="基本情報metadata"></a>
 
-## ドキュメント（Documentation）
+### 基本情報
+
+<a id="調査対象-android-バージョンandroid-versions"></a>
+
+#### 調査対象 Android バージョン
+
+比較元:
+- android-15.0.0_r36
+
+比較先:
+- android-16.0.0_r4
+
+注記:
+
+<a id="behavior-change-文書behavior-change-source"></a>
+
+#### Behavior Change 文書
+
+文書:
+- https://developer.android.com/about/versions/16/behavior-changes-16#edge-to-edge
+
+セクション:
+- Edge to edge opt-out going away
+
+<a id="調査日investigation-date"></a>
+
+#### 調査日
+
+2026-06-30
+
+<a id="信頼度confidence"></a>
+
+#### 信頼度
+
+- High
+
+理由:
+- 公式 Behavior Change 原文、AOSP の `@ChangeId` / `@EnabledSince(BAKLAVA)`、`PhoneWindow` の opt-out 判定、属性コメントの Android 16 差分が一致している。
+- 公開 compat framework changes ページに Change ID は掲載されていないが、AOSP annotation で default state と targetSdkVersion gate を確認できる。
+
+<a id="参照references"></a>
+
+### 参照
+
+<a id="ドキュメントdocumentation"></a>
+
+#### ドキュメント
 
 - https://developer.android.com/about/versions/16/behavior-changes-16#edge-to-edge
 - https://developer.android.com/about/versions/15/behavior-changes-15#edge-to-edge
@@ -322,7 +408,7 @@ OS アップデートだけで targetSdkVersion 35 以下のアプリへ同じ�
 - https://developer.android.com/develop/ui/views/layout/edge-to-edge
 - https://developer.android.com/about/versions/16/reference/compat-framework-changes
 
-## AOSP
+#### AOSP
 
 - `core/java/com/android/internal/policy/PhoneWindow.java`
 - `core/res/res/values/attrs.xml`
@@ -330,55 +416,146 @@ OS アップデートだけで targetSdkVersion 35 以下のアプリへ同じ�
 - `services/core/java/com/android/server/wm/ActivityRecord.java`
 - `core/api/current.txt`
 
----
+## 更新・再検証履歴
 
-## 再検証記録（2026-08-22）
+### 再検証記録（2026-08-22）
 
-### 調査日（Investigation Date）
+<a id="調査日investigation-date-1"></a>
+
+#### 調査日
 
 - 2026-08-22
 
-### 公式ドキュメント再確認（Original Documentation Recheck）
+<a id="公式ドキュメント再確認original-documentation-recheck"></a>
+
+#### 公式ドキュメント再確認
 
 - Android 16 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps: 2026-08-14 UTC / target: 2026-08-17 UTC。
 - Android 16 compat framework 一覧も 2026-08-22 に再取得した。
 - 既存の引用は短い要約として扱い、適用条件は公式ページ種別と AOSP gate の両方で再評価した。
 
-### AOSP 証拠ワークスペース（AOSP Evidence Workspaces）
+<a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-| AOSP project | Official remote URL | Checkout path | Working tree | From tag / resolved commit | To tag / resolved commit | Comparison command | Dirty risk / limitations |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform/frameworks/base` | `https://android.googlesource.com/platform/frameworks/base` | `frameworks-base/` | Clean | `android-15.0.0_r36` / `396d32905ded85c082232bc510b525c9e372e585` | `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4` | `git -C frameworks-base diff --no-renames --name-only android-15.0.0_r36 android-16.0.0_r4` | なし。明示タグ比較のため working tree の内容は根拠に含めない。 |
+#### AOSP 証拠ワークスペース
 
-### ソース文脈・差分解釈の再確認（Source Context Reviewed / Diff Interpretation）
+
+##### `platform/frameworks/base`
+
+- AOSPプロジェクト: `platform/frameworks/base`
+- 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
+- チェックアウト先: `frameworks-base/`
+- 作業ツリー: Clean
+- 比較元タグ / 解決済みコミット: `android-15.0.0_r36` / `396d32905ded85c082232bc510b525c9e372e585`
+- 比較先タグ / 解決済みコミット: `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 比較コマンド: `git -C frameworks-base diff --no-renames --name-only android-15.0.0_r36 android-16.0.0_r4`
+- 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
+
+
+<a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
+
+#### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 15 / 16 の最新通常リリースタグが `android-15.0.0_r36` / `android-16.0.0_r4` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
 - タグと解決済み commit が既存調査の比較対象から変わっていないため、本文の evidence record を別タグへ機械的に置換していない。
 - 実機 Observed は新規実施していない。既存の「未実施」「未確認」および不足根拠はそのまま維持した。
 
-### 事実（Facts）
+<a id="事実facts"></a>
+
+#### 事実
 
 - `android-15.0.0_r36` と `android-16.0.0_r4` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
 - 公式 section と AOSP evidence の比較 pair は一致している。
 
-### 観察（Observations）
+<a id="観察observations-1"></a>
+
+#### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
-### 仮説（Hypotheses）
+<a id="仮説hypotheses-1"></a>
+
+#### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
-### 結論（Conclusions）
+<a id="結論conclusions-1"></a>
+
+#### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android16/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
-### Human Decision
+<a id="human-decision"></a>
+
+#### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 16 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
+
+## 要約の補足記録
+
+[関連要約](../../../summaries/target/user-experience-and-system-ui/edge-to-edge-opt-out-going-away-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
+
+<a id="対象target"></a>
+
+### 対象
+
+Android 16 Behavior Change
+
+比較元:
+- android-15.0.0_r36
+
+比較先:
+- android-16.0.0_r4
+
+注記:
+
+<a id="早見マトリクスat-a-glance-matrix"></a>
+
+### 早見表
+
+| シナリオ | 影響 |
+| --- | --- |
+| Android 16 / targetSdkVersion 35 | 本変更による opt-out 無効化は適用されない |
+| Android 16 / targetSdkVersion 36 | opt-out 属性は無効。edge-to-edge を回避できない |
+| Android 16 / targetSdkVersion 36 + 必須条件 | `windowOptOutEdgeToEdgeEnforcement` 依存画面で UI overlap / insets 不備が顕在化する可能性がある |
+
+<a id="テストマトリクスtest-matrix"></a>
+
+### 検証の比較表
+
+| 端末 OS（Device OS） | targetSdkVersion | 期待挙動 |
+| --- | --- | --- |
+| Android 15 | 35 | edge-to-edge enforcement は Android 15 の targetSdkVersion 35 変更として有効。ただし opt-out 属性は機能する |
+| Android 15 | 36 | 公式文書上、opt-out 属性は引き続き機能する |
+| Android 16 | 35 | 本変更による opt-out 無効化は適用されない |
+| Android 16 | 36 | opt-out 属性は無効。edge-to-edge 表示を前提に insets 対応が必要 |
+
+<a id="顧客向け説明explanation-for-customers"></a>
+
+### 顧客向け説明
+
+Android 16 で targetSdkVersion を 36 以上にすると、Android 15 で一時回避として使えた `windowOptOutEdgeToEdgeEnforcement` が効かなくなります。
+そのため、Android 16 端末では edge-to-edge 表示を前提に、ステータスバー、ナビゲーションバー、カットアウト、IME とコンテンツが重ならないように対応する必要があります。
+targetSdkVersion 35 以下のまま Android 16 に OS アップデートしただけでは、この opt-out 無効化は原則として発生しません。
+
+<a id="根拠evidence"></a>
+
+### 根拠
+
+- 公式文書: https://developer.android.com/about/versions/16/behavior-changes-16#edge-to-edge
+- AOSP files: `PhoneWindow.java`, `attrs.xml`, `WindowManagerGlobal.java`, `ActivityRecord.java`, `current.txt`
+- AOSP source context: `PhoneWindow.isEdgeToEdgeEnforced()` が `isOptingOutEdgeToEdgeEnforcement()` を呼び、`DISABLE_OPT_OUT_EDGE_TO_EDGE` Change ID で opt-out 可否を判定する。
+- 差分解釈: added behavior / changed condition / changed default。Android 16 で opt-out 無効化 Change ID が追加され、targetSdkVersion 36 以上で default enabled になる。
+- Gate conclusion: Android 16 以上かつ targetSdkVersion 36 以上で適用。実質影響は opt-out 属性に依存していたアプリに限定される。
+
+### 再検証記録（2026-08-22）
+
+- Android 16 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
+- 対応する[主レポート](edge-to-edge-opt-out-going-away.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
+- 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
+- 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。

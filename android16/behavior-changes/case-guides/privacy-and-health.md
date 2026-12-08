@@ -1,11 +1,15 @@
-# Android 16 Privacy and Health - ケース別対応手順
+<a id="android-16-privacy-and-health---ケース別対応手順"></a>
+
+# Android 16のプライバシー・健康 - ケース別対応手順
 
 ## 位置づけ
 
 このファイルは Android 16 の privacy / health 変更をケース別に実装・検証へ落とす companion guide である。
 適用条件と根拠はリンク先の調査レポートを正とする。
 
-## Health and fitness permissions
+<a id="health-and-fitness-permissions"></a>
+
+## 健康・フィットネス権限
 
 Reports:
 - [Health and fitness permissions](../target/health-and-fitness/health-and-fitness-permissions.md)
@@ -20,9 +24,11 @@ Reports:
 | Mobile app | granular permission を要求 | privacy policy / rationale Activity を宣言し revoke flow を処理 | rationale missing / present |
 | Wear OS | Health Services / ProtoLayout / sensor | Wear SDK version と実機 / emulator で permission mapping を検証 | API別 data read |
 
-## App-owned photos
+<a id="app-owned-photos"></a>
 
-Report: [App-owned photos](../target/privacy/app-owned-photos.md)
+## アプリが所有する写真
+
+主レポート: [App-owned photos](../target/privacy/app-owned-photos.md)
 
 | ケース | 判定条件 | 対応手順 | 最低限の検証 |
 | --- | --- | --- | --- |
@@ -33,9 +39,11 @@ Report: [App-owned photos](../target/privacy/app-owned-photos.md)
 | Other-app media | requesting app が owner ではない | selected grant のみで扱う | owner package comparison |
 | Reinstall / package change | owner semantics が変わり得る | app-owned 前提を再構築せず、MediaStore結果を正とする | update / uninstall / reinstall |
 
-## Local Network Permission
+<a id="local-network-permission"></a>
 
-Report: [Local Network Permission](../target/privacy/local-network-permission.md)
+## ローカルネットワーク権限
+
+主レポート: [Local Network Permission](../target/privacy/local-network-permission.md)
 
 Detection:
 - raw / managed socket、OkHttp、Cronet、WebView、mDNS、SSDP、NSD、`.local`、LAN IP、UDP multicast / broadcast、TCP server、casting を棚卸しする。
@@ -58,7 +66,9 @@ adb shell am compat enable RESTRICT_LOCAL_NETWORK <package>
 adb shell am compat disable RESTRICT_LOCAL_NETWORK <package>
 ```
 
-## Verification status
+<a id="verification-status"></a>
+
+## 検証状況
 
 - この分冊は documentation synthesis であり、対象アプリの permission UI、media ownership、LAN traffic の observed result は未実施。
 - Permission は grant / deny / revoke に加え、upgrade、reinstall、secondary user / work profile を必要に応じて含める。

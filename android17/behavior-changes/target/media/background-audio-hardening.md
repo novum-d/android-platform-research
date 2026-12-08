@@ -4,42 +4,36 @@
 > このファイルは、バックグラウンド音声の制限強化のうち、targetSdkVersion 37 以上で強まる追加条件を中心に扱う。
 > Android 17 上の全アプリに関係する共通制限は [all/media/background-audio-hardening.md](../../all/media/background-audio-hardening.md) を参照する。
 
-## 基本情報
+## 結論と対応
 
-### 調査対象 Android バージョン
+Android 17 では、background からの audio playback、audio focus request、volume change APIs などに制限が入り、targetSdkVersion 37 以上ではより厳格になる。AOSP では、`HardeningEnforcer` が `targetSdk < Build.VERSION_CODES.CINNAMON_BUN` を緩和条件として扱い、CINNAMON_BUN 以上では strict level の制限へ進むことを確認した。
 
-比較元:
-- android-16.0.0_r4
+具体的には、audio focus は `OP_TAKE_AUDIO_FOCUS` と `OP_CONTROL_AUDIO`、volume は `OP_CONTROL_AUDIO_PARTIAL` と `OP_CONTROL_AUDIO` の AppOps 結果を見て partial / full の block state を作る。targetSdkVersion が 37 未満の場合は partial level まで緩和されるが、37 以上では strict flag や exception によっては full level の block になる。
 
-比較先:
-- android-17.0.0_r1
+信頼度は Medium とする。Java framework 側では targetSdkVersion ゲート、alarm exception、focus / volume の failure mode を確認できたが、playback mute の最終判定は native AudioPolicy / audioserver 側にもまたがる。
 
-以前の targetSdkVersion:
-- 36
+- 主分類: TARGET_SDK_37_CONDITIONAL
+- 信頼度: Medium
 
-対象 targetSdkVersion:
-- 37
+### 最初に確認する対応候補
 
-### Behavior Change 文書
+- 必須対応: targetSdkVersion 37 へ上げる前に background audio API 呼び出し箇所を棚卸しする。
 
-文書:
-- https://developer.android.com/about/versions/17/behavior-changes-17
+- 対応候補: Media3 `MediaSessionService` または user-initiated な `mediaPlayback` FGS flow を使う。
 
-関連文書:
-- https://developer.android.com/about/versions/17/behavior-changes-all
-- https://developer.android.com/about/versions/17/changes/bg-audio
-- https://developer.android.com/develop/background-work/services/alarms#exact
-- https://developer.android.com/reference/android/media/AudioAttributes#USAGE_ALARM
+- alarm 対応: exact alarm permission と `AudioAttributes.USAGE_ALARM` を明確にする。
 
-セクション:
-- Background audio hardening
+適用条件・例外は[対象条件と影響](#対象条件と影響)、追加の対応・検証は[対応と検証](#対応と検証)を参照する。
+### 主な未確認・制約
 
-ページ種別:
-- Apps targeting Android 17 or higher
+- Java framework側のtargetSdkVersionゲート、アラーム例外、focus / volumeの失敗条件は確認済みだが、再生ミュートの最終判定はnative AudioPolicy / audioserver側にもまたがる。
+- 2026-08-22の再検証では、実機観測を新規実施していない。
+
+## 対象条件と影響
 
 ### 分類スナップショット
 
-主分類（Primary classification）:
+主分類:
 - TARGET_SDK_37_CONDITIONAL
 
 公式文書からの初期適用条件判断:
@@ -56,14 +50,6 @@
 | 追加の実行時条件があるか | ある | background audio interaction、AppOps denial、FGS / foreground audio control capability、alarm exception、usage が関係する。 |
 | Compat Change ID が関係するか | 確認できず | `frameworks-base` では compat ChangeId ではなく feature flags / AppOps / AudioPolicy hardening override が主要 gate。 |
 
-### 調査日
-
-2026-06-18
-
-### 信頼度
-
-- Medium
-
 ### 適用条件分類
 
 適用される条件:
@@ -75,11 +61,11 @@
 - [ ] 未確認 / 追加根拠が必要
 
 必要な実行時条件:
-- Android version: Android 17 (`android-17.0.0_r1`)。
+- Androidバージョン: Android 17 (`android-17.0.0_r1`)。
 - targetSdkVersion: 37 以上。AOSP 上は `Build.VERSION_CODES.CINNAMON_BUN` 以上。
-- Device/form factor: Android audio framework / audioserver が動作する端末。
-- Permission/API/component condition: audio playback、audio focus request、volume change APIs、foreground service、WIU / foreground audio control capability、exact alarm permission、`AudioAttributes.USAGE_ALARM`。
-- App state/process condition: アプリが background にいて、audio AppOps / process capability により operation が許可されない状態。
+- 端末・形態: Android audio framework / audioserver が動作する端末。
+- 権限・API・コンポーネント条件: audio playback、audio focus request、volume change APIs、foreground service、WIU / foreground audio control capability、exact alarm permission、`AudioAttributes.USAGE_ALARM`。
+- アプリ・プロセス状態の条件: アプリが background にいて、audio AppOps / process capability により operation が許可されない状態。
 
 Compat framework:
 - Change ID: 確認できず
@@ -97,21 +83,112 @@ Compat framework:
 - `services/core/java/com/android/server/am/psc/CapabilityController.java`
 - `core/java/android/app/ActivityManager.java`
 
----
+### 変更内容
 
-# エグゼクティブサマリー
+AOSP で確認した変更点:
+- `HardeningEnforcer.blockFocusMethod()` は `targetSdk < Build.VERSION_CODES.CINNAMON_BUN` を確認し、pre-CINNAMON_BUN では `DENIED_IF_PARTIAL` と `TARGET_SDK` exemption に緩和する。
+- CINNAMON_BUN 以上では、`hardeningStrict()` が無効でない限り `DENIED_IF_FULL` に進み、`OP_TAKE_AUDIO_FOCUS` または `OP_CONTROL_AUDIO` の denial に応じて focus request が block される。
+- `HardeningEnforcer.blockVolumeMethod()` も `targetSdk < Build.VERSION_CODES.CINNAMON_BUN` を確認し、pre-CINNAMON_BUN では partial level に緩和する。CINNAMON_BUN 以上では `DENIED_IF_FULL` に進む。
+- focus の `USAGE_ALARM` では exact alarm permission または cached exact alarm eligibility がある場合に partial level に緩和される。
+- volume でも exact alarm permission / eligibility が partial level 緩和に使われる。
+- ActivityManager 側では `PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL` が FGS / process state と結びつき、BFGS より低い procstate では capability が剥がされる。
 
-Android 17 では、background からの audio playback、audio focus request、volume change APIs などに制限が入り、targetSdkVersion 37 以上ではより厳格になる。AOSP では、`HardeningEnforcer` が `targetSdk < Build.VERSION_CODES.CINNAMON_BUN` を緩和条件として扱い、CINNAMON_BUN 以上では strict level の制限へ進むことを確認した。
+#### 適用条件
 
-具体的には、audio focus は `OP_TAKE_AUDIO_FOCUS` と `OP_CONTROL_AUDIO`、volume は `OP_CONTROL_AUDIO_PARTIAL` と `OP_CONTROL_AUDIO` の AppOps 結果を見て partial / full の block state を作る。targetSdkVersion が 37 未満の場合は partial level まで緩和されるが、37 以上では strict flag や exception によっては full level の block になる。
+##### OS アップデート時の挙動
 
-信頼度は Medium とする。Java framework 側では targetSdkVersion ゲート、alarm exception、focus / volume の failure mode を確認できたが、playback mute の最終判定は native AudioPolicy / audioserver 側にもまたがる。
+- Android 17 にアップデートしただけで適用されるか: 共通制限は Yes / この target 37 追加制限は No。
+- targetSdkVersion に依存しない根拠: all-apps 共通制限は別ファイル参照。
+- Android 16 以前での挙動: Android 16 にも hardening の土台はあるが、Android 17 では CINNAMON_BUN target 分岐、alarm exception、foreground audio control capability 連携、reason / usage logging が強化される。
 
----
+##### targetSdkVersion 37 以上での挙動
 
-# 公式ドキュメント確認
+- targetSdkVersion 37 以上で適用されるか: Yes / Conditional。
+- Android 17 / targetSdkVersion 36 と Android 17 / targetSdkVersion 37 の差分: targetSdkVersion 36 は partial level まで緩和される。targetSdkVersion 37 以上は strict level の制限に進みうる。
+- opt-out / temporary override: privileged hardening override、feature flag、privileged audio permissions、exact alarm + `USAGE_ALARM` exception がある。一般アプリ向けの compat ChangeId opt-out は確認できない。
 
-## 原文（Statement）
+##### その他の条件
+
+- AppOps: `OP_TAKE_AUDIO_FOCUS`、`OP_CONTROL_AUDIO`、`OP_CONTROL_AUDIO_PARTIAL`、playback 側では `OP_PLAY_AUDIO` が関係する。
+- Permission: exact alarm permission、`MODIFY_AUDIO_SETTINGS_PRIVILEGED`、`MODIFY_AUDIO_ROUTING`、`MODIFY_PHONE_STATE`、`BLUETOOTH_CONNECT`。
+- Audio usage: focus では `AudioAttributes.USAGE_ALARM` が exact alarm exception の条件になる。
+- Process state / FGS: foreground audio control capability は FGS / process state に依存し、background state では剥がされる。
+
+### 顧客影響
+
+影響しやすいアプリ:
+- background で audio playback、audio focus request、volume change APIs を使うアプリ。
+
+影響しやすい条件:
+- targetSdkVersion 37 以上。
+- background state で audio interaction を行う。
+- FGS / foreground audio control capability を持たない。
+- alarm use case なのに exact alarm permission または `USAGE_ALARM` を満たさない。
+
+想定される症状:
+- audio focus request が失敗する。
+- volume / ringer mode API が効かない。
+- playback が mute される。
+
+### サービス影響例
+
+このセクションは、公式文書と AOSP 根拠から導いた「起こりうる影響例」を記録する。特定サービスで実際に発生確認した事実ではない。
+
+<a id="例1example-1-spotify--pocket-casts--audible-の-targetsdkversion-37-更新"></a>
+
+#### 例1: Spotify / Pocket Casts / Audible の targetSdkVersion 37 更新
+
+- 具体サービス例: Spotify、Pocket Casts、Audible、YouTube Music。
+- 影響を受ける実装パターン: targetSdkVersion 37 へ更新後、background state で audio focus / playback / volume API を使うが、foreground audio control capability を満たさない実装。
+- 発生条件: Android 17 / targetSdkVersion 37 以上、background audio interaction、`mediaPlayback` FGS や MediaSessionService などの条件が不足する場合。
+- ユーザーに見える症状: targetSdkVersion 更新後だけ、バックグラウンド再生開始や再開が失敗する、無音になる、focus を取れない可能性。
+- 技術的に起きていること: pre-CINNAMON_BUN 向けの partial 緩和から外れ、strict level の hardening 判定に進む。
+- 推奨対応シーン: targetSdkVersion 37 への移行前の media playback regression test。
+- 検証観点: targetSdkVersion 36 / 37 比較、FGS 開始タイミング、audio focus return value、hardening override を使った再現。
+- 根拠: `HardeningEnforcer.blockFocusMethod()` / `blockVolumeMethod()` の `targetSdk < CINNAMON_BUN` 分岐、公式 target-side statement。
+- Confidence（信頼度）: High for Java focus / volume path、Medium for playback mute。
+- 注意: 上記サービスで発生確認した事実ではない。適切な media FGS / MediaSession を使う実装では影響しない可能性が高い。
+
+<a id="例2example-2-google-clock--todoist--医療リマインダーの-alarm-音"></a>
+
+#### 例2: Google Clock / Todoist / 医療リマインダーのアラーム音
+
+- 具体サービス例: Google Clock、Todoist、Medisafe のような medication reminder、カレンダー / reminder アプリ。
+- 影響を受ける実装パターン: alarm / reminder 用の音を background から鳴らすが、exact alarm permission または `AudioAttributes.USAGE_ALARM` を満たさない実装。
+- 発生条件: Android 17 / targetSdkVersion 37 以上で background audio interaction が strict 判定になり、alarm exception に入らない場合。
+- ユーザーに見える症状: reminder 音が鳴らない、volume 変更が効かない、通知だけ表示され音が出ない可能性。
+- 技術的に起きていること: focus path では exact alarm eligibility と `USAGE_ALARM` が partial 緩和条件になり、不足すると full block に進みうる。
+- 推奨対応シーン: alarm、timer、medication reminder、calendar reminder の target 37 対応。
+- 検証観点: exact alarm permission、`USAGE_ALARM`、notification channel sound、FGS / visible state、targetSdkVersion 36 / 37 比較。
+- 根拠: `HardeningEnforcer.blockFocusMethod()` の alarm exception、official bg-audio guidance。
+- Confidence（信頼度）: High for focus exception evidence。
+- 注意: 上記サービスで発生確認した事実ではない。Google Clock など platform / privileged 実装は一般アプリと条件が異なる可能性がある。
+
+### 推奨アクション候補
+
+- targetSdkVersion 37 へ上げる前に、background audio interaction をすべて棚卸しする。
+- background 再生は user-initiated flow から `mediaPlayback` FGS / Media3 `MediaSessionService` を開始する。
+- FGS 開始時点が user visible / user initiated か確認する。
+- alarm use case は exact alarm permission と `AudioAttributes.USAGE_ALARM` を合わせて確認する。
+- audio focus request の戻り値を必ず処理する。
+
+## 対応と検証
+
+### 検証計画
+
+- 同一コードを targetSdkVersion 36 / 37 でビルドし、ユーザーに表示されている Activity、FGS なし、ユーザー操作から開始した FGS、バックグラウンドから開始した FGS の各条件を比較する。
+- targetSdkVersion 37 でバックグラウンドから FGS を開始した場合は、FGS が実行中でも、WIU capability の不足により full level の制限へ進むことを確認する。
+- アラーム用途では、FGS + exact alarm permission + `USAGE_ALARM` を成功ケースとし、permission なし / usage 不一致を失敗ケースとする。
+- 実際に音が出るか、audio focus が `AUDIOFOCUS_REQUEST_FAILED` になるか、音量 / 着信モードの値が呼び出し前後で変わるかを確認し、`AudioHardening` ログの `partial` / `full` とともに記録する。
+- `adb shell cmd audio set-enable-hardening enable|disable|throw` は、強制的な再現と原因の切り分けに使う。ただし、`enable` / `throw` は targetSdkVersion にかかわらず WIU の要件を強制し、アラーム用途の例外も無効化する。targetSdkVersion 36 / 37 の適用条件と例外を正式に比較する場合は、hardening override を強制していない既定状態で実施する。
+
+## 調査の根拠
+
+### 公式ドキュメント確認
+
+<a id="原文statement"></a>
+
+#### 原文
 
 Page title:
 - Behavior changes: Apps targeting Android 17 or higher
@@ -131,50 +208,17 @@ Section title:
 - Android 17 / API level 37 を対象とするアプリでは制限がより厳しくなる。
 - targetSdkVersion 37 以上のアプリが background audio interaction を行うには running foreground service が必要であり、さらに WIU capabilities、または exact alarm permission と `USAGE_ALARM` audio streams の操作が必要になる。
 
-## 解釈
+#### 解釈
 
 targetSdkVersion 37 追加条件は、全アプリ共通制限の上に重なる strict level の制限である。顧客向けには、Android 17 OS アップデートで発生しうる共通制限と、targetSdkVersion 37 へ更新した時に発生しうる追加制限を分けて説明する必要がある。
 
 公式文書でも、同じ `Background audio hardening` が全アプリ向けページと targetSdkVersion 37 向けページの両方に掲載されている。全アプリ向けの共通条件は、ユーザーに表示されている Activity があること、または `SHORT_SERVICE` 以外の FGS が実行中であることである。targetSdkVersion 37 向けの追加条件では、バックグラウンドの FGS に WIU capability があること、または exact alarm permission と `USAGE_ALARM` の例外を満たすことが求められる。
 
----
+### AOSP 調査
 
-# 変更内容
+<a id="checkout-状態"></a>
 
-AOSP で確認した変更点:
-- `HardeningEnforcer.blockFocusMethod()` は `targetSdk < Build.VERSION_CODES.CINNAMON_BUN` を確認し、pre-CINNAMON_BUN では `DENIED_IF_PARTIAL` と `TARGET_SDK` exemption に緩和する。
-- CINNAMON_BUN 以上では、`hardeningStrict()` が無効でない限り `DENIED_IF_FULL` に進み、`OP_TAKE_AUDIO_FOCUS` または `OP_CONTROL_AUDIO` の denial に応じて focus request が block される。
-- `HardeningEnforcer.blockVolumeMethod()` も `targetSdk < Build.VERSION_CODES.CINNAMON_BUN` を確認し、pre-CINNAMON_BUN では partial level に緩和する。CINNAMON_BUN 以上では `DENIED_IF_FULL` に進む。
-- focus の `USAGE_ALARM` では exact alarm permission または cached exact alarm eligibility がある場合に partial level に緩和される。
-- volume でも exact alarm permission / eligibility が partial level 緩和に使われる。
-- ActivityManager 側では `PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL` が FGS / process state と結びつき、BFGS より低い procstate では capability が剥がされる。
-
-## 適用条件
-
-### OS アップデート時の挙動
-
-- Android 17 にアップデートしただけで適用されるか: 共通制限は Yes / この target 37 追加制限は No。
-- targetSdkVersion に依存しない根拠: all-apps 共通制限は別ファイル参照。
-- Android 16 以前での挙動: Android 16 にも hardening の土台はあるが、Android 17 では CINNAMON_BUN target 分岐、alarm exception、foreground audio control capability 連携、reason / usage logging が強化される。
-
-### targetSdkVersion 37 以上での挙動
-
-- targetSdkVersion 37 以上で適用されるか: Yes / Conditional。
-- Android 17 / targetSdkVersion 36 と Android 17 / targetSdkVersion 37 の差分: targetSdkVersion 36 は partial level まで緩和される。targetSdkVersion 37 以上は strict level の制限に進みうる。
-- opt-out / temporary override: privileged hardening override、feature flag、privileged audio permissions、exact alarm + `USAGE_ALARM` exception がある。一般アプリ向けの compat ChangeId opt-out は確認できない。
-
-### その他の条件
-
-- AppOps: `OP_TAKE_AUDIO_FOCUS`、`OP_CONTROL_AUDIO`、`OP_CONTROL_AUDIO_PARTIAL`、playback 側では `OP_PLAY_AUDIO` が関係する。
-- Permission: exact alarm permission、`MODIFY_AUDIO_SETTINGS_PRIVILEGED`、`MODIFY_AUDIO_ROUTING`、`MODIFY_PHONE_STATE`、`BLUETOOTH_CONNECT`。
-- Audio usage: focus では `AudioAttributes.USAGE_ALARM` が exact alarm exception の条件になる。
-- Process state / FGS: foreground audio control capability は FGS / process state に依存し、background state では剥がされる。
-
----
-
-# AOSP 調査
-
-## checkout 状態
+#### チェックアウト状態
 
 根拠を採用する前に確認したコマンド:
 
@@ -186,10 +230,10 @@ git -C frameworks-base tag --list android-17.0.0_r1
 
 結果:
 - `frameworks-base` working tree: 調査時点で clean。
-- From tag: `android-16.0.0_r4` exists.
-- To tag: `android-17.0.0_r1` exists.
+- 比較元タグ: `android-16.0.0_r4` exists.
+- 比較先タグ: `android-17.0.0_r1` exists.
 
-## 関連ファイル
+#### 関連ファイル
 
 - `services/core/java/com/android/server/audio/HardeningEnforcer.java`
 - `services/core/java/com/android/server/audio/AudioService.java`
@@ -201,7 +245,7 @@ git -C frameworks-base tag --list android-17.0.0_r1
 - `media/java/android/media/AudioManager.java`
 - `media/java/android/media/IAudioService.aidl`
 
-## 確認したソース文脈
+#### 確認したソース文脈
 
 | ファイル / シンボル | Android 16 基準挙動 | Android 17 挙動 | このコードパスを根拠にする理由 |
 | --- | --- | --- | --- |
@@ -212,12 +256,12 @@ git -C frameworks-base tag --list android-17.0.0_r1
 | `OomAdjusterImpl` / `CapabilityController` | 従来 OOM adjuster path | foreground audio control capability を FGS / procstate と結びつける | WIU / foreground service 条件の framework 側接続点 |
 
 必須記入項目:
-- Entry point / caller: `AudioManager.requestAudioFocus()` -> `AudioService.requestAudioFocus()` -> `HardeningEnforcer.blockFocusMethod()`、`AudioManager.setStreamVolume()` / `adjustStreamVolume()` -> `AudioService` -> `HardeningEnforcer.blockVolumeMethod()`。
-- Relevant class or service responsibility: `HardeningEnforcer` は targetSdk / AppOps / exception 判定、`AudioService` は API failure mode、ActivityManager PSC は foreground audio control capability を担当する。
-- Runtime path from app API / system event to changed code: targetSdkVersion 37 app が background で audio API を呼ぶ -> AppOps / process capability が denial を返す -> `HardeningEnforcer` が CINNAMON_BUN 以上として strict level を適用 -> focus は failed、volume は no-op、playback は native 側で mute。
+- 入口 / 呼出元: `AudioManager.requestAudioFocus()` -> `AudioService.requestAudioFocus()` -> `HardeningEnforcer.blockFocusMethod()`、`AudioManager.setStreamVolume()` / `adjustStreamVolume()` -> `AudioService` -> `HardeningEnforcer.blockVolumeMethod()`。
+- 関連クラス・サービスの責務: `HardeningEnforcer` は targetSdk / AppOps / exception 判定、`AudioService` は API failure mode、ActivityManager PSC は foreground audio control capability を担当する。
+- アプリAPI・システムイベントから変更箇所への経路: targetSdkVersion 37 app が background で audio API を呼ぶ -> AppOps / process capability が denial を返す -> `HardeningEnforcer` が CINNAMON_BUN 以上として strict level を適用 -> focus は failed、volume は no-op、playback は native 側で mute。
 - 除外した無関係なコードパス: audio route、Bluetooth device switching、volume group persistence、TV extension などは targetSdkVersion 37 gate の説明に直接関係しないため除外した。
 
-## 差分解釈
+#### 差分解釈
 
 | 確認した差分 | 解釈 | 挙動変更との関係 | 信頼度 |
 | --- | --- | --- | --- |
@@ -227,11 +271,9 @@ git -C frameworks-base tag --list android-17.0.0_r1
 | `PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL` | added / changed condition | foreground service / WIU 相当条件との接続 | Medium |
 | `AudioManager.setHardeningOverride()` | debug / privileged override | testability / temporary override の根拠 | High |
 
----
+### 事実 / 観察 / 仮説 / 結論
 
-# 事実 / 観察 / 仮説 / 結論
-
-## 事実
+#### 事実
 
 - `HardeningEnforcer.blockFocusMethod()` は `isPreCinnamonBun = targetSdk < Build.VERSION_CODES.CINNAMON_BUN` を計算する。
 - pre-CINNAMON_BUN では focus / volume とも partial level の enforcement に緩和される。
@@ -239,154 +281,224 @@ git -C frameworks-base tag --list android-17.0.0_r1
 - focus では `USAGE_ALARM` かつ exact alarm eligibility がある場合、partial level に緩和される。
 - privileged permission や system UID は hardening を bypass できる。
 
-## 観察
+#### 観察
 
 - AOSP では Compat ChangeId ではなく、feature flags / AppOps / AudioPolicy hardening override による gate が中心である。
 - targetSdkVersion 37 追加条件は all-apps 共通制限の置き換えではなく、同じ hardening framework 内の strict level として実装されている。
 - playback mute の最終判断は framework Java だけでは完結しない。
 
-## 仮説
+#### 仮説
 
 - 公式文書の WIU capability は、framework 実装上 `PROCESS_CAPABILITY_FOREGROUND_AUDIO_CONTROL` と AppOps foreground capability の組み合わせとして表現されている可能性が高い。
 
-## 結論
+#### 結論
 
 - この target item は `TARGET_SDK_37_CONDITIONAL` と分類する。
 - Android 17 / targetSdkVersion 37 以上で background audio interaction を行い、foreground audio control capability または alarm exception を満たせない場合に影響する。
 
----
+## 調査情報と参照
 
-# 顧客影響
+### 基本情報
 
-影響しやすいアプリ:
-- background で audio playback、audio focus request、volume change APIs を使うアプリ。
+#### 調査対象 Android バージョン
 
-影響しやすい条件:
-- targetSdkVersion 37 以上。
-- background state で audio interaction を行う。
-- FGS / foreground audio control capability を持たない。
-- alarm use case なのに exact alarm permission または `USAGE_ALARM` を満たさない。
+比較元:
+- android-16.0.0_r4
 
-想定される症状:
-- audio focus request が失敗する。
-- volume / ringer mode API が効かない。
-- playback が mute される。
+比較先:
+- android-17.0.0_r1
 
----
+以前の targetSdkVersion:
+- 36
 
-# サービス影響例
+対象 targetSdkVersion:
+- 37
 
-このセクションは、公式文書と AOSP 根拠から導いた「起こりうる影響例」を記録する。特定サービスで実際に発生確認した事実ではない。
+<a id="behavior-change-文書"></a>
 
-## 例1（Example 1）: Spotify / Pocket Casts / Audible の targetSdkVersion 37 更新
+#### 挙動変更の公式文書
 
-- 具体サービス例: Spotify、Pocket Casts、Audible、YouTube Music。
-- 影響を受ける実装パターン: targetSdkVersion 37 へ更新後、background state で audio focus / playback / volume API を使うが、foreground audio control capability を満たさない実装。
-- 発生条件: Android 17 / targetSdkVersion 37 以上、background audio interaction、`mediaPlayback` FGS や MediaSessionService などの条件が不足する場合。
-- ユーザーに見える症状: targetSdkVersion 更新後だけ、バックグラウンド再生開始や再開が失敗する、無音になる、focus を取れない可能性。
-- 技術的に起きていること: pre-CINNAMON_BUN 向けの partial 緩和から外れ、strict level の hardening 判定に進む。
-- 推奨対応シーン: targetSdkVersion 37 への移行前の media playback regression test。
-- 検証観点: targetSdkVersion 36 / 37 比較、FGS 開始タイミング、audio focus return value、hardening override を使った再現。
-- 根拠: `HardeningEnforcer.blockFocusMethod()` / `blockVolumeMethod()` の `targetSdk < CINNAMON_BUN` 分岐、公式 target-side statement。
-- Confidence（信頼度）: High for Java focus / volume path、Medium for playback mute。
-- 注意: 上記サービスで発生確認した事実ではない。適切な media FGS / MediaSession を使う実装では影響しない可能性が高い。
+文書:
+- https://developer.android.com/about/versions/17/behavior-changes-17
 
-## 例2（Example 2）: Google Clock / Todoist / 医療リマインダーの alarm 音
+関連文書:
+- https://developer.android.com/about/versions/17/behavior-changes-all
+- https://developer.android.com/about/versions/17/changes/bg-audio
+- https://developer.android.com/develop/background-work/services/alarms#exact
+- https://developer.android.com/reference/android/media/AudioAttributes#USAGE_ALARM
 
-- 具体サービス例: Google Clock、Todoist、Medisafe のような medication reminder、カレンダー / reminder アプリ。
-- 影響を受ける実装パターン: alarm / reminder 用の音を background から鳴らすが、exact alarm permission または `AudioAttributes.USAGE_ALARM` を満たさない実装。
-- 発生条件: Android 17 / targetSdkVersion 37 以上で background audio interaction が strict 判定になり、alarm exception に入らない場合。
-- ユーザーに見える症状: reminder 音が鳴らない、volume 変更が効かない、通知だけ表示され音が出ない可能性。
-- 技術的に起きていること: focus path では exact alarm eligibility と `USAGE_ALARM` が partial 緩和条件になり、不足すると full block に進みうる。
-- 推奨対応シーン: alarm、timer、medication reminder、calendar reminder の target 37 対応。
-- 検証観点: exact alarm permission、`USAGE_ALARM`、notification channel sound、FGS / visible state、targetSdkVersion 36 / 37 比較。
-- 根拠: `HardeningEnforcer.blockFocusMethod()` の alarm exception、official bg-audio guidance。
-- Confidence（信頼度）: High for focus exception evidence。
-- 注意: 上記サービスで発生確認した事実ではない。Google Clock など platform / privileged 実装は一般アプリと条件が異なる可能性がある。
+セクション:
+- Background audio hardening
 
----
+ページ種別:
+- Apps targeting Android 17 or higher
 
-# 推奨アクション候補
+#### 調査日
 
-- targetSdkVersion 37 へ上げる前に、background audio interaction をすべて棚卸しする。
-- background 再生は user-initiated flow から `mediaPlayback` FGS / Media3 `MediaSessionService` を開始する。
-- FGS 開始時点が user visible / user initiated か確認する。
-- alarm use case は exact alarm permission と `AudioAttributes.USAGE_ALARM` を合わせて確認する。
-- audio focus request の戻り値を必ず処理する。
+2026-06-18
 
----
+#### 信頼度
 
-# 検証計画
+- Medium
 
-- 同一コードを targetSdkVersion 36 / 37 でビルドし、ユーザーに表示されている Activity、FGS なし、ユーザー操作から開始した FGS、バックグラウンドから開始した FGS の各条件を比較する。
-- targetSdkVersion 37 でバックグラウンドから FGS を開始した場合は、FGS が実行中でも、WIU capability の不足により full level の制限へ進むことを確認する。
-- アラーム用途では、FGS + exact alarm permission + `USAGE_ALARM` を成功ケースとし、permission なし / usage 不一致を失敗ケースとする。
-- 実際に音が出るか、audio focus が `AUDIOFOCUS_REQUEST_FAILED` になるか、音量 / 着信モードの値が呼び出し前後で変わるかを確認し、`AudioHardening` ログの `partial` / `full` とともに記録する。
-- `adb shell cmd audio set-enable-hardening enable|disable|throw` は、強制的な再現と原因の切り分けに使う。ただし、`enable` / `throw` は targetSdkVersion にかかわらず WIU の要件を強制し、アラーム用途の例外も無効化する。targetSdkVersion 36 / 37 の適用条件と例外を正式に比較する場合は、hardening override を強制していない既定状態で実施する。
+<a id="one-page-summary"></a>
 
----
-
-# One Page Summary
+### 関連要約
 
 - [summary](../../../summaries/target/media/background-audio-hardening-summary.md)
 
-# Human Decision
+## 所有者の判断
 
-最終優先度（Final Priority）:
+<a id="human-decision"></a>
+
+
+最終優先度:
 - 人間による判断が必要
 
 判断（Decision）:
 - 未判断
 
----
+## 更新・再検証履歴
 
-## 再検証記録（2026-08-22）
+### 再検証記録（2026-08-22）
 
-### 調査日（Investigation Date）
+<a id="調査日investigation-date"></a>
+
+#### 調査日
 
 - 2026-08-22
 
-### 公式ドキュメント再確認（Original Documentation Recheck）
+<a id="公式ドキュメント再確認original-documentation-recheck"></a>
+
+#### 公式ドキュメント再確認
 
 - Android 17 の all-apps / target Behavior Change ページを再取得し、このレポートが参照する公式 section の掲載と適用範囲を再確認した。
 - 公式ページの最終更新表示: all-apps / target: 2026-08-14 UTC。
 - Android 17 compat framework 一覧は 2026-08-22 時点でも HTTP 404 のため、公式 Behavior Change 文書と AOSP annotation / gate を正とした。
 - 既存の引用は短い要約として扱い、適用条件は公式ページ種別と AOSP gate の両方で再評価した。
 
-### AOSP 証拠ワークスペース（AOSP Evidence Workspaces）
+<a id="aosp-証拠ワークスペースaosp-evidence-workspaces"></a>
 
-| AOSP project | Official remote URL | Checkout path | Working tree | From tag / resolved commit | To tag / resolved commit | Comparison command | Dirty risk / limitations |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `platform/frameworks/base` | `https://android.googlesource.com/platform/frameworks/base` | `frameworks-base/` | Clean | `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4` | `android-17.0.0_r1` / `94b4c163b7dfe5ce3607f7bb8456f9573f7de57d` | `git -C frameworks-base diff --no-renames --name-only android-16.0.0_r4 android-17.0.0_r1` | なし。明示タグ比較のため working tree の内容は根拠に含めない。 |
+#### AOSP 証拠ワークスペース
 
-### ソース文脈・差分解釈の再確認（Source Context Reviewed / Diff Interpretation）
+
+##### `platform/frameworks/base`
+
+- AOSPプロジェクト: `platform/frameworks/base`
+- 公式リモートURL: `https://android.googlesource.com/platform/frameworks/base`
+- チェックアウト先: `frameworks-base/`
+- 作業ツリー: Clean
+- 比較元タグ / 解決済みコミット: `android-16.0.0_r4` / `45034f0663f960d9ee5fb0a101a4732b71f6e2f4`
+- 比較先タグ / 解決済みコミット: `android-17.0.0_r1` / `94b4c163b7dfe5ce3607f7bb8456f9573f7de57d`
+- 比較コマンド: `git -C frameworks-base diff --no-renames --name-only android-16.0.0_r4 android-17.0.0_r1`
+- 作業ツリーの変更リスク・制約: なし。明示タグ比較のため working tree の内容は根拠に含めない。
+
+
+<a id="ソース文脈差分解釈の再確認source-context-reviewed--diff-interpretation"></a>
+
+#### ソース文脈・差分解釈の再確認
 
 - 各 official remote で Android 16 / 17 の最新通常リリースタグが `android-16.0.0_r4` / `android-17.0.0_r1` のままであることを確認した。
 - 上表の project-level `--name-only` 比較を再実行し、既存本文の path / symbol 別 source context、gate、追加・削除・条件変更・既定値変更・差分なしの解釈を再確認した。
 - タグと解決済み commit が既存調査の比較対象から変わっていないため、本文の evidence record を別タグへ機械的に置換していない。
 - 実機 Observed は新規実施していない。既存の「未実施」「未確認」および不足根拠はそのまま維持した。
 
-### 事実（Facts）
+<a id="事実facts"></a>
+
+#### 事実
 
 - `android-16.0.0_r4` と `android-17.0.0_r1` は 2026-08-22 時点の最新通常リリースタグである。
 - 上表に再検証時の working tree 状態を記録し、official remote、両タグ、解決済み commit を確認した。展開中または dirty の working tree は根拠に使用していない。
 - 公式 section と AOSP evidence の比較 pair は一致している。
 
-### 観察（Observations）
+<a id="観察observations"></a>
+
+#### 観察
 
 - 最新タグが変わっていないため、今回の再検証で既存の source diff 解釈を変更する新しい AOSP tag evidence は生じなかった。
 - report 内に残る Medium / Low confidence、OEM / Mainline / QPR 条件、未確認の module enforcement は解消したものとして扱わない。
 
-### 仮説（Hypotheses）
+<a id="仮説hypotheses"></a>
+
+#### 仮説
 
 - 新しい仮説は追加しない。既存本文で仮説または可能性として記載した事項は、実機・製品 build・未確認 module の evidence が得られるまで事実へ昇格しない。
 
-### 結論（Conclusions）
+<a id="結論conclusions"></a>
+
+#### 調査上の結論
 
 - 既存本文の主分類、confidence、対応候補を維持する。既存の不足根拠がある場合はその制約も維持する。
 - 全件再検証の横断記録は [`android17/analysis/REVALIDATION_2026-08-22.md`](../../../analysis/REVALIDATION_2026-08-22.md) を参照する。
 
-### Human Decision
+<a id="human-decision-1"></a>
+
+#### 所有者の判断
 
 - この再検証では最終 priority、severity、release readiness、顧客説明優先度を変更していない。
 - 人間の判断は [Android 17 Decision Log](../../../decisions/DECISION_LOG.md) を正とする。
+
+## 要約の補足記録
+
+[関連要約](../../../summaries/target/media/background-audio-hardening-summary.md)の詳細な検証・根拠・調査履歴をここへ集約した。技術的な再検証や判断の更新は行っていない。
+
+### 対象
+
+Android 17 Behavior Change
+
+比較元:
+- android-16.0.0_r4
+
+比較先:
+- android-17.0.0_r1
+
+以前の targetSdkVersion:
+- 36
+
+対象 targetSdkVersion:
+- 37
+
+<a id="早見マトリクス"></a>
+
+### 早見表
+
+| シナリオ | 影響 |
+| --- | --- |
+| Android 17 / targetSdkVersion 36 | all-apps 共通制限の対象。pre-CINNAMON_BUN として partial level まで緩和される。 |
+| Android 17 / targetSdkVersion 37 | strict level の追加制限に進みうる。 |
+| Android 17 / targetSdkVersion 37 + exact alarm + `USAGE_ALARM` | focus path では partial level に緩和される。 |
+
+<a id="テストマトリクス"></a>
+
+### 検証の比較表
+
+| 端末 OS | targetSdkVersion | 期待挙動 |
+| --- | --- | --- |
+| Android 16 | 36 | baseline。 |
+| Android 17 | 36 | partial level の共通制限を確認。 |
+| Android 17 | 37 | strict level の追加制限、focus failure、volume no-op、playback mute を確認。 |
+
+targetSdkVersion 37 では、ユーザー操作から開始した WIU capability ありの FGS と、バックグラウンドから開始した WIU capability なしの FGS を分けて確認する。アラーム用途では、FGS + exact alarm permission + `USAGE_ALARM` を成功ケースとし、permission または usage を外した失敗ケースも確認する。`set-enable-hardening enable|throw` は targetSdkVersion の適用条件とアラーム用途の例外を上書きするため、正式な比較は hardening override を強制していない既定状態で実施する。
+
+### 顧客向け説明
+
+Android 17 で targetSdkVersion 37 以上にすると、background audio interaction の条件がより厳しくなります。background で音声再生や audio focus request、volume change を行う場合は、適切な foreground service / foreground audio control capability を満たす設計にしてください。alarm use case は exact alarm permission と `USAGE_ALARM` の組み合わせを確認してください。
+
+### 根拠
+
+- 公式ドキュメント: https://developer.android.com/about/versions/17/behavior-changes-17
+- AOSP ファイル:
+  - `services/core/java/com/android/server/audio/HardeningEnforcer.java`
+  - `services/core/java/com/android/server/audio/AudioService.java`
+  - `services/core/java/com/android/server/am/psc/OomAdjusterImpl.java`
+  - `services/core/java/com/android/server/am/psc/CapabilityController.java`
+  - `core/java/android/app/ActivityManager.java`
+- 差分解釈: `targetSdk < Build.VERSION_CODES.CINNAMON_BUN` の緩和分岐があり、targetSdkVersion 37 以上では strict level へ進みうる。
+- 適用ゲートの結論: Android 17 + targetSdkVersion 37 以上 + background audio runtime condition。
+
+### 再検証記録（2026-08-22）
+
+- Android 17 の公式 Behavior Change 一覧と最新通常AOSPタグを再確認した。
+- 対応する[主レポート](background-audio-hardening.md)で official section、AOSP project / remote / checkout、解決済み commit、比較 command、dirty risk を再検証した。
+- 主レポートの分類、confidence、未確認事項を維持し、実機未実施の項目を Observed 済みへ変更していない。
+- 全件の結果は[再検証台帳](../../../analysis/REVALIDATION_2026-08-22.md)を参照する。
